@@ -2,6 +2,32 @@
 
 Status: SOFTWARE_INCOMPLETE. This ledger does not replace the full directive.
 
+Continuity run 2026-11-28 (CI-record continuity for cb36701): baseline clean `main`
+`cb36701d9215baeda0a698e1ad99f3b7121800fb` == `origin/main` (0/0, `git ls-remote`
+identical), no other cargo/rustc worker, heavy lock acquired. HEAD is the docs-only
+CI-record commit "Record terminal hosted CI 46159275871 for CI-record commit
+ffcf00f"; its own hosted push CI run **46171364530** (head_sha exactly `cb36701...`,
+event `push`, branch `main`, created 2026-11-28T17:36:14Z, concluded
+17:51:19Z) reached terminal `completed`/`success` on all 7 jobs (rust-checks
+17:39:09Z, release-build 17:39:34Z, browser 17:39:52Z, full-horizon 17:39:59Z,
+dependency-audit 17:40:22Z, check-operations 17:40:31Z, data-compute-identity
+17:51:18Z; each read explicitly with `gh run view ... --json jobs`, slowest
+data-compute-identity never called a pass while in progress). This was the sole
+unrecorded verified increment — the prior ledger stopped at `ffcf00f` (run
+46159275871). Baseline `scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`):
+**EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries** (lib 278), zero
+named failures, fmt/clippy clean; 19:38:50Z–19:52:07Z; head-provenance rebuild
+first (9021 files, 3.0 GiB), no source changed; invoked directly (it self-locks),
+no outer flock wrapper; tree clean after. Docs-only CI record: no new behavioral
+regression test applies, no percentage changed; existing
+restore_cutover/scheduler_resources/cached_receipt_convention/economic_calendar
+guards unchanged. Read-only owner-gate re-check: `browser_vault list` empty; no
+reboot since 2026-11-22 (`who -b`, uptime 6 days 2 hours 50 minutes); research
+`activating`/`auto-restart` `NRestarts=1158`, dashboard `inactive`/`dead`
+`NRestarts=32266`; installed config 140 inputs / 0 conversion fields. V2
+milestones 1–6 evidenced; M7 NOT accepted (two owner-only external gates). Rubric:
+software ~85%, verified E2E ~80%, unchanged.
+
 Continuity run 2026-11-28 (CI-record continuity for ffcf00f): baseline clean `main`
 `ffcf00fb3926780ba27d99f2cea083819089ecb2` == `origin/main` (0/0, `git ls-remote`
 identical), no other cargo/rustc worker, heavy lock acquired. HEAD is the docs-only
