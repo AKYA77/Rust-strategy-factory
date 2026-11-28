@@ -2,6 +2,32 @@
 
 Status: SOFTWARE_INCOMPLETE. This ledger does not replace the full directive.
 
+Continuity run 2026-11-28 (CI-record continuity for 5f510a3): baseline clean `main`
+`5f510a33778a159cc00cfe4154fd1cef574aa5f0` == `origin/main` (0/0, `git ls-remote`
+identical), no other cargo/rustc worker, heavy lock acquired non-blockingly. HEAD
+is the docs-only CI-record commit "Record terminal hosted CI 46171364530 for
+CI-record commit cb36701"; its own hosted push CI run **46183524539** (head_sha
+exactly `5f510a3...`, event `push`, branch `main`, created 2026-11-28T19:53:43Z,
+concluded 20:07:57Z) reached terminal `completed`/`success` on all 7 jobs
+(rust-checks 19:56:48Z, release-build 19:57:12Z, check-operations 19:57:18Z,
+dependency-audit 19:57:56Z, full-horizon 19:58:03Z, browser 19:58:18Z,
+data-compute-identity 20:07:57Z; each read explicitly with `gh run view ... --json
+jobs`, slowest data-compute-identity never called a pass while in progress). This
+was the sole unrecorded verified increment — the prior ledger stopped at cb36701
+(run 46171364530). Baseline `scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`,
+CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup
+PATH=/workspace/.cargo/bin:$PATH): **EXIT=0, 765 passed / 0 failed / 0 ignored over
+72 binaries** (lib 278), zero named failures, fmt/clippy clean; 21:56:57Z–22:10:15Z;
+invoked directly (it self-locks), no outer flock wrapper; tree clean after. Docs-only
+CI record: no new behavioral regression test applies, no percentage changed; existing
+restore_cutover/scheduler_resources/cached_receipt_convention/economic_calendar
+guards unchanged. Read-only owner-gate re-check: vault has no saved logins (only
+`.vault.lock`); no reboot since 2026-11-22 (`who -b`, uptime 6 days 5 hours); research
+`activating`/`auto-restart` `NRestarts=1185`, dashboard `inactive`/`dead`
+`NRestarts=32266`; installed config 140 inputs / 0 conversion fields. V2 milestones
+1–6 evidenced; M7 NOT accepted (two owner-only external gates). Rubric: software
+~85%, verified E2E ~80%, unchanged.
+
 Continuity run 2026-11-28 (CI-record continuity for cb36701): baseline clean `main`
 `cb36701d9215baeda0a698e1ad99f3b7121800fb` == `origin/main` (0/0, `git ls-remote`
 identical), no other cargo/rustc worker, heavy lock acquired. HEAD is the docs-only
