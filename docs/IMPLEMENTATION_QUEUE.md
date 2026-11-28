@@ -2,6 +2,30 @@
 
 Status: SOFTWARE_INCOMPLETE. This ledger does not replace the full directive.
 
+Continuity run 2026-11-28 (CI-record continuity for ffcf00f): baseline clean `main`
+`ffcf00fb3926780ba27d99f2cea083819089ecb2` == `origin/main` (0/0, `git ls-remote`
+identical), no other cargo/rustc worker, heavy lock acquired. HEAD is the docs-only
+CI-record commit "Record terminal hosted CI 46147670642 for CI-record commit 4d9d146";
+its own hosted push CI run **46159275871** (head_sha exactly `ffcf00f...`, event
+`push`, branch `main`, created 2026-11-28T15:19:43Z, concluded 15:37:28Z) reached
+terminal `completed`/`success` on all 7 jobs (rust-checks, check-operations,
+release-build, dependency-audit, browser, full-horizon, data-compute-identity; each
+read explicitly with `gh run view ... --json jobs`, slowest data-compute-identity at
+15:37:27Z never called a pass while in progress). This was the sole unrecorded
+verified increment — the prior ledger stopped at `4d9d146` (run 46147670642).
+Baseline `scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`): **EXIT=0, 765 passed
+/ 0 failed / 0 ignored over 72 binaries** (lib 278), zero named failures, fmt/clippy
+clean; 17:22:41Z–17:35:06Z; head-provenance rebuild first (9021 files, 3.0 GiB), no
+source changed; invoked directly (it self-locks), no outer flock wrapper; tree clean
+after. Docs-only CI record: no new behavioral regression test applies, no percentage
+changed; existing restore_cutover/scheduler_resources/cached_receipt_convention/
+economic_calendar guards unchanged. Read-only owner-gate re-check: `browser_vault
+list` empty; no reboot since 2026-11-22 (`who -b`, uptime 6 days 35 minutes);
+research `activating`/`auto-restart` `NRestarts=1132`, dashboard `inactive`/`dead`
+`NRestarts=32266`; installed config 140 inputs / 0 conversion fields. V2 milestones
+1–6 evidenced; M7 NOT accepted (two owner-only external gates). Rubric: software
+~85%, verified E2E ~80%, unchanged.
+
 Continuity run 2026-11-28 (CI-record continuity for 4d9d146): baseline clean `main`
 `4d9d146dc697b5a050ba36dd92005c2b2a64c89c` == `origin/main` (0/0, `git ls-remote`
 identical), no other cargo/rustc worker, heavy lock acquired. HEAD is the docs-only
