@@ -2,6 +2,28 @@
 
 Status: SOFTWARE_INCOMPLETE. This ledger does not replace the full directive.
 
+Continuity run 2026-11-28 (CI-record continuity for 4d9d146): baseline clean `main`
+`4d9d146dc697b5a050ba36dd92005c2b2a64c89c` == `origin/main` (0/0, `git ls-remote`
+identical), no other cargo/rustc worker, heavy lock acquired. HEAD is the docs-only
+CI-record commit "Record terminal hosted CI 46136961609 for CI-record commit d41ff7d";
+its own hosted push CI run **46147670642** (head_sha exactly `4d9d146...`, event
+`push`, branch `main`, created 2026-11-28T13:03:12Z, concluded 13:17:59Z) reached
+terminal `completed`/`success` on all 7 jobs (browser, rust-checks, full-horizon,
+release-build, check-operations, dependency-audit, data-compute-identity; each read
+explicitly with `gh run view ... --json jobs`, slowest never called a pass while in
+progress). This was the sole unrecorded verified increment — the prior ledger stopped
+at `d41ff7d` (run 46136961609). Baseline `scripts/check.sh`
+(`RSF_BUILDER_PROFILE=hermes-v2-m1`): **EXIT=0, 765 passed / 0 failed / 0 ignored
+over 72 binaries** (lib 278), zero named failures, fmt/clippy clean;
+15:06:08Z–15:18:21Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source
+changed; invoked directly (it self-locks), no outer flock wrapper; tree clean after.
+Docs-only CI record: no new behavioral regression test applies, no percentage changed;
+existing restore_cutover/scheduler_resources/cached_receipt_convention/economic_calendar
+guards unchanged. Read-only owner-gate re-check: `browser_vault list` empty; no reboot
+since 2026-11-22 (`who -b`, uptime ~5d22h). V2 milestones 1–6 evidenced; M7 NOT
+accepted (two owner-only external gates). Rubric: software ~85%, verified E2E ~80%,
+unchanged.
+
 Continuity run 2026-11-28 (CI-record continuity for d41ff7d): baseline clean `main`
 `d41ff7df1079a35645ebf2f9b115386f39fb4456` == `origin/main` (0/0, `git ls-remote`
 identical), no other cargo/rustc worker, heavy lock acquired. HEAD is the docs-only
