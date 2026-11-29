@@ -2,6 +2,34 @@
 
 Status: SOFTWARE_INCOMPLETE. This ledger does not replace the full directive.
 
+Continuity run 2026-11-29 (CI-record continuity for ace0e25): baseline clean `main`
+`ace0e25ef8277adaae3760b887c1cfc79293eb00` == `origin/main` (0/0, `git ls-remote`
+identical), no other cargo/rustc worker, heavy lock acquired non-blockingly. HEAD
+is the docs-only CI-record commit "Record terminal hosted CI 46206191673 for
+CI-record commit 3fb866f"; its own hosted push CI run **46216740645** (head_sha
+exactly `ace0e25ef8277adaae3760b887c1cfc79293eb00`, event `push`, branch `main`,
+created 2026-11-29T02:38:26Z, concluded/updated 02:52:57Z) reached terminal
+`completed`/`success` on all 7 jobs (release-build 02:41:47Z, full-horizon
+02:41:57Z, rust-checks 02:41:58Z, check-operations 02:42:01Z, dependency-audit
+02:42:02Z, browser 02:42:05Z, data-compute-identity 02:52:57Z; each read
+explicitly with `gh run view ... --json jobs`, slowest data-compute-identity never
+called a pass while in progress). This was the sole unrecorded verified increment
+— the prior ledger stopped at 3fb866f (run 46206191673). Baseline
+`scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`,
+CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup
+PATH=/workspace/.cargo/bin:$PATH): **EXIT=0, 765 passed / 0 failed / 0 ignored over
+72 binaries** (lib 278), zero named failures, fmt/clippy clean; 04:40:57Z–04:51:14Z;
+head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; invoked
+directly (it self-locks), no outer flock wrapper; tree clean after. Docs-only CI
+record: no new behavioral regression test applies, no percentage changed; existing
+restore_cutover/scheduler_resources/cached_receipt_convention/economic_calendar
+guards unchanged. Read-only owner-gate re-check: `browser_vault list` has no saved
+logins; no reboot since 2026-11-22 (`who -b`, uptime 6 days 11 hours 54 minutes);
+user-scope research `activating`/`auto-restart` `NRestarts=1263`, dashboard
+`inactive`/`dead` `NRestarts=32266`; installed config 140 inputs / 0 conversion
+fields. V2 milestones 1–6 evidenced; M7 NOT accepted (two owner-only external
+gates). Rubric: software ~85%, verified E2E ~80%, unchanged.
+
 Continuity run 2026-11-29 (CI-record continuity for 3fb866f): baseline clean `main`
 `3fb866fb71dda525346817d9bf5bac1c2ff684be` == `origin/main` (0/0, `git ls-remote`
 identical), no other cargo/rustc worker, heavy lock acquired non-blockingly. HEAD
