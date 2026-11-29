@@ -2,6 +2,43 @@
 
 Status: SOFTWARE_INCOMPLETE. This ledger does not replace the full directive.
 
+Continuity run 2026-11-29 (CI-record continuity for ec4dad14): baseline clean `main`
+`ec4dad14a0d88a2dbff448072a5cec114c7771cb` == `origin/main` (0/0, `git ls-remote`
+identical), no other cargo/rustc worker beyond this agent's own shell, heavy lock
+acquired non-blockingly. HEAD is the docs-only CI-record commit "Record terminal
+hosted CI 46247302128 for CI-record commit 6ecedd8"; its own hosted push CI run
+**46258358296** (head_sha exactly
+`ec4dad14a0d88a2dbff448072a5cec114c7771cb`, event `push`, branch `main`, created
+2026-11-29T11:39:58Z, concluded/updated 11:53:11Z) reached terminal
+`completed`/`success` on all 7 jobs (browser 11:43:17Z, release-build 11:43:21Z,
+full-horizon 11:43:35Z, rust-checks 11:43:38Z, check-operations 11:43:39Z,
+dependency-audit 11:44:25Z, data-compute-identity 11:53:10Z; each read explicitly
+with `gh run view ... --json jobs`, slowest data-compute-identity never called a
+pass while in progress). No in-progress run recorded as a pass. Sole unrecorded
+verified increment: prior ledger stopped at 6ecedd8 (run 46247302128). Baseline
+`scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`,
+CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup
+PATH=/workspace/.cargo/bin:$PATH): **EXIT=0, 765 passed / 0 failed / 0 ignored over
+72 test binaries** (lib 278), zero named failures, fmt/clippy clean;
+13:53:19Z–14:02:13Z; head-provenance rebuild first (9021 files, 3.0 GiB), no
+source changed; invoked directly (self-locks), no outer flock wrapper; tree clean
+after. A first foreground attempt hit the tool 600 s cap (exit 124) mid-suite with
+all tests shown passing; the complete result is from a tracked background re-run.
+Docs-only CI record: no new behavioral regression test applies, no percentage
+changed; existing restore_cutover/scheduler_resources/cached_receipt_convention/
+economic_calendar guards unchanged. Read-only owner-gate re-check: `browser_vault
+list` has no saved logins; no reboot since 2026-11-22 (`who -b`, uptime 6 days 21
+hours 15 minutes); deployed user-scope research `activating (auto-restart)`
+NRestarts=1371 (exit 1: "non-USD quote instrument USDJPY requires an explicit
+approved event-aligned conversion file"), dashboard `inactive (dead)` NRestarts=32266;
+installed config 140 inputs / 0 conversion fields. This supersedes the prior
+ledger's claim that both units were active/running NRestarts=0 (discrepancy
+recorded, no action taken); no service, config, conversion authority or cutover
+change; no gate weakened. V2 milestones 1–6 evidenced; M7 NOT accepted (two
+owner-only external gates: saved dashboard credentials and fresh owner manual
+reboot; deployed research conversion requirement is an additional owner-only
+blocker). Rubric: software ~85%, verified E2E ~80%, unchanged.
+
 Continuity run 2026-11-29 (CI-record continuity for 6ecedd8): baseline clean `main`
 `6ecedd8d2b0d9255f2d4e65da809cff80e2bb561` == `origin/main` (0/0, `git ls-remote`
 identical), no other cargo/rustc worker, heavy lock acquired non-blockingly. HEAD
