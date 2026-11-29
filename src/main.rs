@@ -122,7 +122,13 @@ struct ResearchFile {
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct InputFile {
-    dataset: String,
+    /// Single dataset path (backward compatible). Mutually exclusive with `datasets`.
+    #[serde(default)]
+    dataset: Option<String>,
+    /// Multiple dataset paths concatenated into one input for full chunk streaming.
+    /// Mutually exclusive with `dataset`.
+    #[serde(default)]
+    datasets: Option<Vec<String>>,
     conversions: Option<String>,
 }
 #[derive(serde::Deserialize)]
@@ -146,28 +152,83 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
         return Err("one to 256 input datasets required".into());
     }
     let base = Path::new(config_path).parent().unwrap_or(Path::new("."));
-    let mut bytes = 0_u64;
+    // Collect all dataset paths (from `dataset` or `datasets`) plus conversions paths.
+    let mut all_dataset_paths: Vec<PathBuf> = Vec::new();
+    let mut all_conversion_paths: Vec<PathBuf> = Vec::new();
     for input in &config.inputs {
-        for path in std::iter::once(&input.dataset).chain(input.conversions.iter()) {
-            bytes = bytes
-                .checked_add(
-                    fs::metadata(base.join(path))
-                        .map_err(|e| e.to_string())?
-                        .len(),
-                )
-                .ok_or("input byte overflow")?;
+        match (&input.dataset, &input.datasets) {
+            (Some(_), Some(_)) => {
+                return Err("input specifies both `dataset` and `datasets`; use exactly one".into());
+            }
+            (None, None) => {
+                return Err("input specifies neither `dataset` nor `datasets`".into());
+            }
+            (Some(path), None) => {
+                all_dataset_paths.push(base.join(path));
+                if let Some(conv) = &input.conversions {
+                    all_conversion_paths.push(base.join(conv));
+                }
+            }
+            (None, Some(paths)) => {
+                for path in paths {
+                    all_dataset_paths.push(base.join(path));
+                }
+                if let Some(conv) = &input.conversions {
+                    all_conversion_paths.push(base.join(conv));
+                }
+            }
         }
+    }
+    let mut bytes = 0_u64;
+    for path in all_dataset_paths.iter().chain(all_conversion_paths.iter()) {
+        bytes = bytes
+            .checked_add(
+                fs::metadata(path)
+                    .map_err(|e| e.to_string())?
+                    .len(),
+            )
+            .ok_or("input byte overflow")?;
     }
     if bytes > 2 * 1024 * 1024 * 1024 {
         return Err("loaded research input files exceed 2 GiB budget; full-history streaming remains pending".into());
     }
     let mut inputs = Vec::new();
     for input in config.inputs {
-        let dataset: Dataset = read_dataset(
-            base.join(input.dataset)
-                .to_str()
-                .ok_or("non-UTF8 input path")?,
-        )?;
+        let paths: Vec<PathBuf> = match (&input.dataset, &input.datasets) {
+            (Some(path), None) => vec![base.join(path)],
+            (None, Some(paths)) => paths.iter().map(|p| base.join(p)).collect(),
+            _ => unreachable!("validated above"),
+        };
+        // Read and concatenate all datasets for this input entry.
+        let mut concatenated: Option<Dataset> = None;
+        for path in &paths {
+            let dataset: Dataset = read_dataset(
+                path.to_str().ok_or("non-UTF8 input path")?,
+            )?;
+            match &mut concatenated {
+                Some(existing) => {
+                    // Profiles must match across chunks of the same instrument-month.
+                    if existing.profile != dataset.profile {
+                        return Err(format!("dataset profile mismatch concatenating {:?} and {:?}", existing.profile.symbol, dataset.profile.symbol));
+                    }
+                    existing.ticks.extend(dataset.ticks);
+                    existing.manifest.last_ms = dataset.manifest.last_ms;
+                    existing.manifest.events = existing
+                        .manifest
+                        .events
+                        .checked_add(dataset.manifest.events)
+                        .ok_or("event count overflow")?;
+                }
+                None => concatenated = Some(dataset),
+            }
+        }
+        let mut dataset = concatenated.ok_or("no dataset loaded")?;
+        // Sort concatenated ticks by timestamp to preserve chronological order.
+        dataset.ticks.sort_by(|a, b| a.timestamp_ms.cmp(&b.timestamp_ms));
+        // Recompute manifest hashes for the concatenated dataset so that
+        // Dataset::verify() passes on the combined ticks.
+        dataset.manifest.content_hash = data::hash(&dataset.ticks)?;
+        dataset.manifest.events = dataset.ticks.len();
         let symbol = dataset.profile.symbol.clone();
         let conversions = if let Some(path) = input.conversions {
             read_json(base.join(path).to_str().ok_or("non-UTF8 conversion path")?)?

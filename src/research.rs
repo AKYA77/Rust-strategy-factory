@@ -1413,12 +1413,16 @@ impl Driver {
         // session and market are open, observations are present (dataset
         // verified above), and history is sufficient (full dataset loaded).
         let candidate_id = format!("{}:{}", input.dataset.profile.symbol, strategy_hash);
-        let session_day = daily_checkpoint::DailyCheckpointStore::session_day(now)?;
+        // P0: Derive session_day from the dataset's own timestamps, not wall clock.
+        // Historical replay must not be bound to real-time session-day boundaries.
+        let session_day = daily_checkpoint::DailyCheckpointStore::session_day(
+            input.dataset.manifest.last_ms,
+        )?;
         if let Some(ref mut store) = self.daily_checkpoint_store {
             match store.decision(
                 &candidate_id,
                 session_day,
-                now,
+                input.dataset.manifest.last_ms, // causal data timestamp, not now
                 true, // session_open
                 true, // market_open
                 true, // observations_present
