@@ -6,6 +6,59 @@ MASTER_BLUEPRINT.md and the V2 handover mandate. After every verified milestone 
 evidence/state/this file, commit, push, inspect remote/hosted CI, reread this file from disk and
 continue. Never treat a pending CI run as passed.
 
+## CI-record continuity for 429d440 (2026-11-29 continuity run)
+
+Baseline clean `main` `429d4406620a6299070f38ada63b77e4c0f07701` == `origin/main`
+(0 ahead/0 behind, `git ls-remote origin refs/heads/main` identical), no other
+cargo/rustc worker beyond this agent's own shell, heavy lock acquired
+non-blockingly (one idle hermes kernel runner had this repo as cwd but no child
+processes and made no edits; tree clean). This HEAD is the docs-only CI-record
+commit "Record terminal hosted CI 46283566823 for CI-record commit bc3f18a";
+its own hosted push CI, run **46296332145** (head_sha exactly
+`429d4406620a6299070f38ada63b77e4c0f07701`, event `push`, branch `main`, created
+2026-11-29T18:37:53Z, updated/concluded 18:53:21Z), reached terminal
+`completed`/`success` on all 7 jobs (rust-checks 18:40:53Z, check-operations
+18:41:12Z, browser 18:41:17Z, full-horizon 18:41:26Z, release-build 18:41:52Z,
+dependency-audit 18:42:05Z, data-compute-identity 18:53:21Z). Every job was read
+explicitly with `gh run view 46296332145 --json jobs`; the slowest
+(`data-compute-identity`, 18:53:21Z) was never called a pass while `in_progress`.
+No in-progress run was recorded as a pass. This was the sole unrecorded verified
+increment: the prior ledger head stopped at `bc3f18a` (run 46283566823).
+
+- Baseline `scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`, with
+  `CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup
+  PATH=/workspace/.cargo/bin:$PATH`): **EXIT=0**, **765 passed / 0 failed /
+  0 ignored across 72 test binaries** (lib 278), zero named failures, fmt and
+  `clippy -D warnings` clean; started 2026-11-29T20:40:05Z, ended 20:52:37Z;
+  head-provenance check forced a project-only rebuild first (9021 files, 3.0
+  GiB); no source changed. Invoked as `sh scripts/check.sh` directly (it
+  self-locks); no outer `flock` wrapper (that self-deadlocks against
+  `cargo-locked.sh`'s internal `flock -w`). Tree clean after the ladder.
+- Docs-only CI record, changed paths: `docs/NEXT_ACTION.md`,
+  `docs/PROJECT_STATE.json`, `docs/IMPLEMENTATION_QUEUE.md`. No new behavioral
+  regression test applies and no completion percentage changed. Existing guards
+  (`tests/restore_cutover.rs`, `tests/scheduler_resources.rs`,
+  `tests/cached_receipt_convention.rs`, `src/economic_calendar.rs`) are unchanged.
+- Read-only owner-gate re-check: `browser_vault list` returned no saved logins;
+  `who -b` 2026-11-22 17:47 and `uptime` 7 days 3 hours 52 minutes (21:40:22
+  CET), so no fresh reboot. Deployed user-scope research is
+  `activating (auto-restart)` with `NRestarts=1447`, exiting 1 on "non-USD quote
+  instrument USDJPY requires an explicit approved event-aligned conversion
+  file"; dashboard is `inactive (dead)` with `NRestarts=32266`. Installed
+  `/root/.local/share/rust-strategy-factory/config/research.json` has 140 inputs
+  and 0 conversion fields. No service, config, conversion authority or cutover
+  was changed; no gate weakened (no USD identity rate for a non-USD quote, no
+  inferred rate, no diagnostic relabel). M7 remains NOT accepted (two
+  owner-only external gates: saved dashboard credentials and a fresh owner
+  manual reboot), with the deployed research conversion requirement an
+  additional owner-only blocker.
+- V2 software milestones 1–6 remain evidenced; no software milestone is
+  unachieved by repository code. Latest recorded rubric
+  (`docs/historical-migration/PROGRESS.md`): software ~85%, verified end-to-end
+  ~80% — unchanged by this docs-only increment. Hosted CI for this CI-record
+  commit is recorded above (run 46296332145); the CI of the new docs commit
+  added by this run is not claimed until it reaches a terminal conclusion.
+
 ## CI-record continuity for bc3f18a (2026-11-29 continuity run)
 
 Baseline clean `main` `bc3f18a8d2a821c2ec52adb80519b92e2e263318` == `origin/main`

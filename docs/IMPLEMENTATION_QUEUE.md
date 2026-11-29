@@ -2,6 +2,45 @@
 
 Status: SOFTWARE_INCOMPLETE. This ledger does not replace the full directive.
 
+Continuity run 2026-11-29 (CI-record continuity for 429d440): baseline clean `main`
+`429d4406620a6299070f38ada63b77e4c0f07701` == `origin/main` (0/0, `git ls-remote`
+identical), no other cargo/rustc worker beyond this agent's own shell, heavy lock
+acquired non-blockingly (one idle hermes kernel runner had this repo as cwd, no
+children, no edits; tree clean). HEAD is the docs-only CI-record commit "Record
+terminal hosted CI 46283566823 for CI-record commit bc3f18a"; its own hosted push
+CI run **46296332145** (head_sha exactly
+`429d4406620a6299070f38ada63b77e4c0f07701`, event `push`, branch `main`, created
+2026-11-29T18:37:53Z, concluded/updated 18:53:21Z) reached terminal
+`completed`/`success` on all 7 jobs (rust-checks 18:40:53Z, check-operations
+18:41:12Z, browser 18:41:17Z, full-horizon 18:41:26Z, release-build 18:41:52Z,
+dependency-audit 18:42:05Z, data-compute-identity 18:53:21Z; each read explicitly
+with `gh run view 46296332145 --json jobs`, slowest data-compute-identity never
+called a pass while in progress). No in-progress run recorded as a pass. Sole
+unrecorded verified increment: prior ledger stopped at bc3f18a (run 46283566823).
+Baseline `scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`,
+CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup
+PATH=/workspace/.cargo/bin:$PATH): **EXIT=0, 765 passed / 0 failed / 0 ignored
+over 72 test binaries** (lib 278), zero named failures, fmt/clippy clean;
+20:40:05Z–20:52:37Z; head-provenance rebuild first (9021 files, 3.0 GiB), no
+source changed; invoked directly as `sh scripts/check.sh` (self-locks), no outer
+flock wrapper; tree clean after. Docs-only CI record, changed paths:
+`docs/NEXT_ACTION.md`, `docs/PROJECT_STATE.json`,
+`docs/IMPLEMENTATION_QUEUE.md`; no new behavioral regression test applies, no
+percentage changed; existing restore_cutover/scheduler_resources/
+cached_receipt_convention/economic_calendar guards unchanged. Read-only
+owner-gate re-check: `browser_vault list` has no saved logins; no reboot since
+2026-11-22 (`who -b`, uptime 7 days 3 hours 52 minutes); deployed user-scope
+research `activating (auto-restart)` NRestarts=1447, dashboard `inactive (dead)`
+NRestarts=32266; research exits 1 on "non-USD quote instrument USDJPY requires an
+explicit approved event-aligned conversion file"; installed config 140 inputs /
+0 conversion fields. No service, config, conversion authority or cutover change;
+no gate weakened. V2 milestones 1–6 evidenced; M7 NOT accepted (two owner-only
+external gates: saved dashboard credentials and fresh owner manual reboot;
+deployed research conversion requirement is an additional owner-only blocker).
+No software milestone is unachieved by repository code; further CI-record
+commits add no project value while those gates remain owner-blocked. Rubric:
+software ~85%, verified E2E ~80%, unchanged.
+
 Continuity run 2026-11-29 (CI-record continuity for bc3f18a): baseline clean `main`
 `bc3f18a8d2a821c2ec52adb80519b92e2e263318` == `origin/main` (0/0, `git ls-remote`
 identical), no other cargo/rustc worker beyond this agent's own shell, heavy lock
