@@ -6,6 +6,54 @@ MASTER_BLUEPRINT.md and the V2 handover mandate. After every verified milestone 
 evidence/state/this file, commit, push, inspect remote/hosted CI, reread this file from disk and
 continue. Never treat a pending CI run as passed.
 
+## CI-record continuity for 6ecedd8 (2026-11-29 continuity run)
+
+Baseline clean `main` `6ecedd8d2b0d9255f2d4e65da809cff80e2bb561` == `origin/main`
+(0 ahead/0 behind, `git ls-remote origin refs/heads/main` identical), no other
+cargo/rustc worker beyond this agent's own shell, heavy lock acquired
+non-blockingly. This HEAD is the docs-only CI-record commit "Record terminal
+hosted CI 46236658114 for CI-record commit 7982d96"; its own hosted push CI,
+run **46247302128** (head_sha exactly
+`6ecedd8d2b0d9255f2d4e65da809cff80e2bb561`, event `push`, branch `main`, created
+2026-11-29T09:25:05Z, updated/concluded 09:39:36Z), reached terminal
+`completed`/`success` on all 7 jobs (rust-checks 09:28:06Z, release-build
+09:28:30Z, full-horizon 09:28:36Z, browser 09:28:45Z, check-operations
+09:29:03Z, dependency-audit 09:29:16Z, data-compute-identity 09:39:35Z). Every
+job was read explicitly with `gh run view 46247302128 --json jobs`; the slowest
+(`data-compute-identity`, 09:39:35Z) was never called a pass while `in_progress`.
+No in-progress run was recorded as a pass. This was the sole unrecorded verified
+increment: the prior ledger head stopped at `7982d96` (run 46236658114) and did
+not record this CI-record commit's own result.
+
+- Baseline `scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`, with
+  `CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup
+  PATH=/workspace/.cargo/bin:$PATH`): **EXIT=0**, **765 passed / 0 failed /
+  0 ignored across 72 test binaries** (lib 278), zero named failures, fmt and
+  `clippy -D warnings` clean; started 2026-11-29T11:27:11Z, ended 11:38:23Z;
+  head-provenance check forced a project-only rebuild first (9021 files, 3.0 GiB);
+  no source changed. Invoked as `bash scripts/check.sh` directly (it self-locks);
+  no outer `flock` wrapper. Tree clean after the ladder.
+- This is a docs-only CI record, so no new behavioral regression test applies and
+  no completion percentage changed. Existing guards (`tests/restore_cutover.rs`,
+  `tests/scheduler_resources.rs`, `tests/cached_receipt_convention.rs`,
+  `src/economic_calendar.rs`) are unchanged.
+- Read-only owner-gate re-check: `browser_vault list` returned no saved logins;
+  `who -b` 2026-11-22 17:47 and `uptime` 6 days 18 hours 40 minutes, so no fresh
+  reboot. Both deployed user-scope units are currently `active`/`running` with
+  `NRestarts=0` and `ActiveEnterTimestamp=Wed 2026-11-25 15:27:07 CET` (research
+  and dashboard). This supersedes the prior ledger's stale crash-loop/dead
+  observation (NRestarts=1315/32266); the discrepancy is recorded, not explained,
+  and no service, config or cutover action was taken. Installed config
+  `/root/.local/share/rust-strategy-factory/config/research.json` is 140 inputs /
+  0 conversion fields (mtime 2026-11-26 13:26). No gate weakened.
+- V2 software milestones 1–6 remain evidenced; M7 still NOT accepted (two
+  owner-only external gates: saved dashboard credentials and a fresh owner
+  manual reboot, neither satisfied). Latest recorded rubric
+  (`docs/historical-migration/PROGRESS.md`): software ~85%, verified end-to-end
+  ~80% — unchanged by this docs-only increment. Hosted CI for this CI-record
+  commit is recorded above (run 46247302128); the CI of the new docs commit
+  added by this run is not claimed until it reaches a terminal conclusion.
+
 ## CI-record continuity for 7982d96 (2026-11-29 continuity run)
 
 Baseline clean `main` `7982d96a3e43b0350d67bb1d1ed3630c8162e1ef` == `origin/main`
