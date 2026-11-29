@@ -2,13 +2,16 @@
   "limits": {
     "seed": 42,
     "feature_cells": 1000000,
-    "max_total_events": 500000,
-    "max_regions": 10000,
+    "max_corpus_events": 500000000,
+    "max_evaluation_events": 50000000,
+    "max_memory_events": 200000000,
+    "max_batch_events": 100000,
+    "max_regions": 50000,
     "lease_ms": 300000,
-    "state_budget_bytes": 268435456,
+    "state_budget_bytes": 8589934592,
     "training_window": {
       "start_ms": 1735689600000,
-      "end_exclusive_ms": 1738360797318
+      "end_exclusive_ms": 1738272000000
     },
     "improvement_children": 1,
     "improvement_max_depth": 1,
@@ -20,7 +23,24 @@
   },
   "inputs": [
     {
-      "dataset": "/root/workspace/historical-migration-output/full-100k/EURUSD-202501/chunk-000000.rsf"
+      "datasets": [
+        "/root/workspace/historical-migration-output/full-100k/EURUSD-202501/chunk-000000.rsf"
+      ]
+    },
+    {
+      "datasets": [
+        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202501/chunk-000000.rsf"
+      ]
+    },
+    {
+      "datasets": [
+        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202501/chunk-000000.rsf"
+      ]
+    },
+    {
+      "datasets": [
+        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202501/chunk-000000.rsf"
+      ]
     }
   ]
 }

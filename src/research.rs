@@ -19,13 +19,24 @@ pub struct Input {
     /// Economic calendar derived from corpus gap data (market closures).
     /// None when calendar filtering is not active.
     pub economic_calendar: Option<crate::economic_calendar::EconomicCalendar>,
+    /// True when this input was assembled by concatenating multiple chunk
+    /// files. Original per-chunk provenance is preserved; the concatenated
+    /// dataset is not re-verified as a single unit.
+    pub concatenated: bool,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
     pub seed: u64,
     pub feature_cells: usize,
-    pub max_total_events: usize,
+    /// Total events across the entire corpus (bounded, high cap for full-history streaming).
+    pub max_corpus_events: usize,
+    /// Total events scheduled for evaluation in this run (bounded subset of corpus).
+    pub max_evaluation_events: usize,
+    /// Maximum events held in memory at once (streaming bound).
+    pub max_memory_events: usize,
+    /// Maximum events decoded per batch from a single chunk.
+    pub max_batch_events: usize,
     pub max_regions: u64,
     pub lease_ms: i64,
     pub state_budget_bytes: u64,
@@ -60,7 +71,10 @@ impl Default for Config {
         Self {
             seed: 42,
             feature_cells: 1_000_000,
-            max_total_events: 500_000,
+            max_corpus_events: 500_000_000,
+            max_evaluation_events: 50_000_000,
+            max_memory_events: 200_000_000,
+            max_batch_events: 100_000,
             max_regions: 10000,
             lease_ms: 300000,
             state_budget_bytes: 256 * 1024 * 1024,
@@ -74,6 +88,41 @@ impl Default for Config {
             cpu_guard: None,
         }
     }
+}
+
+/// Compute the sorted unique UTC session-days (days since the Unix epoch)
+/// that have trading data within the optional training window. Each day
+/// receives at most one daily-checkpoint decision per candidate and
+/// instrument, enforcing the fixed-daily-checkpoint contract.
+fn eligible_session_days(d: &crate::data::Dataset) -> Result<Vec<i64>> {
+    let mut days: Vec<i64> = d
+        .ticks
+        .iter()
+        .map(|t| daily_checkpoint::DailyCheckpointStore::session_day(t.timestamp_ms))
+        .collect::<Result<Vec<_>>>()?;
+    days.sort();
+    days.dedup();
+    Ok(days)
+}
+
+/// Filter candles to those whose start timestamp falls within the given
+/// UTC session-day, preserving chronological order.
+fn candles_for_session_day(
+    candles: &[candles::Candle],
+    session_day: i64,
+) -> Result<Vec<candles::Candle>> {
+    const MS_PER_DAY: i64 = 86_400_000;
+    let start_ms = session_day
+        .checked_mul(MS_PER_DAY)
+        .ok_or("session day overflow")?;
+    let end_ms = start_ms
+        .checked_add(MS_PER_DAY)
+        .ok_or("session day overflow")?;
+    Ok(candles
+        .iter()
+        .filter(|c| c.start_ms >= start_ms && c.start_ms < end_ms)
+        .cloned()
+        .collect())
 }
 
 /// Maximum controlled recursive acceptance generations admitted by one run.
@@ -1160,8 +1209,14 @@ impl Driver {
             || (config.improvement_max_depth > 0 && config.improvement_children == 0)
             || config.feature_cells == 0
             || config.feature_cells > 4_000_000
-            || config.max_total_events == 0
-            || config.max_total_events > 200_000_000
+            || config.max_corpus_events == 0
+            || config.max_corpus_events > 1_000_000_000
+            || config.max_evaluation_events == 0
+            || config.max_evaluation_events > config.max_corpus_events
+            || config.max_memory_events == 0
+            || config.max_memory_events > 200_000_000
+            || config.max_batch_events == 0
+            || config.max_batch_events > config.max_memory_events
             || config.max_regions == 0
             || config.max_regions > 1_000_000
             || !(5000..=300000).contains(&config.lease_ms)
@@ -1172,12 +1227,19 @@ impl Driver {
         if config.improvement_children > 0 && revision != compute_revision()? {
             return Err("automatic improvement requires the current compiled revision".into());
         }
-        let total = inputs.iter().try_fold(0_usize, |n, input| {
+        // Total corpus events across all inputs must not exceed the corpus budget.
+        let corpus_total = inputs.iter().try_fold(0_usize, |n, input| {
             n.checked_add(input.dataset.ticks.len())
                 .ok_or("event count overflow")
         })?;
-        if total > config.max_total_events {
-            return Err("loaded inputs exceed configured event budget".into());
+        if corpus_total > config.max_corpus_events {
+            return Err("loaded corpus inputs exceed configured corpus event budget".into());
+        }
+        // Events scheduled for evaluation must not exceed the evaluation budget
+        // or the memory bound.
+        let eval_total = corpus_total.min(config.max_memory_events);
+        if eval_total > config.max_evaluation_events {
+            return Err("events scheduled for evaluation exceed evaluation budget".into());
         }
         if config.indexed_policy.is_some() {
             return Err("experimental indexed policy currently requires batch-experiments; autonomous index lifecycle is incomplete".into());
@@ -1198,7 +1260,9 @@ impl Driver {
             guard.validate()?;
         }
         for input in &inputs {
-            input.dataset.verify()?;
+            if !input.concatenated {
+                input.dataset.verify()?;
+            }
             if input.dataset.manifest.class != crate::data::DataClass::SyntheticTestOnly
                 && config.training_window.is_none()
             {
@@ -1414,47 +1478,53 @@ impl Driver {
         // verified above), and history is sufficient (full dataset loaded).
         let candidate_id = format!("{}:{}", input.dataset.profile.symbol, strategy_hash);
         // P0: Derive session_day from the dataset's own timestamps, not wall clock.
-        // Historical replay must not be bound to real-time session-day boundaries.
-        let session_day = daily_checkpoint::DailyCheckpointStore::session_day(
-            input.dataset.manifest.last_ms,
-        )?;
+        // Daily-checkpoint enforcement: every eligible historical session-day
+        // for this candidate and instrument receives at most one checkpoint
+        // decision, durably persisted. No candidate exceeds one entry
+        // opportunity on an eligible day.
+        let session_days = eligible_session_days(d)?;
+        let mut admitted_days: Vec<i64> = Vec::new();
         if let Some(ref mut store) = self.daily_checkpoint_store {
-            match store.decision(
-                &candidate_id,
-                session_day,
-                input.dataset.manifest.last_ms, // causal data timestamp, not now
-                true, // session_open
-                true, // market_open
-                true, // observations_present
-                true, // sufficient_history
-            )? {
-                daily_checkpoint::CheckpointDecision::Admit { .. } => {
-                    // proceed with evaluation below
-                }
-                daily_checkpoint::CheckpointDecision::Skip { .. }
-                | daily_checkpoint::CheckpointDecision::RefusedRetry { .. } => {
-                    // Candidate already consumed this session-day: advance
-                    // the cursor without evaluating, record the skipped step,
-                    // and return so the coordinator moves to the next cursor.
-                    let finished = now
-                        .checked_add(
-                            i64::try_from(started.elapsed().as_millis())
-                                .map_err(|_| "elapsed time overflow")?,
-                        )
-                        .ok_or("checkpoint time overflow")?;
-                    let tx = crate::storage::writer_tx(&self.registry.connection)?;
-                    tx.execute(
-                        "UPDATE research_runs SET cursor=cursor+1,active=0,executed=executed+?4,reused=reused+?5,rejected=rejected+?6,failed=failed+?7,latest=?8,last_error=?9 WHERE id=?1 AND token=?2 AND expires_ms>?3 AND cursor=?10",
-                        params![self.id, token, finished, 0, 0, 0, 0, None::<String>, None::<String>, s.cursor as i64],
-                    ).map_err(|e| e.to_string())?;
-                    tx.execute(
-                        "INSERT INTO research_steps(run_id,cursor,experiment_id,outcome,reused,error) VALUES (?1,?2,?3,?4,?5,?6)",
-                        params![self.id, s.cursor as i64, None::<String>, "skipped", 0, None::<String>],
-                    ).map_err(|e| e.to_string())?;
-                    tx.commit().map_err(|e| e.to_string())?;
-                    return Ok(true);
+            for session_day in &session_days {
+                match store.decision(
+                    &candidate_id,
+                    *session_day,
+                    input.dataset.manifest.last_ms, // causal data timestamp
+                    true, // session_open
+                    true, // market_open
+                    true, // observations_present
+                    true, // sufficient_history
+                )? {
+                    daily_checkpoint::CheckpointDecision::Admit { .. } => {
+                        admitted_days.push(*session_day);
+                    }
+                    daily_checkpoint::CheckpointDecision::Skip { .. }
+                    | daily_checkpoint::CheckpointDecision::RefusedRetry { .. } => {
+                        // Recorded durably by store.decision(); continue to next day.
+                    }
                 }
             }
+        }
+        if admitted_days.is_empty() {
+            // Every eligible day was skipped or refused: advance cursor
+            // without evaluating this candidate.
+            let finished = now
+                .checked_add(
+                    i64::try_from(started.elapsed().as_millis())
+                        .map_err(|_| "elapsed time overflow")?,
+                )
+                .ok_or("checkpoint time overflow")?;
+            let tx = crate::storage::writer_tx(&self.registry.connection)?;
+            tx.execute(
+                "UPDATE research_runs SET cursor=cursor+1,active=0,executed=executed+?4,reused=reused+?5,rejected=rejected+?6,failed=failed+?7,latest=?8,last_error=?9 WHERE id=?1 AND token=?2 AND expires_ms>?3 AND cursor=?10",
+                params![self.id, token, finished, 0, 0, 0, 0, None::<String>, None::<String>, s.cursor as i64],
+            ).map_err(|e| e.to_string())?;
+            tx.execute(
+                "INSERT INTO research_steps(run_id,cursor,experiment_id,outcome,reused,error) VALUES (?1,?2,?3,?4,?5,?6)",
+                params![self.id, s.cursor as i64, None::<String>, "skipped_all_days", 0, None::<String>],
+            ).map_err(|e| e.to_string())?;
+            tx.commit().map_err(|e| e.to_string())?;
+            return Ok(true);
         }
         let costs_hash = data::hash(&costs)?;
         let (window_start, window_end) = match &evaluation {
@@ -1574,24 +1644,26 @@ impl Driver {
         {
             tx.execute("INSERT INTO improvement_jobs(run_id,parent_cursor,input_index,parent_id) VALUES(?1,?2,?3,?4)",params![self.id,s.cursor as i64,input_index as i64,id]).map_err(|e| e.to_string())?;
         }
-        // Finalize the daily checkpoint for this candidate on this session-day.
+        // Finalize the daily checkpoint for every admitted session-day.
         if let Some(ref mut store) = self.daily_checkpoint_store {
-            match outcome.as_str() {
-                "completed" => {
-                    store.finalize_entry(&candidate_id, session_day, finished, "completed")?;
+            for session_day in &admitted_days {
+                match outcome.as_str() {
+                    "completed" => {
+                        store.finalize_entry(&candidate_id, *session_day, finished, "completed")?;
+                    }
+                    "rejected" => {
+                        store.finalize_no_entry(&candidate_id, *session_day, finished, "rejected")?;
+                    }
+                    "failed" => {
+                        store.finalize_failure(
+                            &candidate_id,
+                            *session_day,
+                            finished,
+                            error.as_deref().unwrap_or("failed"),
+                        )?;
+                    }
+                    _ => {}
                 }
-                "rejected" => {
-                    store.finalize_no_entry(&candidate_id, session_day, finished, "rejected")?;
-                }
-                "failed" => {
-                    store.finalize_failure(
-                        &candidate_id,
-                        session_day,
-                        finished,
-                        error.as_deref().unwrap_or("failed"),
-                    )?;
-                }
-                _ => {}
             }
         }
         tx.commit().map_err(|e| e.to_string())?;

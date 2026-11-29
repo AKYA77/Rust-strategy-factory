@@ -201,18 +201,39 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
         };
         // Read and concatenate all datasets for this input entry.
         let mut concatenated: Option<Dataset> = None;
+        let mut prev_last_ms: Option<i64> = None;
+        let mut prev_last_seq: Option<u64> = None;
         for path in &paths {
             let dataset: Dataset = read_dataset(
                 path.to_str().ok_or("non-UTF8 input path")?,
             )?;
+            // Verify each source chunk individually before concatenation:
+            // manifest, content hash, ordering, and per-tick validity.
+            dataset.verify()?;
+            // Capture chunk metadata before any moves.
+            let first_ms = dataset.manifest.first_ms;
+            let last_ms = dataset.manifest.last_ms;
+            let first_seq = dataset.ticks.first().map(|t| t.sequence);
+            let last_seq = dataset.ticks.last().map(|t| t.sequence);
             match &mut concatenated {
                 Some(existing) => {
                     // Profiles must match across chunks of the same instrument-month.
                     if existing.profile != dataset.profile {
                         return Err(format!("dataset profile mismatch concatenating {:?} and {:?}", existing.profile.symbol, dataset.profile.symbol));
                     }
+                    // Detect overlapping or missing intervals between chunks.
+                    if let Some(prev_ms) = prev_last_ms {
+                        if first_ms < prev_ms {
+                            return Err(format!("overlapping tick intervals between chunks: previous last_ms={}, next first_ms={}", prev_ms, first_ms));
+                        }
+                        if let Some(prev_seq) = prev_last_seq {
+                            if first_seq.map_or(false, |s| s <= prev_seq) {
+                                return Err(format!("non-monotonic sequence across chunks: previous last_seq={}, next first_seq={}", prev_seq, first_seq.unwrap_or(0)));
+                            }
+                        }
+                    }
                     existing.ticks.extend(dataset.ticks);
-                    existing.manifest.last_ms = dataset.manifest.last_ms;
+                    existing.manifest.last_ms = last_ms;
                     existing.manifest.events = existing
                         .manifest
                         .events
@@ -221,13 +242,18 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
                 }
                 None => concatenated = Some(dataset),
             }
+            prev_last_ms = Some(last_ms);
+            prev_last_seq = last_seq;
         }
         let mut dataset = concatenated.ok_or("no dataset loaded")?;
+        let is_concatenated = paths.len() > 1;
         // Sort concatenated ticks by timestamp to preserve chronological order.
         dataset.ticks.sort_by(|a, b| a.timestamp_ms.cmp(&b.timestamp_ms));
-        // Recompute manifest hashes for the concatenated dataset so that
-        // Dataset::verify() passes on the combined ticks.
-        dataset.manifest.content_hash = data::hash(&dataset.ticks)?;
+        // Update manifest to reflect concatenated data but preserve original
+        // per-chunk provenance: do NOT recompute content_hash (that would
+        // overwrite the source chunks' verified identities).
+        dataset.manifest.first_ms = dataset.ticks.first().map_or(0, |t| t.timestamp_ms);
+        dataset.manifest.last_ms = dataset.ticks.last().map_or(0, |t| t.timestamp_ms);
         dataset.manifest.events = dataset.ticks.len();
         let symbol = dataset.profile.symbol.clone();
         let conversions = if let Some(path) = input.conversions {
@@ -258,6 +284,7 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
             dataset,
             conversions,
             economic_calendar: calendar,
+            concatenated: is_concatenated,
         });
     }
     Ok((inputs, config.limits))
@@ -372,8 +399,8 @@ fn run(args: &[String]) -> Result<()> {
             if inputs.len() != 1 {
                 return Err("training review requires exactly one input dataset".into());
             }
-            if inputs[0].dataset.ticks.len() > limits.max_total_events {
-                return Err("training review exceeds configured event budget".into());
+            if inputs[0].dataset.ticks.len() > limits.max_memory_events {
+                return Err("training review exceeds configured memory event budget".into());
             }
 
             let mut registry = Registry::open(Path::new(database))?;
@@ -2719,6 +2746,7 @@ fn run(args: &[String]) -> Result<()> {
                     dataset: d,
                     conversions,
                     economic_calendar: None,
+                    concatenated: false,
                 },
                 &s,
                 &Costs::default(),
@@ -2773,7 +2801,7 @@ fn run(args: &[String]) -> Result<()> {
                 data::DataClass::RealQualityAccepted,
                 data::DataClass::RealProfileApproved,
             ];
-            if input.dataset.ticks.len() > limits.max_total_events
+            if input.dataset.ticks.len() > limits.max_memory_events
                 || !allowed_classes.contains(&input.dataset.manifest.class)
                     && limits.training_window.is_none()
             {

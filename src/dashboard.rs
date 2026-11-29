@@ -2898,6 +2898,7 @@ mod training_lineage_tests {
             conversions: vec![crate::contracts::Conversion::usd(); dataset.ticks.len()],
             dataset,
             economic_calendar: None,
+            concatenated: false,
         };
         let strategy = crate::strategies::Strategy {
             timeframe: crate::candles::Timeframe::M1,

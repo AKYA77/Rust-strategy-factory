@@ -44,6 +44,7 @@ fn input(symbol: &str) -> Input {
         .unwrap(),
         conversions: vec![Conversion::usd(); n],
         economic_calendar: None,
+    concatenated: false,
     }
 }
 fn open(path: &std::path::Path) -> Driver {
@@ -269,7 +270,7 @@ fn bounds_reject_invalid_configuration_and_new_regions_are_not_repeats() {
             &path,
             vec![input("EURUSD")],
             Config {
-                max_total_events: 10,
+                max_memory_events: 10,
                 ..Config::default()
             },
             "test".into()
