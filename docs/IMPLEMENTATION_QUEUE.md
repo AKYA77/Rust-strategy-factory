@@ -2,6 +2,42 @@
 
 Status: SOFTWARE_INCOMPLETE. This ledger does not replace the full directive.
 
+Continuity run 2026-11-29 (CI-record continuity for bc3f18a): baseline clean `main`
+`bc3f18a8d2a821c2ec52adb80519b92e2e263318` == `origin/main` (0/0, `git ls-remote`
+identical), no other cargo/rustc worker beyond this agent's own shell, heavy lock
+acquired non-blockingly. HEAD is the docs-only CI-record commit "Record terminal
+hosted CI 46270890692 for CI-record commit 2decb49"; its own hosted push CI run
+**46283566823** (head_sha exactly
+`bc3f18a8d2a821c2ec52adb80519b92e2e263318`, event `push`, branch `main`, created
+2026-11-29T16:21:39Z, concluded/updated 16:34:22Z) reached terminal
+`completed`/`success` on all 7 jobs (rust-checks 16:24:36Z, release-build
+16:24:59Z, full-horizon 16:25:22Z, browser 16:25:25Z, dependency-audit
+16:25:50Z, check-operations 16:25:59Z, data-compute-identity 16:34:21Z; each
+read explicitly with `gh run view 46283566823 --json jobs`, slowest
+data-compute-identity never called a pass while in progress). No in-progress run
+recorded as a pass. Sole unrecorded verified increment: prior ledger stopped at
+2decb49 (run 46270890692). Baseline `scripts/check.sh`
+(`RSF_BUILDER_PROFILE=hermes-v2-m1`,
+CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup
+PATH=/workspace/.cargo/bin:$PATH): **EXIT=0, 765 passed / 0 failed / 0 ignored
+over 72 test binaries** (lib 278), zero named failures, fmt/clippy clean;
+18:24:21Z–18:36:15Z; head-provenance rebuild first (9021 files, 3.0 GiB), no
+source changed; invoked directly as `sh scripts/check.sh` (self-locks), no outer
+flock wrapper; tree clean after. Docs-only CI record, changed paths:
+`docs/NEXT_ACTION.md`, `docs/PROJECT_STATE.json`,
+`docs/IMPLEMENTATION_QUEUE.md`; no new behavioral regression test applies, no
+percentage changed; existing restore_cutover/scheduler_resources/
+cached_receipt_convention/economic_calendar guards unchanged. Read-only
+owner-gate re-check: `browser_vault list` has no saved logins; no reboot since
+2026-11-22 (`who -b`, uptime 7 days 1 hour 37 minutes); deployed user-scope
+research `activating (auto-restart)` NRestarts=1421, dashboard `inactive (dead)`
+NRestarts=32266; installed config 140 inputs / 0 conversion fields. No service,
+config, conversion authority or cutover change; no gate weakened. V2 milestones
+1–6 evidenced; M7 NOT accepted (two owner-only external gates: saved dashboard
+credentials and fresh owner manual reboot; deployed research conversion
+requirement is an additional owner-only blocker). Rubric: software ~85%,
+verified E2E ~80%, unchanged.
+
 Continuity run 2026-11-29 (CI-record continuity for 2decb49): baseline clean `main`
 `2decb4964b6ad66da71a7eaf31c7523d1bdd286f` == `origin/main` (0/0, `git ls-remote`
 identical), no other cargo/rustc worker beyond this agent's own shell, heavy lock
