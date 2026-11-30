@@ -168,6 +168,7 @@ fn main() {
                         dataset: data,
                         conversions: conversion,
                         economic_calendar: None,
+                        concatenated: false,
                     };
                     for candidate in &candidates {
                         let result = research::evaluate(

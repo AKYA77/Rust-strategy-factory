@@ -299,7 +299,7 @@ fn shared_batch_preflight_refuses_invalid_budgets_or_mixed_primary_frames() {
         dataset: input.dataset.clone(),
         conversions: input.conversions.clone(),
         economic_calendar: None,
-    concatenated: false,
+        concatenated: false,
     };
     corrupted.dataset.ticks[0].bid += corrupted.dataset.profile.tick;
     assert!(

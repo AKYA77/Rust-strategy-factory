@@ -100,6 +100,7 @@ fn main() {
                 dataset,
                 conversions,
                 economic_calendar: None,
+                concatenated: false,
             }
         })
         .collect::<Vec<_>>();

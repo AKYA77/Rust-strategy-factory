@@ -158,7 +158,9 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
     for input in &config.inputs {
         match (&input.dataset, &input.datasets) {
             (Some(_), Some(_)) => {
-                return Err("input specifies both `dataset` and `datasets`; use exactly one".into());
+                return Err(
+                    "input specifies both `dataset` and `datasets`; use exactly one".into(),
+                );
             }
             (None, None) => {
                 return Err("input specifies neither `dataset` nor `datasets`".into());
@@ -182,11 +184,7 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
     let mut bytes = 0_u64;
     for path in all_dataset_paths.iter().chain(all_conversion_paths.iter()) {
         bytes = bytes
-            .checked_add(
-                fs::metadata(path)
-                    .map_err(|e| e.to_string())?
-                    .len(),
-            )
+            .checked_add(fs::metadata(path).map_err(|e| e.to_string())?.len())
             .ok_or("input byte overflow")?;
     }
     if bytes > 2 * 1024 * 1024 * 1024 {
@@ -204,9 +202,7 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
         let mut prev_last_ms: Option<i64> = None;
         let mut prev_last_seq: Option<u64> = None;
         for path in &paths {
-            let dataset: Dataset = read_dataset(
-                path.to_str().ok_or("non-UTF8 input path")?,
-            )?;
+            let dataset: Dataset = read_dataset(path.to_str().ok_or("non-UTF8 input path")?)?;
             // Verify each source chunk individually before concatenation:
             // manifest, content hash, ordering, and per-tick validity.
             dataset.verify()?;
@@ -219,17 +215,27 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
                 Some(existing) => {
                     // Profiles must match across chunks of the same instrument-month.
                     if existing.profile != dataset.profile {
-                        return Err(format!("dataset profile mismatch concatenating {:?} and {:?}", existing.profile.symbol, dataset.profile.symbol));
+                        return Err(format!(
+                            "dataset profile mismatch concatenating {:?} and {:?}",
+                            existing.profile.symbol, dataset.profile.symbol
+                        ));
                     }
                     // Detect overlapping or missing intervals between chunks.
                     if let Some(prev_ms) = prev_last_ms {
                         if first_ms < prev_ms {
-                            return Err(format!("overlapping tick intervals between chunks: previous last_ms={}, next first_ms={}", prev_ms, first_ms));
+                            return Err(format!(
+                                "overlapping tick intervals between chunks: previous last_ms={}, next first_ms={}",
+                                prev_ms, first_ms
+                            ));
                         }
-                        if let Some(prev_seq) = prev_last_seq {
-                            if first_seq.map_or(false, |s| s <= prev_seq) {
-                                return Err(format!("non-monotonic sequence across chunks: previous last_seq={}, next first_seq={}", prev_seq, first_seq.unwrap_or(0)));
-                            }
+                        if let Some(prev_seq) = prev_last_seq
+                            && first_seq.is_some_and(|s| s <= prev_seq)
+                        {
+                            return Err(format!(
+                                "non-monotonic sequence across chunks: previous last_seq={}, next first_seq={}",
+                                prev_seq,
+                                first_seq.unwrap_or(0)
+                            ));
                         }
                     }
                     existing.ticks.extend(dataset.ticks);
@@ -248,7 +254,7 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
         let mut dataset = concatenated.ok_or("no dataset loaded")?;
         let is_concatenated = paths.len() > 1;
         // Sort concatenated ticks by timestamp to preserve chronological order.
-        dataset.ticks.sort_by(|a, b| a.timestamp_ms.cmp(&b.timestamp_ms));
+        dataset.ticks.sort_by_key(|a| a.timestamp_ms);
         // Update manifest to reflect concatenated data but preserve original
         // per-chunk provenance: do NOT recompute content_hash (that would
         // overwrite the source chunks' verified identities).

@@ -97,7 +97,7 @@ fn input() -> Input {
         .unwrap(),
         conversions: vec![Conversion::usd(); n],
         economic_calendar: None,
-    concatenated: false,
+        concatenated: false,
     }
 }
 #[test]
@@ -411,7 +411,7 @@ fn identical_numeric_histories_on_different_instruments_have_independent_holdout
         dataset,
         conversions: a.conversions.clone(),
         economic_calendar: None,
-    concatenated: false,
+        concatenated: false,
     };
     assert_eq!(
         a.dataset.manifest.content_hash,

@@ -44,7 +44,7 @@ fn input(symbol: &str) -> Input {
         .unwrap(),
         conversions: vec![Conversion::usd(); n],
         economic_calendar: None,
-    concatenated: false,
+        concatenated: false,
     }
 }
 fn open(path: &std::path::Path) -> Driver {
@@ -411,5 +411,60 @@ fn real_data_loop_requires_explicit_chronological_training_scope() {
     let mut real = input("EURUSD");
     real.dataset.manifest.class = data::DataClass::RealStructurallyValid;
     assert!(Driver::open(&path, vec![real], Config::default(), "code".into()).is_err());
+    std::fs::remove_dir_all(d).unwrap();
+}
+
+/// P0.1 regression: the legacy single `max_total_events` was replaced by four
+/// distinct budgets (corpus/evaluation/memory/batch). Every bound and their
+/// ordering relationship must be enforced at Driver::open; a malformed
+/// combination must never be admitted. Without this guard a run could schedule
+/// more events than it can hold in memory or exceed the declared corpus cap.
+#[test]
+fn separated_event_budgets_are_all_enforced() {
+    let d = dir();
+    let path = d.join("budgets.sqlite");
+    let rev = "fixed-test-revision".to_string();
+    let invalid: Vec<Config> = vec![
+        Config {
+            max_corpus_events: 0,
+            ..Config::default()
+        },
+        Config {
+            max_corpus_events: 1_000_000_001,
+            ..Config::default()
+        },
+        Config {
+            max_evaluation_events: 0,
+            ..Config::default()
+        },
+        Config {
+            max_evaluation_events: 501_000_000,
+            ..Config::default()
+        }, // > default corpus 500M
+        Config {
+            max_memory_events: 0,
+            ..Config::default()
+        },
+        Config {
+            max_memory_events: 200_000_001,
+            ..Config::default()
+        },
+        Config {
+            max_batch_events: 0,
+            ..Config::default()
+        },
+        Config {
+            max_batch_events: 200_000_001,
+            ..Config::default()
+        }, // > max memory 200M
+    ];
+    for config in invalid {
+        assert!(
+            Driver::open(&path, vec![input("EURUSD")], config, rev.clone()).is_err(),
+            "malformed separated event budget was admitted"
+        );
+    }
+    // Positive control: the default separated budgets admit a valid input.
+    assert!(Driver::open(&path, vec![input("EURUSD")], Config::default(), rev).is_ok());
     std::fs::remove_dir_all(d).unwrap();
 }

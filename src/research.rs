@@ -105,26 +105,6 @@ fn eligible_session_days(d: &crate::data::Dataset) -> Result<Vec<i64>> {
     Ok(days)
 }
 
-/// Filter candles to those whose start timestamp falls within the given
-/// UTC session-day, preserving chronological order.
-fn candles_for_session_day(
-    candles: &[candles::Candle],
-    session_day: i64,
-) -> Result<Vec<candles::Candle>> {
-    const MS_PER_DAY: i64 = 86_400_000;
-    let start_ms = session_day
-        .checked_mul(MS_PER_DAY)
-        .ok_or("session day overflow")?;
-    let end_ms = start_ms
-        .checked_add(MS_PER_DAY)
-        .ok_or("session day overflow")?;
-    Ok(candles
-        .iter()
-        .filter(|c| c.start_ms >= start_ms && c.start_ms < end_ms)
-        .cloned()
-        .collect())
-}
-
 /// Maximum controlled recursive acceptance generations admitted by one run.
 pub const MAX_IMPROVEMENT_DEPTH: u64 = 2;
 
@@ -1490,10 +1470,10 @@ impl Driver {
                     &candidate_id,
                     *session_day,
                     input.dataset.manifest.last_ms, // causal data timestamp
-                    true, // session_open
-                    true, // market_open
-                    true, // observations_present
-                    true, // sufficient_history
+                    true,                           // session_open
+                    true,                           // market_open
+                    true,                           // observations_present
+                    true,                           // sufficient_history
                 )? {
                     daily_checkpoint::CheckpointDecision::Admit { .. } => {
                         admitted_days.push(*session_day);
@@ -1652,7 +1632,12 @@ impl Driver {
                         store.finalize_entry(&candidate_id, *session_day, finished, "completed")?;
                     }
                     "rejected" => {
-                        store.finalize_no_entry(&candidate_id, *session_day, finished, "rejected")?;
+                        store.finalize_no_entry(
+                            &candidate_id,
+                            *session_day,
+                            finished,
+                            "rejected",
+                        )?;
                     }
                     "failed" => {
                         store.finalize_failure(
