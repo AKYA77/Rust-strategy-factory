@@ -1,0 +1,29 @@
+Diff in /root/workspace/Rust-strategy-factory/tests/batch.rs:148:
+                 .unwrap()
+             })
+             .collect::<Vec<_>>();
+-        let actual =
+-            research::evaluate_batch(&mut batch, &mut input, &candidates, &costs, &revision, settings)
+-                .unwrap();
++        let actual = research::evaluate_batch(
++            &mut batch,
++            &mut input,
++            &candidates,
++            &costs,
++            &revision,
++            settings,
++        )
++        .unwrap();
+         for (a, b) in actual.iter().zip(&reference) {
+             assert!(!a.reused);
+             assert_eq!(a.experiment_id, b.experiment_id);
+Diff in /root/workspace/Rust-strategy-factory/tests/batch.rs:308:
+         concatenated: false,
+         aggregate_provenance: None,
+     };
+-    corrupted.dataset.as_mut().unwrap().ticks[0].bid += corrupted.dataset.as_ref().unwrap().profile.tick;
++    corrupted.dataset.as_mut().unwrap().ticks[0].bid +=
++        corrupted.dataset.as_ref().unwrap().profile.tick;
+     assert!(
+         research::evaluate_batch(
+             &mut registry,
