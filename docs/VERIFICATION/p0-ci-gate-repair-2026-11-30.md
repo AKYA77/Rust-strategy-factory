@@ -76,7 +76,14 @@ budget separation previously had no direct test and was never CI-validated.
 - Full `sh scripts/check.sh` on the final tree: **EXIT=0**, 01:31:53Z-01:41:54Z,
   **766 passed / 0 failed / 0 ignored** over **72 binaries**, zero named
   failures; includes `separated_event_budgets_are_all_enforced ... ok`.
-- Hosted CI on the repaired commit: **RESULT_PENDING** (see tracking docs).
+- Hosted CI on the repaired commit: run **46336460226** (head_sha exactly
+  `d94f99f5acb2b7dbace59dee52e5a6774bbf5844`, event `push`, created
+  2026-11-30T01:42:23Z, concluded/updated 02:01:09Z) terminal
+  `completed`/`success` on all 7 jobs: rust-checks 01:45:06Z, release-build
+  01:45:46Z, check-operations 01:45:57Z, browser 01:46:10Z, dependency-audit
+  01:46:23Z, full-horizon 01:46:42Z, data-compute-identity 02:01:09Z (last).
+  Every job read via `gh run view 46336460226 --json jobs`; the slowest was
+  never called a pass while `in_progress`.
 
 ## Scope
 

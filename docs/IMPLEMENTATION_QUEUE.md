@@ -2,6 +2,26 @@
 
 Status: SOFTWARE_INCOMPLETE. This ledger does not replace the full directive.
 
+Continuity run 2026-11-30 (P0 CI-gate repair): inherited clean `main` `111fb0b`
+== `origin/main` with two pushed P0 commits (`c93c5a3`, `111fb0b`) whose hosted
+`rust-checks` was terminal failure (runs 46320488946 / 46325446885; other six
+jobs success). Baseline `scripts/check.sh` EXIT=1 at fmt (01:16:26Z). Repaired
+behaviour-preserving defects: unformatted Rust (2 src + 7 test files), dead-code
+`candles_for_session_day`, missing `concatenated` in four bench constructors,
+three clippy lints in `src/main.rs`. Added
+`tests/research.rs::separated_event_budgets_are_all_enforced` (RED EXIT=101 with
+eval>corpus guard removed, GREEN 1/1 after restore). fmt --check EXIT=0;
+clippy --all-targets -D warnings EXIT=0; final `scripts/check.sh` EXIT=0,
+766 passed / 0 failed / 0 ignored over 72 binaries (01:31:53Z-01:41:54Z).
+Commit `d94f99f5acb2b7dbace59dee52e5a6774bbf5844` pushed, remote SHA verified;
+hosted push CI run 46336460226 (head_sha exactly d94f99f, created 01:42:23Z,
+concluded 02:01:09Z) terminal completed/success on all 7 jobs (rust-checks
+01:45:06Z first, data-compute-identity 02:01:09Z last, never called a pass
+while in_progress). Evidence: docs/VERIFICATION/p0-ci-gate-repair-2026-11-30.md.
+No financial, scientific, provenance, data-scope or security rule changed;
+class REAL_STRUCTURALLY_VALID, eligibility none; V2 milestones 1-6 evidenced,
+M7 NOT accepted (owner-only external-evidence gates).
+
 Continuity run 2026-11-29 (CI-record continuity for 429d440): baseline clean `main`
 `429d4406620a6299070f38ada63b77e4c0f07701` == `origin/main` (0/0, `git ls-remote`
 identical), no other cargo/rustc worker beyond this agent's own shell, heavy lock

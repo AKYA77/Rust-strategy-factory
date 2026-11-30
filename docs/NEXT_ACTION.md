@@ -6,6 +6,43 @@ MASTER_BLUEPRINT.md and the V2 handover mandate. After every verified milestone 
 evidence/state/this file, commit, push, inspect remote/hosted CI, reread this file from disk and
 continue. Never treat a pending CI run as passed.
 
+## P0 CI-gate repair (2026-11-30 continuity run)
+
+Starting clean `main` `111fb0b94d9f7d99a206703c1effc10b184d1c1b` == `origin/main`
+(0/0), no other cargo/rustc worker, heavy lock acquired non-blockingly. The two
+pushed P0 commits (`c93c5a3`, `111fb0b`) had terminal hosted `rust-checks`
+failure (runs 46320488946 / 46325446885; six other jobs success each). Local
+baseline `sh scripts/check.sh` EXIT=1 at `cargo fmt --all -- --check`
+(01:16:26Z-01:16:28Z); because fmt stopped first, clippy and tests had never run
+on those commits. Defects found and repaired (all behaviour-preserving):
+unformatted Rust (2 src + 7 test files); dead-code
+`research::candles_for_session_day`; missing `concatenated` field in four bench
+`Input` constructors; three clippy lints in `src/main.rs` concatenation
+(`collapsible_if` / `unnecessary_map_or` / `unnecessary_sort_by`).
+
+New regression test `tests/research.rs::separated_event_budgets_are_all_enforced`
+pins all four separated budgets and their ordering. RED with the
+`max_evaluation_events > max_corpus_events` guard removed (EXIT=101,
+`malformed separated event budget was admitted`), GREEN after byte-for-byte
+restore (1/1). Verification: fmt --check EXIT=0; `cargo clippy --locked
+--all-targets -- -D warnings` EXIT=0; `cargo test --locked --lib --bins --tests`
+765 passed / 0 failed / 0 ignored over 72 binaries before the new test; final
+`sh scripts/check.sh` EXIT=0, **766 passed / 0 failed / 0 ignored over 72
+binaries** (01:31:53Z-01:41:54Z), zero named failures.
+
+Commit **d94f99f5acb2b7dbace59dee52e5a6774bbf5844** pushed; remote SHA verified
+identical. Hosted push CI run **46336460226** (head_sha exactly d94f99f, event
+push, branch main, created 01:42:23Z, concluded/updated 02:01:09Z) reached
+terminal `completed`/`success` on all 7 jobs (rust-checks 01:45:06Z,
+release-build 01:45:46Z, check-operations 01:45:57Z, browser 01:46:10Z,
+dependency-audit 01:46:23Z, full-horizon 01:46:42Z, data-compute-identity
+02:01:09Z last). Every job read explicitly via `gh run view 46336460226
+--json jobs`; data-compute-identity was never called a pass while in_progress.
+Evidence: `docs/VERIFICATION/p0-ci-gate-repair-2026-11-30.md`. No financial,
+scientific, provenance, data-scope or security rule changed; corpus class
+`REAL_STRUCTURALLY_VALID`, eligibility `none`. V2 milestones 1-6 evidenced;
+milestone 7 remains NOT accepted (owner-only external-evidence gates).
+
 ## CI-record continuity for 429d440 (2026-11-29 continuity run)
 
 Baseline clean `main` `429d4406620a6299070f38ada63b77e4c0f07701` == `origin/main`
