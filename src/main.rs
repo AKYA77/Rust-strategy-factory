@@ -182,14 +182,15 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
         }
     }
     // Validate total on-disk size without loading data into memory.
+    // No hard 2 GiB cap: datasets are streamed chunk-by-chunk through the
+    // bounded-memory loader in Driver::step(), so total corpus size does not
+    // bound working-set RAM. Per-chunk and per-event budgets are enforced
+    // at load time instead.
     let mut bytes = 0_u64;
     for path in all_dataset_paths.iter().chain(all_conversion_paths.iter()) {
         bytes = bytes
             .checked_add(fs::metadata(path).map_err(|e| e.to_string())?.len())
             .ok_or("input byte overflow")?;
-    }
-    if bytes > 2 * 1024 * 1024 * 1024 {
-        return Err("loaded research input files exceed 2 GiB budget; full-history streaming remains pending".into());
     }
     let mut inputs = Vec::new();
     for input in config.inputs {

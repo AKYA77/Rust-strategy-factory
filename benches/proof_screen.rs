@@ -63,10 +63,13 @@ fn main() {
                 })
                 .collect();
             Input {
-                dataset,
+                dataset_paths: vec![],
+                dataset: Some(dataset.clone()),
+                manifest: dataset.manifest.clone(),
                 conversions,
                 economic_calendar: None,
                 concatenated: false,
+                aggregate_provenance: None,
             }
         })
         .collect::<Vec<_>>();
@@ -90,7 +93,7 @@ fn main() {
             let start = Instant::now();
             for input in &inputs {
                 for side in [Side::Long, Side::Short] {
-                    let p = &input.dataset.profile;
+                    let p = &input.dataset.as_ref().unwrap().profile;
                     let strategy = Strategy {
                         timeframe: Timeframe::M1,
                         side,

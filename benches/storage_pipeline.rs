@@ -165,10 +165,13 @@ fn main() {
                             .collect()
                     };
                     let input = Input {
-                        dataset: data,
+                        dataset_paths: vec![],
+                        dataset: Some(data.clone()),
+                        manifest: data.manifest.clone(),
                         conversions: conversion,
                         economic_calendar: None,
                         concatenated: false,
+                        aggregate_provenance: None,
                     };
                     for candidate in &candidates {
                         let result = research::evaluate(
@@ -189,7 +192,7 @@ fn main() {
                         assert!(
                             trades > 0,
                             "{} requires nonzero benchmark trades",
-                            input.dataset.profile.symbol
+                            input.dataset.as_ref().unwrap().profile.symbol,
                         );
                         closed += trades;
                         identities.push(result.experiment_id);

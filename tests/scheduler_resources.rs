@@ -113,7 +113,8 @@ fn research_input() -> Input {
         "SYNTHETIC_TEST_ONLY scheduler fixture",
         "generated".into(),
         true,
-    ).unwrap();
+    )
+    .unwrap();
     let manifest = ds.manifest.clone();
     Input {
         dataset_paths: vec![],

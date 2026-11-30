@@ -92,7 +92,8 @@ fn input() -> Input {
         "SYNTHETIC_TEST_ONLY sparse quarter protocol fixture",
         "generated".into(),
         true,
-    ).unwrap();
+    )
+    .unwrap();
     let manifest = ds.manifest.clone();
     Input {
         dataset_paths: vec![],
@@ -299,7 +300,8 @@ fn revised_quote_history_cannot_hide_prior_out_of_sample_exposure() {
     .unwrap();
     let mut revised = input();
     revised.dataset.as_mut().unwrap().ticks[0].bid -= 1;
-    revised.dataset.as_mut().unwrap().manifest.content_hash = data::hash(&revised.dataset.as_ref().unwrap().ticks).unwrap();
+    revised.dataset.as_mut().unwrap().manifest.content_hash =
+        data::hash(&revised.dataset.as_ref().unwrap().ticks).unwrap();
     revised.dataset.as_mut().unwrap().manifest.archive_hash = "revised-archive".into();
     revised.dataset.as_ref().unwrap().verify().unwrap();
     assert_ne!(
@@ -844,10 +846,7 @@ fn real_structurally_valid_data_enters_frozen_protocol_pipeline() {
     input.manifest.archive_hash = "real-archive-v1".into();
     input.manifest.content_hash = data::hash(&input.dataset.as_ref().unwrap().ticks).unwrap();
     input.dataset.as_ref().unwrap().verify().unwrap();
-    assert_eq!(
-        input.manifest.class,
-        data::DataClass::RealStructurallyValid
-    );
+    assert_eq!(input.manifest.class, data::DataClass::RealStructurallyValid);
 
     let p = plan();
     let budget = science::Budget {

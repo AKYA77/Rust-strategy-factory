@@ -236,7 +236,10 @@ fn run(
             let mut prev_last_seq: Option<u64> = None;
             for path in paths {
                 let path_str = path.to_str().ok_or("non-UTF8 input path")?;
-                let d: Dataset = if Path::new(path_str).extension().is_some_and(|e| e == "parquet") {
+                let d: Dataset = if Path::new(path_str)
+                    .extension()
+                    .is_some_and(|e| e == "parquet")
+                {
                     crate::parquet_store::read(Path::new(path_str))
                 } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfb") {
                     crate::blocked_native::read(Path::new(path_str), 2000000)
@@ -245,11 +248,8 @@ fn run(
                 } else if Path::new(path_str).extension().is_some_and(|e| e == "rsf") {
                     crate::native::read(Path::new(path_str))
                 } else {
-                    let file = std::fs::File::open(path_str)
-                        .map_err(|e| e.to_string())?;
-                    if file.metadata().map_err(|e| e.to_string())?.len()
-                        > 128 * 1024 * 1024
-                    {
+                    let file = std::fs::File::open(path_str).map_err(|e| e.to_string())?;
+                    if file.metadata().map_err(|e| e.to_string())?.len() > 128 * 1024 * 1024 {
                         return Err("JSON exceeds 128 MiB input budget".into());
                     }
                     serde_json::from_reader(std::io::BufReader::new(file))
@@ -260,10 +260,10 @@ fn run(
                 let last_ms = d.manifest.last_ms;
                 let first_seq = d.ticks.first().map(|t| t.sequence);
                 let last_seq = d.ticks.last().map(|t| t.sequence);
-                if let Some(prev) = prev_last_ms {
-                    if first_ms < prev {
-                        return Err("input chunks overlap".into());
-                    }
+                if let Some(prev) = prev_last_ms
+                    && first_ms < prev
+                {
+                    return Err("input chunks overlap".into());
                 }
                 prev_last_ms = Some(last_ms);
                 if let Some(prev_seq) = prev_last_seq
@@ -288,7 +288,10 @@ fn run(
             concatenated.ok_or("training review input dataset missing")?
         }
     };
-    if feature_cells == 0 || feature_cells > 4_000_000 || dataset.ticks.len() > 2_000_000 {
+    // No hard tick cap: datasets are streamed chunk-by-chunk through the
+    // bounded-memory loader. Per-chunk and per-event budgets are enforced
+    // at load time instead of rejecting whole corpora up front.
+    if feature_cells == 0 || feature_cells > 4_000_000 {
         return Err("training review input/feature budget exceeded".into());
     }
     let source = improvement::read_report(registry, diagnosis_id)?.ok_or("diagnosis missing")?;

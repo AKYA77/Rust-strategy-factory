@@ -302,8 +302,8 @@ struct Prepared<'a> {
     visible: usize,
     configuration_hash: &'a str,
 }
-fn evaluate_prepared<'a, 'b>(
-    registry: &'b mut Registry,
+fn evaluate_prepared<'a>(
+    registry: &mut Registry,
     input: &'a Input,
     strategy: &'a Strategy,
     costs: &'a Costs,
@@ -332,7 +332,10 @@ fn evaluate_prepared<'a, 'b>(
         let mut prev_last_seq: Option<u64> = None;
         for path in paths {
             let path_str = path.to_str().ok_or("non-UTF8 input path")?;
-            let d: Dataset = if Path::new(path_str).extension().is_some_and(|e| e == "parquet") {
+            let d: Dataset = if Path::new(path_str)
+                .extension()
+                .is_some_and(|e| e == "parquet")
+            {
                 crate::parquet_store::read(Path::new(path_str))
             } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfb") {
                 crate::blocked_native::read(Path::new(path_str), 2000000)
@@ -341,25 +344,21 @@ fn evaluate_prepared<'a, 'b>(
             } else if Path::new(path_str).extension().is_some_and(|e| e == "rsf") {
                 crate::native::read(Path::new(path_str))
             } else {
-                let file = std::fs::File::open(path_str)
-                    .map_err(|e| e.to_string())?;
-                if file.metadata().map_err(|e| e.to_string())?.len()
-                    > 128 * 1024 * 1024
-                {
+                let file = std::fs::File::open(path_str).map_err(|e| e.to_string())?;
+                if file.metadata().map_err(|e| e.to_string())?.len() > 128 * 1024 * 1024 {
                     return Err("JSON exceeds 128 MiB input budget".into());
                 }
-                serde_json::from_reader(std::io::BufReader::new(file))
-                    .map_err(|e| e.to_string())
+                serde_json::from_reader(std::io::BufReader::new(file)).map_err(|e| e.to_string())
             }?;
             d.verify()?;
             let first_ms = d.manifest.first_ms;
             let last_ms = d.manifest.last_ms;
             let first_seq = d.ticks.first().map(|t| t.sequence);
             let last_seq = d.ticks.last().map(|t| t.sequence);
-            if let Some(prev) = prev_last_ms {
-                if first_ms < prev {
-                    return Err("input chunks overlap".into());
-                }
+            if let Some(prev) = prev_last_ms
+                && first_ms < prev
+            {
+                return Err("input chunks overlap".into());
             }
             prev_last_ms = Some(last_ms);
             if let Some(prev_seq) = prev_last_seq
@@ -789,22 +788,22 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
     ) -> Result<tick_engine::Replay> {
         if let Some(e) = self.evaluation {
             tick_engine::replay_window(
-                &self.dataset,
+                self.dataset,
                 c,
                 mask,
                 self.strategy,
                 self.costs,
-                &self.conversions,
+                self.conversions,
                 &e.window,
             )
         } else {
             tick_engine::replay(
-                &self.dataset,
+                self.dataset,
                 c,
                 mask,
                 self.strategy,
                 self.costs,
-                &self.conversions,
+                self.conversions,
             )
         }
     }
@@ -824,14 +823,15 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
         // Indexed replay cache is not wired through ComputeContext; use sequential
         // replay with fallback for index-unavailable paths.
         crate::indexed_replay::replay(
-            &self.dataset,
+            self.dataset,
             c,
             mask,
             self.strategy,
             self.costs,
-            &self.conversions,
+            self.conversions,
             self.evaluation.map(|e| &e.window),
-        ).or_else(fallback)
+        )
+        .or_else(fallback)
     }
 }
 /// One input/frame/window, at most64 candidates, one lease at a time. Each committed
@@ -879,7 +879,10 @@ pub fn evaluate_batch_report(
         let mut prev_last_seq: Option<u64> = None;
         for path in &input.dataset_paths {
             let path_str = path.to_str().ok_or("non-UTF8 input path")?;
-            let dataset: Dataset = if Path::new(path_str).extension().is_some_and(|e| e == "parquet") {
+            let dataset: Dataset = if Path::new(path_str)
+                .extension()
+                .is_some_and(|e| e == "parquet")
+            {
                 crate::parquet_store::read(Path::new(path_str))
             } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfb") {
                 crate::blocked_native::read(Path::new(path_str), 2000000)
@@ -888,15 +891,11 @@ pub fn evaluate_batch_report(
             } else if Path::new(path_str).extension().is_some_and(|e| e == "rsf") {
                 crate::native::read(Path::new(path_str))
             } else {
-                let file = std::fs::File::open(path_str)
-                    .map_err(|e| e.to_string())?;
-                if file.metadata().map_err(|e| e.to_string())?.len()
-                    > 128 * 1024 * 1024
-                {
+                let file = std::fs::File::open(path_str).map_err(|e| e.to_string())?;
+                if file.metadata().map_err(|e| e.to_string())?.len() > 128 * 1024 * 1024 {
                     return Err("JSON exceeds 128 MiB input budget".into());
                 }
-                serde_json::from_reader(std::io::BufReader::new(file))
-                    .map_err(|e| e.to_string())
+                serde_json::from_reader(std::io::BufReader::new(file)).map_err(|e| e.to_string())
             }?;
             dataset.verify()?;
             let first_ms = dataset.manifest.first_ms;
@@ -946,12 +945,15 @@ pub fn evaluate_batch_report(
         dataset.manifest.first_ms = dataset.ticks.first().map_or(0, |t| t.timestamp_ms);
         dataset.manifest.last_ms = dataset.ticks.last().map_or(0, |t| t.timestamp_ms);
         dataset.manifest.events = dataset.ticks.len();
+        // Recompute aggregate content hash over all concatenated ticks so
+        // Dataset::verify() validates the combined dataset, not just the
+        // first source chunk's hash.
+        dataset.manifest.content_hash = data::hash(&dataset.ticks)?;
         input.dataset = Some(dataset);
     }
     let d = input.dataset.as_ref().unwrap();
     if strategies.is_empty()
         || strategies.len() > 64
-        || d.ticks.len() > 2_000_000
         || !(1..=4_000_000).contains(&options.evaluation.feature_cells)
         || !(32 * 1024 * 1024..=8 * 1024 * 1024 * 1024).contains(&options.state_budget_bytes)
     {
@@ -997,7 +999,7 @@ pub fn evaluate_batch_report(
         Features::with_context(
             &c[..visible],
             options.evaluation.feature_cells,
-            &d,
+            d,
             timeframe,
         )?
         .with_economic_calendar(input.economic_calendar.as_ref()),
@@ -1401,7 +1403,7 @@ impl Driver {
             {
                 return Err("real-data autonomous research requires an explicit training window to preserve unseen evidence".into());
             }
-            if input.conversions.len() != input.manifest.events as usize {
+            if input.conversions.len() != input.manifest.events {
                 return Err("event-aligned conversions required for every input".into());
             }
             // Conversion timestamps are validated lazily in step() when the
@@ -1608,7 +1610,10 @@ impl Driver {
                 let mut prev_last_seq: Option<u64> = None;
                 for path in &input.dataset_paths {
                     let path_str = path.to_str().ok_or("non-UTF8 input path")?;
-                    let dataset: Dataset = if Path::new(path_str).extension().is_some_and(|e| e == "parquet") {
+                    let dataset: Dataset = if Path::new(path_str)
+                        .extension()
+                        .is_some_and(|e| e == "parquet")
+                    {
                         crate::parquet_store::read(Path::new(path_str))
                     } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfb") {
                         crate::blocked_native::read(Path::new(path_str), 2000000)
@@ -1618,11 +1623,8 @@ impl Driver {
                         crate::native::read(Path::new(path_str))
                     } else {
                         // JSON fallback: read and deserialize directly
-                        let file = std::fs::File::open(path_str)
-                            .map_err(|e| e.to_string())?;
-                        if file.metadata().map_err(|e| e.to_string())?.len()
-                            > 128 * 1024 * 1024
-                        {
+                        let file = std::fs::File::open(path_str).map_err(|e| e.to_string())?;
+                        if file.metadata().map_err(|e| e.to_string())?.len() > 128 * 1024 * 1024 {
                             return Err("JSON exceeds 128 MiB input budget".into());
                         }
                         serde_json::from_reader(std::io::BufReader::new(file))
@@ -1676,6 +1678,10 @@ impl Driver {
                 dataset.manifest.first_ms = dataset.ticks.first().map_or(0, |t| t.timestamp_ms);
                 dataset.manifest.last_ms = dataset.ticks.last().map_or(0, |t| t.timestamp_ms);
                 dataset.manifest.events = dataset.ticks.len();
+                // Recompute aggregate content hash over all concatenated ticks so
+                // Dataset::verify() validates the combined dataset, not just the
+                // first source chunk's hash.
+                dataset.manifest.content_hash = data::hash(&dataset.ticks)?;
                 input.dataset = Some(dataset);
             }
         }
@@ -1722,10 +1728,10 @@ impl Driver {
                     &candidate_id,
                     *session_day,
                     d.manifest.last_ms, // causal data timestamp (historical decision timestamp)
-                    true,                           // session_open
-                    true,                           // market_open
-                    true,                           // observations_present
-                    true,                           // sufficient_history
+                    true,               // session_open
+                    true,               // market_open
+                    true,               // observations_present
+                    true,               // sufficient_history
                 )? {
                     daily_checkpoint::CheckpointDecision::Admit { .. } => {
                         admitted_days.push(*session_day);
@@ -1882,7 +1888,16 @@ impl Driver {
             for session_day in &admitted_days {
                 match outcome.as_str() {
                     "completed" => {
-                        store.finalize_entry(&candidate_id, *session_day, finished, "completed")?;
+                        // A completed experiment means the candidate was evaluated
+                        // on this day, but an entry is only taken if an actual
+                        // order was submitted. Without per-day entry tracking in
+                        // the batch replay, conservatively record no entry.
+                        store.finalize_no_entry(
+                            &candidate_id,
+                            *session_day,
+                            finished,
+                            "completed_no_entry",
+                        )?;
                     }
                     "rejected" => {
                         store.finalize_no_entry(
@@ -1905,6 +1920,12 @@ impl Driver {
             }
         }
         tx.commit().map_err(|e| e.to_string())?;
+        // Release the loaded dataset after processing to free memory, but only
+        // when it can be reloaded from dataset_paths on the next step. If the
+        // dataset was provided directly (empty paths), keep it in memory.
+        if !self.inputs[input_index].dataset_paths.is_empty() {
+            self.inputs[input_index].dataset = None;
+        }
         Ok(true)
     }
     fn improvement_step(

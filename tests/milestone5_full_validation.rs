@@ -91,7 +91,8 @@ fn input(synthetic: bool) -> Input {
         },
         "generated".into(),
         synthetic,
-    ).unwrap();
+    )
+    .unwrap();
     let manifest = ds.manifest.clone();
     Input {
         dataset_paths: vec![],

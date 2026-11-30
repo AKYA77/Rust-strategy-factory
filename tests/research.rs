@@ -39,7 +39,8 @@ fn input(symbol: &str) -> Input {
         "SYNTHETIC_TEST_ONLY loop fixture",
         "generated".into(),
         true,
-    ).unwrap();
+    )
+    .unwrap();
     let manifest = ds.manifest.clone();
     Input {
         dataset_paths: vec![],

@@ -56,7 +56,8 @@ fn input(extra: bool) -> Input {
         "SYNTHETIC_TEST_ONLY chronological windows",
         "generated".into(),
         true,
-    ).unwrap();
+    )
+    .unwrap();
     let manifest = ds.manifest.clone();
     Input {
         dataset_paths: vec![],
@@ -79,13 +80,13 @@ fn strategy() -> Strategy {
     }
 }
 fn run(input: &Input, s: &Strategy, w: &Interval) -> tick_engine::Replay {
-    let c = candles::build(&input.dataset.as_ref().unwrap(), s.timeframe).unwrap();
+    let c = candles::build(input.dataset.as_ref().unwrap(), s.timeframe).unwrap();
     let m = Features::new(&c, c.len() * 40)
         .unwrap()
         .signal(&s.rule)
         .unwrap();
     tick_engine::replay_window(
-        &input.dataset.as_ref().unwrap(),
+        input.dataset.as_ref().unwrap(),
         &c,
         &m,
         s,
@@ -335,13 +336,18 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
         multiple_bps: 20000,
         upper: true,
     };
-    let all = candles::build(&future.dataset.as_ref().unwrap(), Timeframe::M1).unwrap();
+    let all = candles::build(future.dataset.as_ref().unwrap(), Timeframe::M1).unwrap();
     assert!(
-        Features::with_context(&all, 100000, &future.dataset.as_ref().unwrap(), Timeframe::M1)
-            .unwrap()
-            .signal(&s.rule)
-            .unwrap_err()
-            .contains("overflow")
+        Features::with_context(
+            &all,
+            100000,
+            future.dataset.as_ref().unwrap(),
+            Timeframe::M1
+        )
+        .unwrap()
+        .signal(&s.rule)
+        .unwrap_err()
+        .contains("overflow")
     );
     let window = Interval {
         start_ms: 0,
@@ -395,21 +401,36 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
         }),
     };
     assert!(
-        Features::with_context(&all, 100000, &future.dataset.as_ref().unwrap(), Timeframe::M1)
-            .unwrap()
-            .signal(&rule)
-            .is_err()
+        Features::with_context(
+            &all,
+            100000,
+            future.dataset.as_ref().unwrap(),
+            Timeframe::M1
+        )
+        .unwrap()
+        .signal(&rule)
+        .is_err()
     );
     let n = all.partition_point(|c| c.available_ms < window.end_exclusive_ms);
-    let actual = Features::with_context(&all[..n], 100000, &future.dataset.as_ref().unwrap(), Timeframe::M1)
-        .unwrap()
-        .signal(&rule)
-        .unwrap();
-    let prior = candles::build(&base.dataset.as_ref().unwrap(), Timeframe::M1).unwrap();
-    let expected = Features::with_context(&prior[..n], 100000, &base.dataset.as_ref().unwrap(), Timeframe::M1)
-        .unwrap()
-        .signal(&rule)
-        .unwrap();
+    let actual = Features::with_context(
+        &all[..n],
+        100000,
+        future.dataset.as_ref().unwrap(),
+        Timeframe::M1,
+    )
+    .unwrap()
+    .signal(&rule)
+    .unwrap();
+    let prior = candles::build(base.dataset.as_ref().unwrap(), Timeframe::M1).unwrap();
+    let expected = Features::with_context(
+        &prior[..n],
+        100000,
+        base.dataset.as_ref().unwrap(),
+        Timeframe::M1,
+    )
+    .unwrap()
+    .signal(&rule)
+    .unwrap();
     assert_eq!(actual, expected);
     registry.integrity().unwrap();
     drop(registry);
@@ -421,7 +442,7 @@ fn malformed_serialized_masks_fail_validation_without_index_panics() {
     use rust_strategy_factory::indicators::Mask;
     let input = input(false);
     let s = strategy();
-    let c = candles::build(&input.dataset.as_ref().unwrap(), Timeframe::M1).unwrap();
+    let c = candles::build(input.dataset.as_ref().unwrap(), Timeframe::M1).unwrap();
     let window = Interval {
         start_ms: 0,
         end_exclusive_ms: 121001,
@@ -434,7 +455,7 @@ fn malformed_serialized_masks_fail_validation_without_index_panics() {
         assert!(malformed.validate().is_err());
         assert!(
             tick_engine::replay_window(
-                &input.dataset.as_ref().unwrap(),
+                input.dataset.as_ref().unwrap(),
                 &c,
                 &malformed,
                 &s,

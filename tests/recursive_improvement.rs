@@ -45,7 +45,8 @@ fn input() -> Input {
         "synthetic recursive improvement fixture",
         "generated".into(),
         true,
-    ).unwrap();
+    )
+    .unwrap();
     let manifest = ds.manifest.clone();
     Input {
         dataset_paths: vec![],

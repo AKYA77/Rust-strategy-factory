@@ -46,7 +46,8 @@ fn input(last: i64) -> Input {
         "synthetic improvement fixture",
         "generated".into(),
         true,
-    ).unwrap();
+    )
+    .unwrap();
     let manifest = ds.manifest.clone();
     Input {
         dataset_paths: vec![],
@@ -664,13 +665,16 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
     let mut profile = input.dataset.as_ref().unwrap().profile.clone();
     profile.pip = 100000;
     let ticks = input.dataset.as_ref().unwrap().ticks.clone();
-    input.dataset = Some(data::dataset(
-        profile,
-        ticks,
-        "SYNTHETIC_TEST_ONLY invalid entry cost",
-        "generated".into(),
-        true,
-    ).unwrap());
+    input.dataset = Some(
+        data::dataset(
+            profile,
+            ticks,
+            "SYNTHETIC_TEST_ONLY invalid entry cost",
+            "generated".into(),
+            true,
+        )
+        .unwrap(),
+    );
     let invalid_entry = research::evaluate_configured(
         &mut registry,
         &input,
@@ -1570,17 +1574,21 @@ fn declared_floor_is_not_a_wide_spread_guarantee() {
         "synthetic wide-spread fixture",
         "generated".into(),
         true,
-    ).unwrap();
+    )
+    .unwrap();
     source.dataset = Some(ds);
     source.manifest = source.dataset.as_ref().unwrap().manifest.clone();
     let mut s = strategy();
     s.stop_ticks = 30;
     for side in [Side::Long, Side::Short] {
         s.side = side;
-        let child =
-            improvement::friction_stop_probe(&s, &Costs::default(), &source.dataset.as_ref().unwrap().profile)
-                .unwrap()
-                .unwrap();
+        let child = improvement::friction_stop_probe(
+            &s,
+            &Costs::default(),
+            &source.dataset.as_ref().unwrap().profile,
+        )
+        .unwrap()
+        .unwrap();
         let result = research::evaluate(
             &mut r,
             &source,

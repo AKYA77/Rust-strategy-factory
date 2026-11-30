@@ -285,8 +285,7 @@ pub fn execute(
             plan.costs.max_conversion_age_ms,
         )?;
     }
-    plan.costs
-        .effective(&d.profile, d.ticks[0])?;
+    plan.costs.effective(&d.profile, d.ticks[0])?;
     let definition = definition(&plan, input, revision)?;
     let id = data::hash(&definition)?;
     let previous_definition: Option<String> = registry
@@ -330,9 +329,10 @@ pub fn execute(
             )
             .map_err(|e| e.to_string())?;
         let rows = q
-            .query_map(params![input.dataset.as_ref().unwrap().profile.symbol], |r| {
-                r.get::<_, String>(0)
-            })
+            .query_map(
+                params![input.dataset.as_ref().unwrap().profile.symbol],
+                |r| r.get::<_, String>(0),
+            )
             .map_err(|e| e.to_string())?;
         for row in rows {
             let key: ExperimentKey = serde_json::from_str(&row.map_err(|e| e.to_string())?)
@@ -390,7 +390,7 @@ pub fn execute(
             .map(|f| f.test.clone())
             .collect::<Vec<_>>(),
     )?;
-    let regimes = crate::regimes::Classifier::new(&input.dataset.as_ref().unwrap())?;
+    let regimes = crate::regimes::Classifier::new(input.dataset.as_ref().unwrap())?;
     let mut candidates = Vec::new();
     for strategy in &plan.candidates {
         let mut experiments = Vec::new();

@@ -72,7 +72,7 @@ fn main() {
                 .collect();
             Input {
                 dataset_paths: vec![],
-                dataset: Some(dataset),
+                dataset: Some(dataset.clone()),
                 manifest: dataset.manifest.clone(),
                 conversions,
                 economic_calendar: None,
