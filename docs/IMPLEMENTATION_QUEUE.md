@@ -2,6 +2,40 @@
 
 Status: SOFTWARE_INCOMPLETE. This ledger does not replace the full directive.
 
+Continuity run 2026-11-30 (CI-record continuity for aaca5b7): baseline clean
+`main` `aaca5b79aafde0896a41fc133941d9954c3ef00c` == `origin/main` (`git
+ls-remote` identical), no actual cargo/rustc compiler process, heavy lock
+acquired non-blockingly (one stale research process at ~96% CPU wrote only to
+`/tmp/pilot-registry.sqlite`, read repo config, made no repo edits; guards held).
+HEAD is the docs-only CI-record commit "Record verified P0 CI-gate repair
+d94f99f and terminal hosted CI 46336460226"; its own hosted push CI run
+**46338518317** (head_sha exactly `aaca5b79aafde0896a41fc133941d9954c3ef00c`,
+event push, branch main, created 2026-11-30T02:03:38Z, concluded 02:23:41Z)
+reached terminal `completed`/`success` on all 7 jobs (rust-checks 02:06:45Z,
+release-build 02:07:07Z, dependency-audit 02:07:15Z, browser 02:07:24Z,
+check-operations 02:07:57Z, full-horizon 02:08:07Z, data-compute-identity
+02:23:40Z last; each read with `gh run view 46338518317 --json jobs`, slowest
+never called a pass while in_progress). Baseline `scripts/check.sh`
+(`RSF_BUILDER_PROFILE=hermes-v2-m1`, CARGO_HOME/RUSTUP_HOME/PATH activated):
+**EXIT=0, 766 passed / 0 failed / 0 ignored over 72 test binaries** (lib 278),
+zero named failures; head-provenance rebuild first (9049 files, 3.0 GiB),
+12:36:45Z-12:48:47Z; tree clean after. Docs-only CI record, changed paths:
+`docs/NEXT_ACTION.md`, `docs/PROJECT_STATE.json`,
+`docs/IMPLEMENTATION_QUEUE.md`; no source change, no new behavioral regression
+test applies, no percentage changed; existing separated-budget, restore_cutover,
+scheduler_resources, cached_receipt_convention and economic_calendar guards
+unchanged. Read-only owner-gate recheck: `browser_vault list` has no saved
+logins; no reboot since 2026-11-22 17:47; deployed research and dashboard units
+both active/running with NRestarts=0 (changed from the prior ledger entry, no
+cutover by this run); installed config 140 inputs / 0 conversion fields. No
+service, config, conversion authority or cutover change; no gate weakened. V2
+milestones 1-6 evidenced; M7 NOT accepted (owner-only saved dashboard
+credentials and fresh owner manual reboot). No software milestone is
+unachieved by repository code; further CI-record commits add no project value
+while those gates remain owner-blocked. Rubric: software ~85%, verified E2E
+~80%, unchanged. The CI of the new docs commit added by this run is not claimed
+until terminal.
+
 Continuity run 2026-11-30 (P0 CI-gate repair): inherited clean `main` `111fb0b`
 == `origin/main` with two pushed P0 commits (`c93c5a3`, `111fb0b`) whose hosted
 `rust-checks` was terminal failure (runs 46320488946 / 46325446885; other six

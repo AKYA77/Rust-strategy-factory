@@ -6,6 +6,52 @@ MASTER_BLUEPRINT.md and the V2 handover mandate. After every verified milestone 
 evidence/state/this file, commit, push, inspect remote/hosted CI, reread this file from disk and
 continue. Never treat a pending CI run as passed.
 
+## CI-record continuity for aaca5b7 (2026-11-30 13:35 CET continuity run)
+
+Baseline clean `main` `aaca5b79aafde0896a41fc133941d9954c3ef00c` == `origin/main`
+(`git ls-remote` identical), no actual `cargo`/`rustc` compiler process, heavy lock
+acquired non-blockingly. One stale Hermes-launched `research` process (PID
+2021625, started 2026-11-30T00:49:58 CET) was observed at ~96% CPU writing only
+to `/tmp/pilot-registry.sqlite`: it reads repo config but makes no repo edits and
+is not a compiler, so the guards held. HEAD is the docs-only CI-record commit
+"Record verified P0 CI-gate repair d94f99f and terminal hosted CI 46336460226";
+its own hosted push CI run **46338518317** (head_sha exactly
+`aaca5b79aafde0896a41fc133941d9954c3ef00c`, event `push`, branch `main`, created
+2026-11-30T02:03:38Z, concluded/updated 02:23:41Z) reached terminal
+`completed`/`success` on all 7 jobs (rust-checks 02:06:45Z, release-build
+02:07:07Z, dependency-audit 02:07:15Z, browser 02:07:24Z, check-operations
+02:07:57Z, full-horizon 02:08:07Z, data-compute-identity 02:23:40Z last). Every
+job was read explicitly with `gh run view 46338518317 --json jobs`; the slowest
+was never called a pass while `in_progress`.
+
+- Baseline `scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`,
+  `CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup
+  PATH=/workspace/.cargo/bin:$PATH`): **EXIT=0**, **766 passed / 0 failed /
+  0 ignored over 72 test binaries** (lib 278), zero named failures;
+  head-provenance check forced a project-only rebuild first (9049 files, 3.0
+  GiB), 2026-11-30T12:36:45Z-12:48:47Z; tree clean after.
+- Docs-only CI record, changed paths: `docs/NEXT_ACTION.md`,
+  `docs/PROJECT_STATE.json`, `docs/IMPLEMENTATION_QUEUE.md`. No source changed,
+  so no new behavioral regression test applies and no completion percentage
+  changed; existing `separated_event_budgets_are_all_enforced`,
+  `restore_cutover`, `scheduler_resources`, `cached_receipt_convention` and
+  `economic_calendar` guards are unchanged.
+- V2 milestone review: milestones 1-6 are implemented and evidenced; the next
+  milestone (M7 VPS acceptance) is still NOT accepted because its gates are
+  owner-only: `browser_vault list` has no saved dashboard credentials and
+  `who -b` remains 2026-11-22 17:47 (no fresh owner manual reboot). No software
+  milestone is unachieved by repository code. This run changes no service,
+  config, conversion authority or production state and weakens no gate.
+  Rubric: software ~85%, verified end-to-end ~80% (unchanged).
+- Read-only deployed observation: both `rust-strategy-factory-research.service`
+  and `rust-strategy-factory-dashboard.service` are `active`/`running` with
+  `NRestarts=0`; installed config still has 140 inputs and 0 conversion fields;
+  deployed binary sha256 is
+  `49931c3bc2ed17c6719f5c203595789756e3d83087ea3dee164ab84957df9df8`. No
+  activation, install, cutover or conversion-authority change was performed.
+  The CI of the new docs commit added by this run is not claimed until it
+  reaches a terminal conclusion.
+
 ## P0 CI-gate repair (2026-11-30 continuity run)
 
 Starting clean `main` `111fb0b94d9f7d99a206703c1effc10b184d1c1b` == `origin/main`
