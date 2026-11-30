@@ -40,18 +40,22 @@ fn input(last: i64) -> Input {
         ask: bid + 10,
     })
     .collect();
+    let ds = data::dataset(
+        Profile::synthetic("EURUSD").unwrap(),
+        ticks,
+        "synthetic improvement fixture",
+        "generated".into(),
+        true,
+    ).unwrap();
+    let manifest = ds.manifest.clone();
     Input {
-        dataset: data::dataset(
-            Profile::synthetic("EURUSD").unwrap(),
-            ticks,
-            "synthetic improvement fixture",
-            "generated".into(),
-            true,
-        )
-        .unwrap(),
+        dataset_paths: vec![],
+        dataset: Some(ds),
+        manifest,
         conversions: vec![Conversion::usd(); 5],
         economic_calendar: None,
         concatenated: false,
+        aggregate_provenance: None,
     }
 }
 fn strategy() -> Strategy {
@@ -534,10 +538,13 @@ fn exact_proof_rejection_audits_and_comparable_children_preserve_real_evidence()
     let mut driver = research::Driver::open(
         &d.join("state.sqlite"),
         vec![Input {
+            dataset_paths: input.dataset_paths.clone(),
             dataset: input.dataset.clone(),
+            manifest: input.manifest.clone(),
             conversions: input.conversions.clone(),
             economic_calendar: None,
             concatenated: false,
+            aggregate_provenance: None,
         }],
         research::Config {
             proof_policy: Some(audited_policy.clone()),
@@ -576,7 +583,7 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
         audit_bps: 1,
         ..Default::default()
     };
-    input.conversions[0].as_of_ms = input.dataset.ticks[0].timestamp_ms + 1;
+    input.conversions[0].as_of_ms = input.dataset.as_ref().unwrap().ticks[0].timestamp_ms + 1;
     let execution = research::evaluate_configured(
         &mut registry,
         &input,
@@ -601,8 +608,8 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
             .contains("conversion")
     );
     let training_window = Interval {
-        start_ms: input.dataset.manifest.first_ms + 120000,
-        end_exclusive_ms: input.dataset.manifest.last_ms + 1,
+        start_ms: input.manifest.first_ms + 120000,
+        end_exclusive_ms: input.manifest.last_ms + 1,
     };
     let training = Evaluation {
         protocol_hash: data::hash(&("training-window-v1", &training_window)).unwrap(),
@@ -629,8 +636,8 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
     assert_eq!(scoped.result["proof_rejection"], true);
     let evaluation = Evaluation {
         window: Interval {
-            start_ms: input.dataset.manifest.first_ms,
-            end_exclusive_ms: input.dataset.manifest.last_ms + 1,
+            start_ms: input.manifest.first_ms,
+            end_exclusive_ms: input.manifest.last_ms + 1,
         },
         stage: Stage::IndependentValidation,
         protocol_hash: "protected".into(),
@@ -654,16 +661,16 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
         .is_err()
     );
     input.conversions[0] = Conversion::usd();
-    let mut profile = input.dataset.profile.clone();
+    let mut profile = input.dataset.as_ref().unwrap().profile.clone();
     profile.pip = 100000;
-    input.dataset = data::dataset(
+    let ticks = input.dataset.as_ref().unwrap().ticks.clone();
+    input.dataset = Some(data::dataset(
         profile,
-        input.dataset.ticks.clone(),
+        ticks,
         "SYNTHETIC_TEST_ONLY invalid entry cost",
         "generated".into(),
         true,
-    )
-    .unwrap();
+    ).unwrap());
     let invalid_entry = research::evaluate_configured(
         &mut registry,
         &input,
@@ -783,7 +790,7 @@ fn scientific_stages_cannot_authorize_adaptation_but_explicit_training_can() {
         let mut r = Registry::open(&d.join(format!("{stage:?}.sqlite"))).unwrap();
         if stage == Stage::IndependentValidation {
             r.reserve_instrument_holdout(
-                &data.dataset.manifest.content_hash,
+                &data.manifest.content_hash,
                 "EURUSD",
                 &window,
                 "frozen-scientific-protocol",
@@ -1083,7 +1090,7 @@ fn review_refuses_changed_context_before_registering_and_keeps_scoped_window() {
         .is_err()
     );
     let mut changed = input(100300);
-    changed.dataset.manifest.source = "different provenance".into();
+    changed.manifest.source = "different provenance".into();
     assert!(
         training_review::execute(&mut r, &changed, &diagnosis.id, 10000, 256 * 1024 * 1024)
             .is_err()
@@ -1548,6 +1555,8 @@ fn declared_floor_is_not_a_wide_spread_guarantee() {
     let mut source = input(99800);
     let ticks = source
         .dataset
+        .as_ref()
+        .unwrap()
         .ticks
         .iter()
         .map(|t| Tick {
@@ -1555,20 +1564,21 @@ fn declared_floor_is_not_a_wide_spread_guarantee() {
             ..*t
         })
         .collect();
-    source.dataset = data::dataset(
+    let ds = data::dataset(
         Profile::synthetic("EURUSD").unwrap(),
         ticks,
         "synthetic wide-spread fixture",
         "generated".into(),
         true,
-    )
-    .unwrap();
+    ).unwrap();
+    source.dataset = Some(ds);
+    source.manifest = source.dataset.as_ref().unwrap().manifest.clone();
     let mut s = strategy();
     s.stop_ticks = 30;
     for side in [Side::Long, Side::Short] {
         s.side = side;
         let child =
-            improvement::friction_stop_probe(&s, &Costs::default(), &source.dataset.profile)
+            improvement::friction_stop_probe(&s, &Costs::default(), &source.dataset.as_ref().unwrap().profile)
                 .unwrap()
                 .unwrap();
         let result = research::evaluate(

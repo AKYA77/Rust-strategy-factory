@@ -1,6 +1,8 @@
 //! Bounded comparable training replays of immutable proposals; descriptive evidence only.
 use crate::{
-    Result, data, improvement,
+    Result,
+    data::{self, Dataset},
+    improvement,
     research::{self, Evaluation, Input},
     storage::{ExperimentKey, Registry},
     strategies::Strategy,
@@ -9,6 +11,7 @@ use crate::{
 };
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
+use std::path::Path;
 pub const VERSION: &str = "comparable-training-review-v1";
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Evidence {
@@ -221,7 +224,71 @@ fn run(
     state_budget_bytes: u64,
     incremental: bool,
 ) -> Result<Option<Execution>> {
-    if feature_cells == 0 || feature_cells > 4_000_000 || input.dataset.ticks.len() > 2_000_000 {
+    let dataset: Dataset = match &input.dataset {
+        Some(d) => d.clone(),
+        None => {
+            let paths = &input.dataset_paths;
+            if paths.is_empty() {
+                return Err("training review input dataset missing".into());
+            }
+            let mut concatenated: Option<Dataset> = None;
+            let mut prev_last_ms: Option<i64> = None;
+            let mut prev_last_seq: Option<u64> = None;
+            for path in paths {
+                let path_str = path.to_str().ok_or("non-UTF8 input path")?;
+                let d: Dataset = if Path::new(path_str).extension().is_some_and(|e| e == "parquet") {
+                    crate::parquet_store::read(Path::new(path_str))
+                } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfb") {
+                    crate::blocked_native::read(Path::new(path_str), 2000000)
+                } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfz") {
+                    crate::compressed::read(Path::new(path_str))
+                } else if Path::new(path_str).extension().is_some_and(|e| e == "rsf") {
+                    crate::native::read(Path::new(path_str))
+                } else {
+                    let file = std::fs::File::open(path_str)
+                        .map_err(|e| e.to_string())?;
+                    if file.metadata().map_err(|e| e.to_string())?.len()
+                        > 128 * 1024 * 1024
+                    {
+                        return Err("JSON exceeds 128 MiB input budget".into());
+                    }
+                    serde_json::from_reader(std::io::BufReader::new(file))
+                        .map_err(|e| e.to_string())
+                }?;
+                d.verify()?;
+                let first_ms = d.manifest.first_ms;
+                let last_ms = d.manifest.last_ms;
+                let first_seq = d.ticks.first().map(|t| t.sequence);
+                let last_seq = d.ticks.last().map(|t| t.sequence);
+                if let Some(prev) = prev_last_ms {
+                    if first_ms < prev {
+                        return Err("input chunks overlap".into());
+                    }
+                }
+                prev_last_ms = Some(last_ms);
+                if let Some(prev_seq) = prev_last_seq
+                    && first_seq.is_some_and(|s| s <= prev_seq)
+                {
+                    return Err("input chunks not contiguous".into());
+                }
+                prev_last_seq = last_seq;
+                match &mut concatenated {
+                    None => concatenated = Some(d),
+                    Some(acc) => {
+                        acc.ticks.extend(d.ticks);
+                        acc.manifest.last_ms = last_ms;
+                        acc.manifest.events = acc
+                            .manifest
+                            .events
+                            .checked_add(d.manifest.events)
+                            .ok_or("event count overflow")?;
+                    }
+                }
+            }
+            concatenated.ok_or("training review input dataset missing")?
+        }
+    };
+    if feature_cells == 0 || feature_cells > 4_000_000 || dataset.ticks.len() > 2_000_000 {
         return Err("training review input/feature budget exceeded".into());
     }
     let source = improvement::read_report(registry, diagnosis_id)?.ok_or("diagnosis missing")?;
@@ -229,7 +296,7 @@ fn run(
     if source.proposals.is_empty() {
         return Err("diagnosis has no child proposals".into());
     }
-    input.dataset.verify()?;
+    dataset.verify()?;
     let key = &source.parent_key;
     let parent = registry
         .result(&source.parent_id)?
@@ -246,10 +313,10 @@ fn run(
     let indexed_policy: Option<crate::indexed_policy::Policy> =
         serde_json::from_value(parent.result["indexed_policy"].clone())
             .map_err(|e| e.to_string())?;
-    if input.conversions.len() != input.dataset.ticks.len()
-        || input.dataset.manifest.content_hash != key.dataset_hash
-        || input.dataset.manifest.profile_hash != key.profile_hash
-        || input.dataset.profile.symbol != key.instrument
+    if input.conversions.len() != dataset.ticks.len()
+        || input.manifest.content_hash != key.dataset_hash
+        || input.manifest.profile_hash != key.profile_hash
+        || dataset.profile.symbol != key.instrument
         || data::hash(&costs)? != key.cost_hash
         || strategy.identity()? != key.concept_hash
         || research::configuration_hash(
@@ -280,8 +347,8 @@ fn run(
     };
     let whole = key.protocol_hash == data::hash(&"training-only-conservative-signals-v1")?;
     if whole
-        && (window.start_ms != input.dataset.manifest.first_ms
-            || Some(window.end_exclusive_ms) != input.dataset.manifest.last_ms.checked_add(1))
+        && (window.start_ms != input.manifest.first_ms
+            || Some(window.end_exclusive_ms) != input.manifest.last_ms.checked_add(1))
     {
         return Err("whole-history training scope mismatch".into());
     }

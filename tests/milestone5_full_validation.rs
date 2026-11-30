@@ -81,22 +81,26 @@ fn input(synthetic: bool) -> Input {
         }
     }
     let n = ticks.len();
+    let ds = data::dataset(
+        Profile::synthetic("EURUSD").unwrap(),
+        ticks,
+        if synthetic {
+            "SYNTHETIC_TEST_ONLY milestone5 fixture"
+        } else {
+            "REAL_STRUCTURALLY_VALID milestone5 fixture; no market evidence"
+        },
+        "generated".into(),
+        synthetic,
+    ).unwrap();
+    let manifest = ds.manifest.clone();
     Input {
-        dataset: data::dataset(
-            Profile::synthetic("EURUSD").unwrap(),
-            ticks,
-            if synthetic {
-                "SYNTHETIC_TEST_ONLY milestone5 fixture"
-            } else {
-                "REAL_STRUCTURALLY_VALID milestone5 fixture; no market evidence"
-            },
-            "generated".into(),
-            synthetic,
-        )
-        .unwrap(),
+        dataset_paths: vec![],
+        dataset: Some(ds),
+        manifest,
         conversions: vec![Conversion::usd(); n],
         economic_calendar: None,
         concatenated: false,
+        aggregate_provenance: None,
     }
 }
 
@@ -197,7 +201,7 @@ fn req1_classes_below_the_structural_bar_are_refused_before_reservation() {
         let d = dir();
         let mut registry = Registry::open(&d.join("refused.sqlite")).unwrap();
         let mut inp = input(false);
-        inp.dataset.manifest.class = class;
+        inp.manifest.class = class;
         let err = science::execute(
             &mut registry,
             &inp,

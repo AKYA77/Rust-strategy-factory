@@ -33,18 +33,22 @@ fn input(symbol: &str) -> Input {
         })
         .collect::<Vec<_>>();
     let n = ticks.len();
+    let ds = data::dataset(
+        Profile::synthetic(symbol).unwrap(),
+        ticks,
+        "SYNTHETIC_TEST_ONLY loop fixture",
+        "generated".into(),
+        true,
+    ).unwrap();
+    let manifest = ds.manifest.clone();
     Input {
-        dataset: data::dataset(
-            Profile::synthetic(symbol).unwrap(),
-            ticks,
-            "SYNTHETIC_TEST_ONLY loop fixture",
-            "generated".into(),
-            true,
-        )
-        .unwrap(),
+        dataset_paths: vec![],
+        dataset: Some(ds),
+        manifest,
         conversions: vec![Conversion::usd(); n],
         economic_calendar: None,
         concatenated: false,
+        aggregate_provenance: None,
     }
 }
 fn open(path: &std::path::Path) -> Driver {
@@ -376,7 +380,7 @@ fn dataset_provenance_changes_identity_but_reimport_time_does_not() {
     let first =
         research::evaluate(&mut registry, &a, &s, &Default::default(), "code", 100000).unwrap();
     let mut same = input("EURUSD");
-    same.dataset.manifest.imported_at = "later re-import of same archive".into();
+    same.manifest.imported_at = "later re-import of same archive".into();
     let cached = research::evaluate(
         &mut registry,
         &same,
@@ -388,7 +392,7 @@ fn dataset_provenance_changes_identity_but_reimport_time_does_not() {
     .unwrap();
     assert!(cached.reused);
     assert_eq!(first.experiment_id, cached.experiment_id);
-    same.dataset.manifest.source = "different source provenance".into();
+    same.manifest.source = "different source provenance".into();
     let changed = research::evaluate(
         &mut registry,
         &same,
@@ -409,7 +413,7 @@ fn real_data_loop_requires_explicit_chronological_training_scope() {
     let d = dir();
     let path = d.join("state.sqlite");
     let mut real = input("EURUSD");
-    real.dataset.manifest.class = data::DataClass::RealStructurallyValid;
+    real.manifest.class = data::DataClass::RealStructurallyValid;
     assert!(Driver::open(&path, vec![real], Config::default(), "code".into()).is_err());
     std::fs::remove_dir_all(d).unwrap();
 }

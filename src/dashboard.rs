@@ -2894,11 +2894,16 @@ mod training_lineage_tests {
         std::fs::create_dir(&directory).unwrap();
         let mut registry = Registry::open(&directory.join("state.sqlite")).unwrap();
         let dataset = crate::data::synthetic_fixture("EURUSD").unwrap();
+        let manifest = dataset.manifest.clone();
+        let ticks_len = dataset.ticks.len();
         let input = research::Input {
-            conversions: vec![crate::contracts::Conversion::usd(); dataset.ticks.len()],
-            dataset,
+            dataset_paths: vec![],
+            dataset: Some(dataset),
+            manifest,
+            conversions: vec![crate::contracts::Conversion::usd(); ticks_len],
             economic_calendar: None,
             concatenated: false,
+            aggregate_provenance: None,
         };
         let strategy = crate::strategies::Strategy {
             timeframe: crate::candles::Timeframe::M1,

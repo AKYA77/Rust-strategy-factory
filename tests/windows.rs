@@ -50,18 +50,22 @@ fn input(extra: bool) -> Input {
         }));
     }
     let n = ticks.len();
+    let ds = data::dataset(
+        Profile::synthetic("EURUSD").unwrap(),
+        ticks,
+        "SYNTHETIC_TEST_ONLY chronological windows",
+        "generated".into(),
+        true,
+    ).unwrap();
+    let manifest = ds.manifest.clone();
     Input {
-        dataset: data::dataset(
-            Profile::synthetic("EURUSD").unwrap(),
-            ticks,
-            "SYNTHETIC_TEST_ONLY chronological windows",
-            "generated".into(),
-            true,
-        )
-        .unwrap(),
+        dataset_paths: vec![],
+        dataset: Some(ds),
+        manifest,
         conversions: vec![Conversion::usd(); n],
         economic_calendar: None,
         concatenated: false,
+        aggregate_provenance: None,
     }
 }
 fn strategy() -> Strategy {
@@ -75,13 +79,13 @@ fn strategy() -> Strategy {
     }
 }
 fn run(input: &Input, s: &Strategy, w: &Interval) -> tick_engine::Replay {
-    let c = candles::build(&input.dataset, s.timeframe).unwrap();
+    let c = candles::build(&input.dataset.as_ref().unwrap(), s.timeframe).unwrap();
     let m = Features::new(&c, c.len() * 40)
         .unwrap()
         .signal(&s.rule)
         .unwrap();
     tick_engine::replay_window(
-        &input.dataset,
+        &input.dataset.as_ref().unwrap(),
         &c,
         &m,
         s,
@@ -180,7 +184,7 @@ fn independent_window_uses_parent_dataset_identity_and_cannot_repeat_retuned_hol
     };
     registry
         .reserve_holdout(
-            &input.dataset.manifest.content_hash,
+            &input.manifest.content_hash,
             &final_window,
             protocol,
             &[s.identity().unwrap()],
@@ -302,23 +306,28 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
             }
         }
         let n = ticks.len();
+        let ds = data::dataset(
+            Profile::synthetic("EURUSD").unwrap(),
+            ticks,
+            "SYNTHETIC_TEST_ONLY future numeric boundary",
+            "generated".into(),
+            true,
+        )
+        .unwrap();
+        let manifest = ds.manifest.clone();
         Input {
-            dataset: data::dataset(
-                Profile::synthetic("EURUSD").unwrap(),
-                ticks,
-                "SYNTHETIC_TEST_ONLY future numeric boundary",
-                "generated".into(),
-                true,
-            )
-            .unwrap(),
+            dataset_paths: vec![],
+            dataset: Some(ds),
+            manifest,
             conversions: vec![Conversion::usd(); n],
             economic_calendar: None,
             concatenated: false,
+            aggregate_provenance: None,
         }
     }
     let base = history(false);
     let future = history(true);
-    future.dataset.verify().unwrap();
+    future.dataset.as_ref().unwrap().verify().unwrap();
     let mut s = strategy();
     s.stop_ticks = 100;
     s.rule = Rule::BollingerCross {
@@ -326,9 +335,9 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
         multiple_bps: 20000,
         upper: true,
     };
-    let all = candles::build(&future.dataset, Timeframe::M1).unwrap();
+    let all = candles::build(&future.dataset.as_ref().unwrap(), Timeframe::M1).unwrap();
     assert!(
-        Features::with_context(&all, 100000, &future.dataset, Timeframe::M1)
+        Features::with_context(&all, 100000, &future.dataset.as_ref().unwrap(), Timeframe::M1)
             .unwrap()
             .signal(&s.rule)
             .unwrap_err()
@@ -386,18 +395,18 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
         }),
     };
     assert!(
-        Features::with_context(&all, 100000, &future.dataset, Timeframe::M1)
+        Features::with_context(&all, 100000, &future.dataset.as_ref().unwrap(), Timeframe::M1)
             .unwrap()
             .signal(&rule)
             .is_err()
     );
     let n = all.partition_point(|c| c.available_ms < window.end_exclusive_ms);
-    let actual = Features::with_context(&all[..n], 100000, &future.dataset, Timeframe::M1)
+    let actual = Features::with_context(&all[..n], 100000, &future.dataset.as_ref().unwrap(), Timeframe::M1)
         .unwrap()
         .signal(&rule)
         .unwrap();
-    let prior = candles::build(&base.dataset, Timeframe::M1).unwrap();
-    let expected = Features::with_context(&prior[..n], 100000, &base.dataset, Timeframe::M1)
+    let prior = candles::build(&base.dataset.as_ref().unwrap(), Timeframe::M1).unwrap();
+    let expected = Features::with_context(&prior[..n], 100000, &base.dataset.as_ref().unwrap(), Timeframe::M1)
         .unwrap()
         .signal(&rule)
         .unwrap();
@@ -412,7 +421,7 @@ fn malformed_serialized_masks_fail_validation_without_index_panics() {
     use rust_strategy_factory::indicators::Mask;
     let input = input(false);
     let s = strategy();
-    let c = candles::build(&input.dataset, Timeframe::M1).unwrap();
+    let c = candles::build(&input.dataset.as_ref().unwrap(), Timeframe::M1).unwrap();
     let window = Interval {
         start_ms: 0,
         end_exclusive_ms: 121001,
@@ -425,7 +434,7 @@ fn malformed_serialized_masks_fail_validation_without_index_panics() {
         assert!(malformed.validate().is_err());
         assert!(
             tick_engine::replay_window(
-                &input.dataset,
+                &input.dataset.as_ref().unwrap(),
                 &c,
                 &malformed,
                 &s,

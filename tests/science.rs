@@ -86,18 +86,22 @@ fn input() -> Input {
         }
     }
     let n = ticks.len();
+    let ds = data::dataset(
+        Profile::synthetic("EURUSD").unwrap(),
+        ticks,
+        "SYNTHETIC_TEST_ONLY sparse quarter protocol fixture",
+        "generated".into(),
+        true,
+    ).unwrap();
+    let manifest = ds.manifest.clone();
     Input {
-        dataset: data::dataset(
-            Profile::synthetic("EURUSD").unwrap(),
-            ticks,
-            "SYNTHETIC_TEST_ONLY sparse quarter protocol fixture",
-            "generated".into(),
-            true,
-        )
-        .unwrap(),
+        dataset_paths: vec![],
+        dataset: Some(ds),
+        manifest,
         conversions: vec![Conversion::usd(); n],
         economic_calendar: None,
         concatenated: false,
+        aggregate_provenance: None,
     }
 }
 #[test]
@@ -294,13 +298,13 @@ fn revised_quote_history_cannot_hide_prior_out_of_sample_exposure() {
     )
     .unwrap();
     let mut revised = input();
-    revised.dataset.ticks[0].bid -= 1;
-    revised.dataset.manifest.content_hash = data::hash(&revised.dataset.ticks).unwrap();
-    revised.dataset.manifest.archive_hash = "revised-archive".into();
-    revised.dataset.verify().unwrap();
+    revised.dataset.as_mut().unwrap().ticks[0].bid -= 1;
+    revised.dataset.as_mut().unwrap().manifest.content_hash = data::hash(&revised.dataset.as_ref().unwrap().ticks).unwrap();
+    revised.dataset.as_mut().unwrap().manifest.archive_hash = "revised-archive".into();
+    revised.dataset.as_ref().unwrap().verify().unwrap();
     assert_ne!(
-        original.dataset.manifest.content_hash,
-        revised.dataset.manifest.content_hash
+        original.manifest.content_hash,
+        revised.dataset.as_ref().unwrap().manifest.content_hash
     );
     let error = science::execute(
         &mut registry,
@@ -357,8 +361,8 @@ fn report_tampering_is_detected_and_equal_reservations_are_idempotent() {
     .unwrap();
     registry
         .reserve_instrument_holdout(
-            &input.dataset.manifest.content_hash,
-            &input.dataset.profile.symbol,
+            &input.manifest.content_hash,
+            &input.dataset.as_ref().unwrap().profile.symbol,
             &p.holdout,
             &result.report.protocol_id,
             &[p.candidates[0].identity().unwrap()],
@@ -401,21 +405,25 @@ fn identical_numeric_histories_on_different_instruments_have_independent_holdout
     let a = input();
     let dataset = data::dataset(
         Profile::synthetic("GBPUSD").unwrap(),
-        a.dataset.ticks.clone(),
-        &a.dataset.manifest.source,
-        a.dataset.manifest.archive_hash.clone(),
+        a.dataset.as_ref().unwrap().ticks.clone(),
+        &a.dataset.as_ref().unwrap().manifest.source,
+        a.dataset.as_ref().unwrap().manifest.archive_hash.clone(),
         true,
     )
     .unwrap();
+    let manifest = dataset.manifest.clone();
     let b = Input {
-        dataset,
+        dataset_paths: vec![],
+        dataset: Some(dataset),
+        manifest,
         conversions: a.conversions.clone(),
         economic_calendar: None,
         concatenated: false,
+        aggregate_provenance: None,
     };
     assert_eq!(
-        a.dataset.manifest.content_hash,
-        b.dataset.manifest.content_hash
+        a.dataset.as_ref().unwrap().manifest.content_hash,
+        b.dataset.as_ref().unwrap().manifest.content_hash
     );
     let budget = science::Budget {
         feature_cells: 100000,
@@ -437,7 +445,7 @@ fn incomplete_protocol_cannot_spend_real_protected_final_data() {
     let path = dir.join("state.sqlite");
     let mut registry = Registry::open(&path).unwrap();
     let mut input = input();
-    input.dataset.manifest.class = rust_strategy_factory::data::DataClass::ResearchEligible;
+    input.manifest.class = rust_strategy_factory::data::DataClass::ResearchEligible;
     let error = science::execute(
         &mut registry,
         &input,
@@ -832,12 +840,12 @@ fn real_structurally_valid_data_enters_frozen_protocol_pipeline() {
     let path = directory.join("real-data.sqlite");
     let mut registry = Registry::open(&path).unwrap();
     let mut input = input();
-    input.dataset.manifest.class = data::DataClass::RealStructurallyValid;
-    input.dataset.manifest.archive_hash = "real-archive-v1".into();
-    input.dataset.manifest.content_hash = data::hash(&input.dataset.ticks).unwrap();
-    input.dataset.verify().unwrap();
+    input.manifest.class = data::DataClass::RealStructurallyValid;
+    input.manifest.archive_hash = "real-archive-v1".into();
+    input.manifest.content_hash = data::hash(&input.dataset.as_ref().unwrap().ticks).unwrap();
+    input.dataset.as_ref().unwrap().verify().unwrap();
     assert_eq!(
-        input.dataset.manifest.class,
+        input.manifest.class,
         data::DataClass::RealStructurallyValid
     );
 
@@ -882,8 +890,8 @@ fn real_data_below_the_structural_bar_is_still_refused() {
     let path = directory.join("real-refused.sqlite");
     let mut registry = Registry::open(&path).unwrap();
     let mut input = input();
-    input.dataset.manifest.class = data::DataClass::RealUnreviewed;
-    input.dataset.verify().unwrap();
+    input.manifest.class = data::DataClass::RealUnreviewed;
+    input.dataset.as_ref().unwrap().verify().unwrap();
     let error = science::execute(
         &mut registry,
         &input,

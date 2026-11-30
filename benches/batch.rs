@@ -97,14 +97,19 @@ fn main() {
                 })
                 .collect();
             Input {
-                dataset,
+                dataset_paths: vec![],
+                dataset: Some(dataset),
+                manifest: dataset.manifest.clone(),
                 conversions,
                 economic_calendar: None,
                 concatenated: false,
+                aggregate_provenance: None,
             }
         })
         .collect::<Vec<_>>();
     let candidates = candidates();
+    let mut registry = Registry::open(&directory.join("init.sqlite")).unwrap();
+    let mut inputs = inputs;
     let revision = research::compute_revision().unwrap();
     let costs = Costs::default();
     let mut component = Vec::new();
@@ -146,7 +151,7 @@ fn main() {
             let mut executions = Vec::new();
             let mut shared_builds = 0;
             let mut shared_hits = 0;
-            for input in &inputs {
+            for input in &mut inputs {
                 if shared {
                     let report = research::evaluate_batch_report(
                         &mut registry,

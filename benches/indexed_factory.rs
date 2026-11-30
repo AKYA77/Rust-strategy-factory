@@ -15,7 +15,7 @@ fn main() {
     let directory =
         std::env::temp_dir().join(format!("factory-indexed-pipeline-{}", std::process::id()));
     fs::create_dir(&directory).unwrap();
-    let corpus = SYMBOLS
+    let mut corpus = SYMBOLS
         .iter()
         .map(|symbol| {
             let p = Profile::synthetic(symbol).unwrap();
@@ -71,10 +71,13 @@ fn main() {
                 })
                 .collect();
             Input {
-                dataset,
+                dataset_paths: vec![],
+                dataset: Some(dataset),
+                manifest: dataset.manifest.clone(),
                 conversions,
                 economic_calendar: None,
                 concatenated: false,
+                aggregate_provenance: None,
             }
         })
         .collect::<Vec<_>>();
@@ -111,7 +114,7 @@ fn main() {
             let start = Instant::now();
             let mut executions = Vec::new();
             let mut initialized = 0;
-            for input in &corpus {
+            for input in &mut corpus {
                 let report = research::evaluate_batch_report(
                     &mut registry,
                     input,

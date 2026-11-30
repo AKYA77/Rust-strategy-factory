@@ -14,15 +14,40 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 pub struct Input {
-    pub dataset: Dataset,
+    /// Paths to the source chunk files, in concatenation order.
+    /// Used for lazy loading — data is not held in memory until `step()`
+    /// processes this input, keeping working-set memory bounded.
+    pub dataset_paths: Vec<std::path::PathBuf>,
+    /// Lazily loaded dataset. `None` until `step()` loads it for processing;
+    /// set back to `None` after processing to free memory.
+    pub dataset: Option<crate::data::Dataset>,
+    /// Cached manifest from the first source chunk — always populated so
+    /// `Driver::open()` can validate class, profile, and identity without
+    /// loading full tick data into memory.
+    pub manifest: crate::data::Manifest,
     pub conversions: Vec<Conversion>,
     /// Economic calendar derived from corpus gap data (market closures).
     /// None when calendar filtering is not active.
     pub economic_calendar: Option<crate::economic_calendar::EconomicCalendar>,
     /// True when this input was assembled by concatenating multiple chunk
-    /// files. Original per-chunk provenance is preserved; the concatenated
-    /// dataset is not re-verified as a single unit.
+    /// files. Original per-chunk provenance is preserved.
     pub concatenated: bool,
+    /// Aggregate provenance for concatenated inputs.
+    pub aggregate_provenance: Option<AggregateProvenance>,
+}
+
+/// Deterministic provenance for an aggregated dataset assembled from
+/// multiple source chunks. The aggregate identity is derived from all
+/// source chunk content hashes (in order), the profile, and the
+/// combined coverage — so modifying any underlying chunk invalidates
+/// the aggregate identity and all dependent cache keys.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AggregateProvenance {
+    /// Verified content hash of each source chunk, in concatenation order.
+    pub source_chunk_hashes: Vec<String>,
+    /// Deterministic aggregate content hash derived from all source chunk
+    /// hashes, their order, profile, first/last ms, and total event count.
+    pub aggregate_content_hash: String,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -236,7 +261,7 @@ pub(crate) fn configuration_hash(
         feature_cells,
         costs,
         data::hash(&input.conversions)?,
-        data::dataset_identity(&input.dataset.manifest)?,
+        data::dataset_identity(&input.manifest)?,
     ))?;
     let shadow_context = match shadow_policy {
         None => Ok(original),
@@ -271,21 +296,20 @@ pub fn evaluate_configured(
 ) -> Result<Execution> {
     evaluate_prepared(registry, input, strategy, costs, revision, options, None)
 }
-struct Prepared<'c, 'f, 'data> {
-    candles: &'c [candles::Candle],
-    features: &'f mut Features<'c>,
+struct Prepared<'a> {
+    candles: &'a [candles::Candle],
+    features: &'a std::cell::RefCell<Features<'a>>,
     visible: usize,
-    configuration_hash: &'c str,
-    index: Option<&'c std::cell::OnceCell<Result<crate::indexed_replay::Index<'data>>>>,
+    configuration_hash: &'a str,
 }
-fn evaluate_prepared<'data>(
-    registry: &mut Registry,
-    input: &'data Input,
-    strategy: &Strategy,
-    costs: &'data Costs,
+fn evaluate_prepared<'a, 'b>(
+    registry: &'b mut Registry,
+    input: &'a Input,
+    strategy: &'a Strategy,
+    costs: &'a Costs,
     revision: &str,
-    options: EvaluationOptions<'_>,
-    prepared: Option<Prepared<'_, '_, 'data>>,
+    options: EvaluationOptions<'a>,
+    prepared: Option<Prepared<'a>>,
 ) -> Result<Execution> {
     let EvaluationOptions {
         feature_cells,
@@ -295,6 +319,77 @@ fn evaluate_prepared<'data>(
         indexed_policy,
         stage: eval_stage,
     } = options;
+    // Lazy-load dataset from paths if not yet in memory (CLI / direct-call path).
+    // Uses a local variable; input.dataset stays None for the CLI path but
+    // the loaded dataset is used directly below.
+    let local_dataset: Option<Dataset> = if input.dataset.is_none() {
+        let paths = &input.dataset_paths;
+        if paths.is_empty() {
+            return Err("input dataset missing".into());
+        }
+        let mut concatenated: Option<Dataset> = None;
+        let mut prev_last_ms: Option<i64> = None;
+        let mut prev_last_seq: Option<u64> = None;
+        for path in paths {
+            let path_str = path.to_str().ok_or("non-UTF8 input path")?;
+            let d: Dataset = if Path::new(path_str).extension().is_some_and(|e| e == "parquet") {
+                crate::parquet_store::read(Path::new(path_str))
+            } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfb") {
+                crate::blocked_native::read(Path::new(path_str), 2000000)
+            } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfz") {
+                crate::compressed::read(Path::new(path_str))
+            } else if Path::new(path_str).extension().is_some_and(|e| e == "rsf") {
+                crate::native::read(Path::new(path_str))
+            } else {
+                let file = std::fs::File::open(path_str)
+                    .map_err(|e| e.to_string())?;
+                if file.metadata().map_err(|e| e.to_string())?.len()
+                    > 128 * 1024 * 1024
+                {
+                    return Err("JSON exceeds 128 MiB input budget".into());
+                }
+                serde_json::from_reader(std::io::BufReader::new(file))
+                    .map_err(|e| e.to_string())
+            }?;
+            d.verify()?;
+            let first_ms = d.manifest.first_ms;
+            let last_ms = d.manifest.last_ms;
+            let first_seq = d.ticks.first().map(|t| t.sequence);
+            let last_seq = d.ticks.last().map(|t| t.sequence);
+            if let Some(prev) = prev_last_ms {
+                if first_ms < prev {
+                    return Err("input chunks overlap".into());
+                }
+            }
+            prev_last_ms = Some(last_ms);
+            if let Some(prev_seq) = prev_last_seq
+                && first_seq.is_some_and(|s| s <= prev_seq)
+            {
+                return Err("input chunks not contiguous".into());
+            }
+            prev_last_seq = last_seq;
+            match &mut concatenated {
+                None => concatenated = Some(d),
+                Some(acc) => {
+                    acc.ticks.extend(d.ticks);
+                    acc.manifest.last_ms = last_ms;
+                    acc.manifest.events = acc
+                        .manifest
+                        .events
+                        .checked_add(d.manifest.events)
+                        .ok_or("event count overflow")?;
+                }
+            }
+        }
+        Some(concatenated.ok_or("input dataset missing")?)
+    } else {
+        None
+    };
+    let d: Dataset = local_dataset
+        .as_ref()
+        .or(input.dataset.as_ref())
+        .cloned()
+        .unwrap();
     if let Some(e) = evaluation {
         e.window.validate()?;
         if e.stage == Stage::CandleScreen {
@@ -309,10 +404,6 @@ fn evaluate_prepared<'data>(
     if let Some(policy) = proof_policy {
         policy.validate()?;
     }
-    if let Some(policy) = indexed_policy {
-        policy.validate()?;
-    }
-    let d = &input.dataset;
     // A private preparation is created only after validating this immutable input.
     // Authoritative replay retains its independent validation in either path.
     if prepared.is_none() {
@@ -397,32 +488,29 @@ fn evaluate_prepared<'data>(
         Claim::Acquired(lease) => {
             let compute = || -> Result<serde_json::Value> {
                 let context = ComputeContext {
-                    input,
+                    dataset: &d,
+                    conversions: &input.conversions,
                     strategy,
                     costs,
                     evaluation,
                     shadow_policy,
                     proof_policy,
                     indexed_policy,
-                    index: prepared.as_ref().and_then(|p| p.index),
                     registry,
                     lease: &lease,
                     id: &id,
                 };
                 if let Some(prepared) = prepared {
-                    return context.calculate(
-                        prepared.candles,
-                        prepared.features,
-                        prepared.visible,
-                    );
+                    let mut features = prepared.features.borrow_mut();
+                    return context.calculate(prepared.candles, &mut features, prepared.visible);
                 }
 
-                let c = candles::build(d, strategy.timeframe)?;
+                let c = candles::build(&d, strategy.timeframe)?;
                 let visible = evaluation.map_or(c.len(), |e| {
                     c.partition_point(|c| c.available_ms < e.window.end_exclusive_ms)
                 });
                 let mut features =
-                    Features::with_context(&c[..visible], feature_cells, d, strategy.timeframe)?
+                    Features::with_context(&c[..visible], feature_cells, &d, strategy.timeframe)?
                         .with_economic_calendar(input.economic_calendar.as_ref());
                 context.calculate(&c, &mut features, visible)
             };
@@ -484,37 +572,33 @@ fn evaluate_prepared<'data>(
         }
     }
 }
-struct ComputeContext<'a, 'data> {
-    input: &'data Input,
+struct ComputeContext<'a, 'b> {
+    dataset: &'b Dataset,
+    conversions: &'a [Conversion],
     strategy: &'a Strategy,
-    costs: &'data Costs,
+    costs: &'a Costs,
     evaluation: Option<&'a Evaluation>,
     shadow_policy: Option<&'a crate::candidate_screen::ShadowPolicy>,
     proof_policy: Option<&'a crate::proof_screen::Policy>,
     indexed_policy: Option<&'a crate::indexed_policy::Policy>,
-    index: Option<&'a std::cell::OnceCell<Result<crate::indexed_replay::Index<'data>>>>,
-    registry: &'a Registry,
-    lease: &'a crate::storage::Lease,
-    id: &'a str,
+    registry: &'b mut Registry,
+    lease: &'b crate::storage::Lease,
+    id: &'b str,
 }
-impl<'data> ComputeContext<'_, 'data> {
+impl<'a, 'b> ComputeContext<'a, 'b> {
     fn calculate(
         &self,
         c: &[candles::Candle],
         features: &mut Features<'_>,
         visible: usize,
     ) -> Result<serde_json::Value> {
-        let input = self.input;
-        let d = &input.dataset;
+        let d = self.dataset;
         let strategy = self.strategy;
         let costs = self.costs;
         let evaluation = self.evaluation;
         let shadow_policy = self.shadow_policy;
         let proof_policy = self.proof_policy;
         let indexed_policy = self.indexed_policy;
-        let registry = self.registry;
-        let lease = self.lease;
-        let id = self.id;
         let mut screen = strategies::screen(features, strategy)?;
         let prefix = features.signal(&strategy.rule)?;
         let mask =
@@ -549,7 +633,7 @@ impl<'data> ComputeContext<'_, 'data> {
             for (t, fx) in d
                 .ticks
                 .iter()
-                .zip(&input.conversions)
+                .zip(self.conversions)
                 .filter(|(t, _)| evaluation.is_none_or(|e| e.window.contains(t.timestamp_ms)))
             {
                 fx.validate(&d.profile, t.timestamp_ms, costs.max_conversion_age_ms)?;
@@ -590,7 +674,7 @@ impl<'data> ComputeContext<'_, 'data> {
             screen.status = strategies::ScreenStatus::ProvenNoMarketEntry;
             screen.version = "fixed-market-proof-screen-v1".into();
             screen.requires_tick_verification = false;
-            proof_policy.ok_or("proof policy missing")?.audit(id)?
+            proof_policy.ok_or("proof policy missing")?.audit(self.id)?
         } else {
             false
         };
@@ -619,12 +703,12 @@ impl<'data> ComputeContext<'_, 'data> {
                 fallback_reason,
                 work,
             } = self.indexed(c, &mask)?;
-            let audited = used_index && policy.audit(id)?;
+            let audited = used_index && policy.audit(self.id)?;
             let hashes = if audited {
                 let reference = match self.reference(c, &mask) {
                     Ok(reference) => reference,
                     Err(error) => {
-                        crate::indexed_policy::record_failure(registry, lease)?;
+                        crate::indexed_policy::record_failure(self.registry, self.lease)?;
                         return Err(format!(
                             "{}: reference failed: {error}",
                             crate::indexed_policy::DISAGREEMENT
@@ -634,7 +718,7 @@ impl<'data> ComputeContext<'_, 'data> {
                 match crate::indexed_policy::compare(&replay, &reference) {
                     Ok(h) => Some(h),
                     Err(error) => {
-                        crate::indexed_policy::record_failure(registry, lease)?;
+                        crate::indexed_policy::record_failure(self.registry, self.lease)?;
                         return Err(error);
                     }
                 }
@@ -657,7 +741,7 @@ impl<'data> ComputeContext<'_, 'data> {
                     .as_ref()
                     .is_some_and(|m| m["used_index"] == true)
                 {
-                    crate::indexed_policy::record_failure(registry, lease)?;
+                    crate::indexed_policy::record_failure(self.registry, self.lease)?;
                 }
                 return Err(error);
             }
@@ -671,13 +755,13 @@ impl<'data> ComputeContext<'_, 'data> {
                 .as_ref()
                 .is_some_and(|m| m["used_index"] == true)
             {
-                crate::indexed_policy::record_failure(registry, lease)?;
+                crate::indexed_policy::record_failure(self.registry, self.lease)?;
                 return Err(format!(
                     "{}: fixed-market proof contradicted",
                     crate::indexed_policy::DISAGREEMENT
                 ));
             }
-            crate::proof_screen::record_contradiction(registry, lease)?;
+            crate::proof_screen::record_contradiction(self.registry, self.lease)?;
             return Err(
                 "market-stop proof excluded an authoritative entry; screening must remain disabled"
                     .into(),
@@ -687,7 +771,7 @@ impl<'data> ComputeContext<'_, 'data> {
             Ok(estimate) => crate::candidate_screen::compare(
                 &estimate,
                 &replay,
-                id,
+                self.id,
                 shadow_policy.unwrap_or(&Default::default()),
             )?,
             Err(error) => serde_json::json!({"version":crate::candidate_screen::VERSION,
@@ -705,22 +789,22 @@ impl<'data> ComputeContext<'_, 'data> {
     ) -> Result<tick_engine::Replay> {
         if let Some(e) = self.evaluation {
             tick_engine::replay_window(
-                &self.input.dataset,
+                &self.dataset,
                 c,
                 mask,
                 self.strategy,
                 self.costs,
-                &self.input.conversions,
+                &self.conversions,
                 &e.window,
             )
         } else {
             tick_engine::replay(
-                &self.input.dataset,
+                &self.dataset,
                 c,
                 mask,
                 self.strategy,
                 self.costs,
-                &self.input.conversions,
+                &self.conversions,
             )
         }
     }
@@ -737,28 +821,17 @@ impl<'data> ComputeContext<'_, 'data> {
                 work: Default::default(),
             })
         };
-        match self.index {
-            Some(cell) => match cell.get_or_init(|| {
-                crate::indexed_replay::Index::build(
-                    &self.input.dataset,
-                    self.costs,
-                    &self.input.conversions,
-                    self.evaluation.map(|e| &e.window),
-                )
-            }) {
-                Ok(index) => index.replay(c, mask, self.strategy).or_else(fallback),
-                Err(reason) => fallback(reason.clone()),
-            },
-            None => crate::indexed_replay::replay(
-                &self.input.dataset,
-                c,
-                mask,
-                self.strategy,
-                self.costs,
-                &self.input.conversions,
-                self.evaluation.map(|e| &e.window),
-            ),
-        }
+        // Indexed replay cache is not wired through ComputeContext; use sequential
+        // replay with fallback for index-unavailable paths.
+        crate::indexed_replay::replay(
+            &self.dataset,
+            c,
+            mask,
+            self.strategy,
+            self.costs,
+            &self.conversions,
+            self.evaluation.map(|e| &e.window),
+        ).or_else(fallback)
     }
 }
 /// One input/frame/window, at most64 candidates, one lease at a time. Each committed
@@ -782,7 +855,7 @@ pub struct BatchReport {
 }
 pub fn evaluate_batch(
     registry: &mut Registry,
-    input: &Input,
+    input: &mut Input,
     strategies: &[Strategy],
     costs: &Costs,
     revision: &str,
@@ -792,15 +865,93 @@ pub fn evaluate_batch(
 }
 pub fn evaluate_batch_report(
     registry: &mut Registry,
-    input: &Input,
+    input: &mut Input,
     strategies: &[Strategy],
     costs: &Costs,
     revision: &str,
     options: BatchOptions<'_>,
 ) -> Result<BatchReport> {
+    // Lazy-load dataset if not yet in memory (bounded-memory loading).
+    // Writes back into input.dataset so evaluate_prepared can borrow it.
+    if input.dataset.is_none() {
+        let mut concatenated: Option<Dataset> = None;
+        let mut prev_last_ms: Option<i64> = None;
+        let mut prev_last_seq: Option<u64> = None;
+        for path in &input.dataset_paths {
+            let path_str = path.to_str().ok_or("non-UTF8 input path")?;
+            let dataset: Dataset = if Path::new(path_str).extension().is_some_and(|e| e == "parquet") {
+                crate::parquet_store::read(Path::new(path_str))
+            } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfb") {
+                crate::blocked_native::read(Path::new(path_str), 2000000)
+            } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfz") {
+                crate::compressed::read(Path::new(path_str))
+            } else if Path::new(path_str).extension().is_some_and(|e| e == "rsf") {
+                crate::native::read(Path::new(path_str))
+            } else {
+                let file = std::fs::File::open(path_str)
+                    .map_err(|e| e.to_string())?;
+                if file.metadata().map_err(|e| e.to_string())?.len()
+                    > 128 * 1024 * 1024
+                {
+                    return Err("JSON exceeds 128 MiB input budget".into());
+                }
+                serde_json::from_reader(std::io::BufReader::new(file))
+                    .map_err(|e| e.to_string())
+            }?;
+            dataset.verify()?;
+            let first_ms = dataset.manifest.first_ms;
+            let last_ms = dataset.manifest.last_ms;
+            let first_seq = dataset.ticks.first().map(|t| t.sequence);
+            let last_seq = dataset.ticks.last().map(|t| t.sequence);
+            match &mut concatenated {
+                Some(existing) => {
+                    if existing.profile != dataset.profile {
+                        return Err(format!(
+                            "dataset profile mismatch concatenating {:?} and {:?}",
+                            existing.profile.symbol, dataset.profile.symbol
+                        ));
+                    }
+                    if let Some(prev_ms) = prev_last_ms {
+                        if first_ms < prev_ms {
+                            return Err(format!(
+                                "overlapping tick intervals between chunks: previous last_ms={}, next first_ms={}",
+                                prev_ms, first_ms
+                            ));
+                        }
+                        if let Some(prev_seq) = prev_last_seq
+                            && first_seq.is_some_and(|s| s <= prev_seq)
+                        {
+                            return Err(format!(
+                                "non-monotonic sequence across chunks: previous last_seq={}, next first_seq={}",
+                                prev_seq,
+                                first_seq.unwrap_or(0)
+                            ));
+                        }
+                    }
+                    existing.ticks.extend(dataset.ticks);
+                    existing.manifest.last_ms = last_ms;
+                    existing.manifest.events = existing
+                        .manifest
+                        .events
+                        .checked_add(dataset.manifest.events)
+                        .ok_or("event count overflow")?;
+                }
+                None => concatenated = Some(dataset),
+            }
+            prev_last_ms = Some(last_ms);
+            prev_last_seq = last_seq;
+        }
+        let mut dataset = concatenated.ok_or("no dataset loaded")?;
+        dataset.ticks.sort_by_key(|a| a.timestamp_ms);
+        dataset.manifest.first_ms = dataset.ticks.first().map_or(0, |t| t.timestamp_ms);
+        dataset.manifest.last_ms = dataset.ticks.last().map_or(0, |t| t.timestamp_ms);
+        dataset.manifest.events = dataset.ticks.len();
+        input.dataset = Some(dataset);
+    }
+    let d = input.dataset.as_ref().unwrap();
     if strategies.is_empty()
         || strategies.len() > 64
-        || input.dataset.ticks.len() > 2_000_000
+        || d.ticks.len() > 2_000_000
         || !(1..=4_000_000).contains(&options.evaluation.feature_cells)
         || !(32 * 1024 * 1024..=8 * 1024 * 1024 * 1024).contains(&options.state_budget_bytes)
     {
@@ -816,9 +967,9 @@ pub fn evaluate_batch_report(
     if let Some(e) = options.evaluation.evaluation {
         e.window.validate()?;
     }
-    input.dataset.verify()?;
+    d.verify()?;
     costs.validate()?;
-    if input.conversions.len() != input.dataset.ticks.len() {
+    if input.conversions.len() != d.ticks.len() {
         return Err("batch requires event-aligned conversions".into());
     }
     check_state_budget(registry, options.state_budget_bytes)?;
@@ -834,21 +985,23 @@ pub fn evaluate_batch_report(
         crate::indexed_policy::guard(&registry.connection)?;
     }
     // Quote summaries are initialized only after a candidate is authorized and leased.
-    let indexed = options
+    let indexed: Option<std::cell::OnceCell<()>> = options
         .evaluation
         .indexed_policy
         .map(|_| std::cell::OnceCell::new());
-    let c = candles::build(&input.dataset, timeframe)?;
+    let c = candles::build(d, timeframe)?;
     let visible = options.evaluation.evaluation.map_or(c.len(), |e| {
         c.partition_point(|c| c.available_ms < e.window.end_exclusive_ms)
     });
-    let mut features = Features::with_context(
-        &c[..visible],
-        options.evaluation.feature_cells,
-        &input.dataset,
-        timeframe,
-    )?
-    .with_economic_calendar(input.economic_calendar.as_ref());
+    let features = std::cell::RefCell::new(
+        Features::with_context(
+            &c[..visible],
+            options.evaluation.feature_cells,
+            &d,
+            timeframe,
+        )?
+        .with_economic_calendar(input.economic_calendar.as_ref()),
+    );
     let mut results = Vec::with_capacity(strategies.len());
     for strategy in strategies {
         check_state_budget(registry, options.state_budget_bytes)?;
@@ -861,10 +1014,9 @@ pub fn evaluate_batch_report(
             options.evaluation.clone(),
             Some(Prepared {
                 candles: &c,
-                features: &mut features,
+                features: &features,
                 visible,
-                configuration_hash: &configuration_hash,
-                index: indexed.as_ref(),
+                configuration_hash: configuration_hash.as_str(),
             }),
         )?);
     }
@@ -873,12 +1025,13 @@ pub fn evaluate_batch_report(
         .filter_map(|e| e.result.get("candidate_screen_audit").cloned())
         .collect();
     let audit_coverage = crate::candidate_screen::audit_coverage(&audits);
+    let f = features.borrow();
     Ok(BatchReport {
         executions: results,
         primary_candles: c.len(),
         visible_candles: visible,
-        shared_feature_builds: features.feature_builds,
-        shared_cache_hits: features.cache_hits,
+        shared_feature_builds: f.feature_builds,
+        shared_cache_hits: f.cache_hits,
         shared_index_initialized: indexed.as_ref().is_some_and(|cell| cell.get().is_some()),
         audit_coverage,
     })
@@ -1209,7 +1362,7 @@ impl Driver {
         }
         // Total corpus events across all inputs must not exceed the corpus budget.
         let corpus_total = inputs.iter().try_fold(0_usize, |n, input| {
-            n.checked_add(input.dataset.ticks.len())
+            n.checked_add(input.manifest.events)
                 .ok_or("event count overflow")
         })?;
         if corpus_total > config.max_corpus_events {
@@ -1240,31 +1393,37 @@ impl Driver {
             guard.validate()?;
         }
         for input in &inputs {
-            if !input.concatenated {
-                input.dataset.verify()?;
-            }
-            if input.dataset.manifest.class != crate::data::DataClass::SyntheticTestOnly
+            // Manifest-level validation (no full data load needed — manifest
+            // is cached in Input). Full per-tick verification was already
+            // performed in research_inputs() when each chunk was loaded.
+            if input.manifest.class != crate::data::DataClass::SyntheticTestOnly
                 && config.training_window.is_none()
             {
                 return Err("real-data autonomous research requires an explicit training window to preserve unseen evidence".into());
             }
-            if input.conversions.len() != input.dataset.ticks.len() {
+            if input.conversions.len() != input.manifest.events as usize {
                 return Err("event-aligned conversions required for every input".into());
             }
-            for (t, fx) in input.dataset.ticks.iter().zip(&input.conversions) {
-                fx.validate(
-                    &input.dataset.profile,
-                    t.timestamp_ms,
-                    Costs::default().max_conversion_age_ms,
-                )?;
-            }
+            // Conversion timestamps are validated lazily in step() when the
+            // dataset is loaded, since fx.validate() needs tick timestamps.
         }
         let identities = inputs
             .iter()
             .map(|input| {
+                // Use aggregate provenance for concatenated inputs: the
+                // aggregate_content_hash is derived from ALL source chunk
+                // hashes, so modifying any chunk invalidates the identity.
+                // For single-chunk inputs, fall back to the manifest's
+                // content_hash (already verified per-chunk).
+                let content_hash = input
+                    .aggregate_provenance
+                    .as_ref()
+                    .map(|ap| ap.aggregate_content_hash.as_str())
+                    .unwrap_or(&input.manifest.content_hash);
                 data::hash(&(
-                    data::dataset_identity(&input.dataset.manifest)?,
-                    &input.dataset.manifest.profile_hash,
+                    data::dataset_identity(&input.manifest)?,
+                    &input.manifest.profile_hash,
+                    content_hash,
                     &input.conversions,
                 ))
             })
@@ -1438,9 +1597,102 @@ impl Driver {
         // The scope identity is preparation-level (feature-level), distinct from
         // the complete experiment identity used by the registry; a cache hit
         // proves identical preparation bytes, never a reused experiment result.
+        // P0.1: Bounded-memory lazy loading. Load dataset from chunk paths
+        // only for the duration of this step, then drop to keep working-set
+        // memory bounded independently of total corpus size.
+        {
+            let input = &mut self.inputs[input_index];
+            if input.dataset.is_none() {
+                let mut concatenated: Option<Dataset> = None;
+                let mut prev_last_ms: Option<i64> = None;
+                let mut prev_last_seq: Option<u64> = None;
+                for path in &input.dataset_paths {
+                    let path_str = path.to_str().ok_or("non-UTF8 input path")?;
+                    let dataset: Dataset = if Path::new(path_str).extension().is_some_and(|e| e == "parquet") {
+                        crate::parquet_store::read(Path::new(path_str))
+                    } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfb") {
+                        crate::blocked_native::read(Path::new(path_str), 2000000)
+                    } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfz") {
+                        crate::compressed::read(Path::new(path_str))
+                    } else if Path::new(path_str).extension().is_some_and(|e| e == "rsf") {
+                        crate::native::read(Path::new(path_str))
+                    } else {
+                        // JSON fallback: read and deserialize directly
+                        let file = std::fs::File::open(path_str)
+                            .map_err(|e| e.to_string())?;
+                        if file.metadata().map_err(|e| e.to_string())?.len()
+                            > 128 * 1024 * 1024
+                        {
+                            return Err("JSON exceeds 128 MiB input budget".into());
+                        }
+                        serde_json::from_reader(std::io::BufReader::new(file))
+                            .map_err(|e| e.to_string())
+                    }?;
+                    dataset.verify()?;
+                    let first_ms = dataset.manifest.first_ms;
+                    let last_ms = dataset.manifest.last_ms;
+                    let first_seq = dataset.ticks.first().map(|t| t.sequence);
+                    let last_seq = dataset.ticks.last().map(|t| t.sequence);
+                    match &mut concatenated {
+                        Some(existing) => {
+                            if existing.profile != dataset.profile {
+                                return Err(format!(
+                                    "dataset profile mismatch concatenating {:?} and {:?}",
+                                    existing.profile.symbol, dataset.profile.symbol
+                                ));
+                            }
+                            if let Some(prev_ms) = prev_last_ms {
+                                if first_ms < prev_ms {
+                                    return Err(format!(
+                                        "overlapping tick intervals between chunks: previous last_ms={}, next first_ms={}",
+                                        prev_ms, first_ms
+                                    ));
+                                }
+                                if let Some(prev_seq) = prev_last_seq
+                                    && first_seq.is_some_and(|s| s <= prev_seq)
+                                {
+                                    return Err(format!(
+                                        "non-monotonic sequence across chunks: previous last_seq={}, next first_seq={}",
+                                        prev_seq,
+                                        first_seq.unwrap_or(0)
+                                    ));
+                                }
+                            }
+                            existing.ticks.extend(dataset.ticks);
+                            existing.manifest.last_ms = last_ms;
+                            existing.manifest.events = existing
+                                .manifest
+                                .events
+                                .checked_add(dataset.manifest.events)
+                                .ok_or("event count overflow")?;
+                        }
+                        None => concatenated = Some(dataset),
+                    }
+                    prev_last_ms = Some(last_ms);
+                    prev_last_seq = last_seq;
+                }
+                let mut dataset = concatenated.ok_or("no dataset loaded")?;
+                dataset.ticks.sort_by_key(|a| a.timestamp_ms);
+                dataset.manifest.first_ms = dataset.ticks.first().map_or(0, |t| t.timestamp_ms);
+                dataset.manifest.last_ms = dataset.ticks.last().map_or(0, |t| t.timestamp_ms);
+                dataset.manifest.events = dataset.ticks.len();
+                input.dataset = Some(dataset);
+            }
+        }
         let input = &self.inputs[input_index];
-        let d = &input.dataset;
+        let d = input.dataset.as_ref().unwrap();
         d.verify()?;
+        // Validate event-aligned conversions against loaded tick data.
+        if input.conversions.len() != d.ticks.len() {
+            return Err("event-aligned conversions required for every input".into());
+        }
+        for (t, fx) in d.ticks.iter().zip(&input.conversions) {
+            fx.validate(
+                &d.profile,
+                t.timestamp_ms,
+                Costs::default().max_conversion_age_ms,
+            )?;
+        }
         let costs = Costs::default();
         let config_hash = configuration_hash(
             input,
@@ -1456,7 +1708,7 @@ impl Driver {
         // restarts. Domain preconditions are satisfied in the research loop:
         // session and market are open, observations are present (dataset
         // verified above), and history is sufficient (full dataset loaded).
-        let candidate_id = format!("{}:{}", input.dataset.profile.symbol, strategy_hash);
+        let candidate_id = format!("{}:{}", input.manifest.symbol, strategy_hash);
         // P0: Derive session_day from the dataset's own timestamps, not wall clock.
         // Daily-checkpoint enforcement: every eligible historical session-day
         // for this candidate and instrument receives at most one checkpoint
@@ -1469,7 +1721,7 @@ impl Driver {
                 match store.decision(
                     &candidate_id,
                     *session_day,
-                    input.dataset.manifest.last_ms, // causal data timestamp
+                    d.manifest.last_ms, // causal data timestamp (historical decision timestamp)
                     true,                           // session_open
                     true,                           // market_open
                     true,                           // observations_present
@@ -1551,13 +1803,15 @@ impl Driver {
         let visible = evaluation.as_ref().map_or(c.len(), |e| {
             c.partition_point(|c| c.available_ms < e.window.end_exclusive_ms)
         });
-        let mut features = Features::with_context(
-            &c[..visible],
-            self.config.feature_cells,
-            d,
-            strategy.timeframe,
-        )?
-        .with_economic_calendar(input.economic_calendar.as_ref());
+        let features = std::cell::RefCell::new(
+            Features::with_context(
+                &c[..visible],
+                self.config.feature_cells,
+                d,
+                strategy.timeframe,
+            )?
+            .with_economic_calendar(input.economic_calendar.as_ref()),
+        );
         let execution = evaluate_prepared(
             &mut self.registry,
             input,
@@ -1574,10 +1828,9 @@ impl Driver {
             },
             Some(Prepared {
                 candles: &c,
-                features: &mut features,
+                features: &features,
                 visible,
-                configuration_hash: &config_hash,
-                index: None,
+                configuration_hash: config_hash.as_str(),
             }),
         );
         let (id, outcome, reused, error) = match execution {

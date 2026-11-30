@@ -39,18 +39,22 @@ fn input() -> Input {
         ask: bid + 10,
     })
     .collect();
+    let ds = data::dataset(
+        Profile::synthetic("EURUSD").unwrap(),
+        ticks,
+        "synthetic recursive improvement fixture",
+        "generated".into(),
+        true,
+    ).unwrap();
+    let manifest = ds.manifest.clone();
     Input {
-        dataset: data::dataset(
-            Profile::synthetic("EURUSD").unwrap(),
-            ticks,
-            "synthetic recursive improvement fixture",
-            "generated".into(),
-            true,
-        )
-        .unwrap(),
+        dataset_paths: vec![],
+        dataset: Some(ds),
+        manifest,
         conversions: vec![Conversion::usd(); 5],
         economic_calendar: None,
         concatenated: false,
+        aggregate_provenance: None,
     }
 }
 

@@ -35,7 +35,7 @@ fn read_json<T: serde::de::DeserializeOwned>(path: &str) -> Result<T> {
 fn read_operator_config<T: serde::de::DeserializeOwned>(path: &str) -> Result<T> {
     rust_strategy_factory::operator_config::read(Path::new(path))
 }
-fn read_dataset(path: &str) -> Result<Dataset> {
+pub(crate) fn read_dataset(path: &str) -> Result<Dataset> {
     if Path::new(path).extension().is_some_and(|e| e == "parquet") {
         rust_strategy_factory::parquet_store::read(Path::new(path))
     } else if Path::new(path).extension().is_some_and(|e| e == "rsfb") {
@@ -181,6 +181,7 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
             }
         }
     }
+    // Validate total on-disk size without loading data into memory.
     let mut bytes = 0_u64;
     for path in all_dataset_paths.iter().chain(all_conversion_paths.iter()) {
         bytes = bytes
@@ -197,15 +198,20 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
             (None, Some(paths)) => paths.iter().map(|p| base.join(p)).collect(),
             _ => unreachable!("validated above"),
         };
-        // Read and concatenate all datasets for this input entry.
+        // Load each input's data one at a time for validation, then drop it
+        // to keep working-set memory bounded. Paths are retained for lazy
+        // reloading in `step()`.
         let mut concatenated: Option<Dataset> = None;
         let mut prev_last_ms: Option<i64> = None;
         let mut prev_last_seq: Option<u64> = None;
+        let mut source_chunk_hashes: Vec<String> = Vec::new();
         for path in &paths {
             let dataset: Dataset = read_dataset(path.to_str().ok_or("non-UTF8 input path")?)?;
             // Verify each source chunk individually before concatenation:
             // manifest, content hash, ordering, and per-tick validity.
             dataset.verify()?;
+            // Record this chunk's verified content hash for aggregate provenance.
+            source_chunk_hashes.push(dataset.manifest.content_hash.clone());
             // Capture chunk metadata before any moves.
             let first_ms = dataset.manifest.first_ms;
             let last_ms = dataset.manifest.last_ms;
@@ -261,6 +267,25 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
         dataset.manifest.first_ms = dataset.ticks.first().map_or(0, |t| t.timestamp_ms);
         dataset.manifest.last_ms = dataset.ticks.last().map_or(0, |t| t.timestamp_ms);
         dataset.manifest.events = dataset.ticks.len();
+        // Compute deterministic aggregate identity from ALL source chunk hashes,
+        // their order, profile, coverage, and relevant policies. Modifying any
+        // underlying chunk invalidates this aggregate identity.
+        let aggregate_provenance = if is_concatenated {
+            let aggregate_content_hash = crate::data::hash(&(
+                "aggregate-dataset-v1",
+                &source_chunk_hashes,
+                &dataset.profile,
+                dataset.manifest.first_ms,
+                dataset.manifest.last_ms,
+                dataset.manifest.events,
+            ))?;
+            Some(research::AggregateProvenance {
+                source_chunk_hashes,
+                aggregate_content_hash,
+            })
+        } else {
+            None
+        };
         let symbol = dataset.profile.symbol.clone();
         let conversions = if let Some(path) = input.conversions {
             read_json(base.join(path).to_str().ok_or("non-UTF8 conversion path")?)?
@@ -286,11 +311,22 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
                 .collect::<Result<Vec<_>>>()?
         };
         let calendar = EconomicCalendar::from_corpus_gaps(&symbol, &dataset.ticks, 3_600_000).ok();
+        // Capture manifest before dropping the dataset. The manifest is always
+        // available for validation and identity computation without loading
+        // full tick data into memory.
+        let manifest = dataset.manifest.clone();
+        // Drop the loaded dataset to free memory. Paths are retained for lazy
+        // reloading in `step()`. Conversions and calendar are pre-computed
+        // and stored so they don't need re-derivation.
+        let _dataset = dataset; // explicitly dropped at end of scope
         inputs.push(research::Input {
-            dataset,
+            dataset_paths: paths,
+            dataset: None,
+            manifest,
             conversions,
             economic_calendar: calendar,
             concatenated: is_concatenated,
+            aggregate_provenance,
         });
     }
     Ok((inputs, config.limits))
@@ -405,7 +441,7 @@ fn run(args: &[String]) -> Result<()> {
             if inputs.len() != 1 {
                 return Err("training review requires exactly one input dataset".into());
             }
-            if inputs[0].dataset.ticks.len() > limits.max_memory_events {
+            if inputs[0].manifest.events > limits.max_memory_events {
                 return Err("training review exceeds configured memory event budget".into());
             }
 
@@ -2746,13 +2782,17 @@ fn run(args: &[String]) -> Result<()> {
             let conversions = vec![Conversion::usd(); d.ticks.len()];
             let s: Strategy = read_json(strategy_path)?;
             let mut registry = Registry::open(Path::new(database))?;
+            let manifest = d.manifest.clone();
             print(&research::evaluate(
                 &mut registry,
                 &research::Input {
-                    dataset: d,
+                    dataset_paths: vec![],
+                    dataset: Some(d),
+                    manifest,
                     conversions,
                     economic_calendar: None,
                     concatenated: false,
+                    aggregate_provenance: None,
                 },
                 &s,
                 &Costs::default(),
@@ -2800,15 +2840,15 @@ fn run(args: &[String]) -> Result<()> {
                     "batch-experiments requires one input and improvement_children=0".into(),
                 );
             }
-            let input = inputs.pop().ok_or("batch input missing")?;
+            let mut input = inputs.pop().ok_or("batch input missing")?;
             let allowed_classes = [
                 data::DataClass::SyntheticTestOnly,
                 data::DataClass::RealStructurallyValid,
                 data::DataClass::RealQualityAccepted,
                 data::DataClass::RealProfileApproved,
             ];
-            if input.dataset.ticks.len() > limits.max_memory_events
-                || !allowed_classes.contains(&input.dataset.manifest.class)
+            if input.manifest.events > limits.max_memory_events
+                || !allowed_classes.contains(&input.manifest.class)
                     && limits.training_window.is_none()
             {
                 return Err(
@@ -2833,7 +2873,7 @@ fn run(args: &[String]) -> Result<()> {
                 .unwrap_or(rust_strategy_factory::storage::Stage::CandleScreen);
             let report = research::evaluate_batch_report(
                 &mut Registry::open(Path::new(database))?,
-                &input,
+                &mut input,
                 &candidates,
                 &Costs::default(),
                 &research::compute_revision()?,

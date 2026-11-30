@@ -107,18 +107,22 @@ fn research_input() -> Input {
         })
         .collect::<Vec<_>>();
     let n = ticks.len();
+    let ds = data::dataset(
+        Profile::synthetic("EURUSD").unwrap(),
+        ticks,
+        "SYNTHETIC_TEST_ONLY scheduler fixture",
+        "generated".into(),
+        true,
+    ).unwrap();
+    let manifest = ds.manifest.clone();
     Input {
-        dataset: data::dataset(
-            Profile::synthetic("EURUSD").unwrap(),
-            ticks,
-            "SYNTHETIC_TEST_ONLY scheduler fixture",
-            "generated".into(),
-            true,
-        )
-        .unwrap(),
+        dataset_paths: vec![],
+        dataset: Some(ds),
+        manifest,
         conversions: vec![Conversion::usd(); n],
         economic_calendar: None,
         concatenated: false,
+        aggregate_provenance: None,
     }
 }
 #[test]

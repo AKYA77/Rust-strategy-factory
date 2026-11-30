@@ -204,7 +204,7 @@ pub struct ProtocolResult {
     pub report: Report,
 }
 fn definition(plan: &Plan, input: &Input, revision: &str) -> Result<serde_json::Value> {
-    let mut value = serde_json::json!({"version":"frozen-chronological-protocol-v7","neighborhood_method":crate::neighborhood::VERSION,"regime_method":crate::regimes::VERSION,"breakdown_method":crate::diagnostics::VERSION,"robustness_method":crate::robustness::VERSION,"robustness_cases":plan.candidates.iter().map(|s|crate::robustness::cases(s,&plan.costs)).collect::<Result<Vec<_>>>()?,"uncertainty_method":crate::uncertainty::VERSION,"plan":plan,"dataset_hash":input.dataset.manifest.content_hash,"dataset_identity":data::dataset_identity(&input.dataset.manifest)?,"profile_hash":input.dataset.manifest.profile_hash,"conversions_hash":data::hash(&input.conversions)?,"revision":revision,"engine":crate::ENGINE_VERSION,"indicators":crate::INDICATOR_VERSION,"signals":crate::SIGNAL_VERSION});
+    let mut value = serde_json::json!({"version":"frozen-chronological-protocol-v7","neighborhood_method":crate::neighborhood::VERSION,"regime_method":crate::regimes::VERSION,"breakdown_method":crate::diagnostics::VERSION,"robustness_method":crate::robustness::VERSION,"robustness_cases":plan.candidates.iter().map(|s|crate::robustness::cases(s,&plan.costs)).collect::<Result<Vec<_>>>()?,"uncertainty_method":crate::uncertainty::VERSION,"plan":plan,"dataset_hash":input.manifest.content_hash,"dataset_identity":data::dataset_identity(&input.manifest)?,"profile_hash":input.manifest.profile_hash,"conversions_hash":data::hash(&input.conversions)?,"revision":revision,"engine":crate::ENGINE_VERSION,"indicators":crate::INDICATOR_VERSION,"signals":crate::SIGNAL_VERSION});
     if plan.evidence_gate_policy.is_some() {
         value["evidence_gate_method"] = crate::evidence_gates::VERSION.into();
     }
@@ -263,9 +263,9 @@ pub fn execute(
     revision: &str,
     budget: &Budget,
 ) -> Result<ProtocolResult> {
-    input.dataset.verify()?;
-    if input.dataset.manifest.class != data::DataClass::SyntheticTestOnly
-        && input.dataset.manifest.class != data::DataClass::RealStructurallyValid
+    input.dataset.as_ref().unwrap().verify()?;
+    if input.manifest.class != data::DataClass::SyntheticTestOnly
+        && input.manifest.class != data::DataClass::RealStructurallyValid
     {
         return Err("real protected-final execution blocked until independent qualification prerequisites are implemented".into());
     }
@@ -274,18 +274,19 @@ pub fn execute(
     }
     research::check_state_budget(registry, budget.state_bytes)?;
     let plan = plan.canonical()?;
-    if input.conversions.len() != input.dataset.ticks.len() {
+    if input.conversions.len() != input.dataset.as_ref().unwrap().ticks.len() {
         return Err("event-aligned conversion coverage required".into());
     }
-    for (tick, fx) in input.dataset.ticks.iter().zip(&input.conversions) {
+    let d = input.dataset.as_ref().unwrap();
+    for (tick, fx) in d.ticks.iter().zip(&input.conversions) {
         fx.validate(
-            &input.dataset.profile,
+            &d.profile,
             tick.timestamp_ms,
             plan.costs.max_conversion_age_ms,
         )?;
     }
     plan.costs
-        .effective(&input.dataset.profile, input.dataset.ticks[0])?;
+        .effective(&d.profile, d.ticks[0])?;
     let definition = definition(&plan, input, revision)?;
     let id = data::hash(&definition)?;
     let previous_definition: Option<String> = registry
@@ -329,7 +330,7 @@ pub fn execute(
             )
             .map_err(|e| e.to_string())?;
         let rows = q
-            .query_map(params![input.dataset.profile.symbol], |r| {
+            .query_map(params![input.dataset.as_ref().unwrap().profile.symbol], |r| {
                 r.get::<_, String>(0)
             })
             .map_err(|e| e.to_string())?;
@@ -347,7 +348,7 @@ pub fn execute(
                     || key.protocol_hash != id
                     || !allowed.contains(&(key.concept_hash.clone(), key.cost_hash.clone()))
                     || key.code_revision != revision
-                    || key.profile_hash != input.dataset.manifest.profile_hash)
+                    || key.profile_hash != input.manifest.profile_hash)
             {
                 return Err(
                     "independent range already exposed outside this frozen protocol".into(),
@@ -357,8 +358,8 @@ pub fn execute(
     }
     // Idempotent identical reservation also permits recovery after reservation-before-definition crash.
     registry.reserve_instrument_holdout(
-        &input.dataset.manifest.content_hash,
-        &input.dataset.profile.symbol,
+        &input.manifest.content_hash,
+        &input.dataset.as_ref().unwrap().profile.symbol,
         &plan.holdout,
         &id,
         &ids,
@@ -380,8 +381,8 @@ pub fn execute(
         return Err("immutable scientific definition mismatch".into());
     }
     registry.reserve_protocol_ranges(
-        &input.dataset.manifest.content_hash,
-        &input.dataset.profile.symbol,
+        &input.manifest.content_hash,
+        &input.dataset.as_ref().unwrap().profile.symbol,
         &id,
         &plan
             .folds
@@ -389,7 +390,7 @@ pub fn execute(
             .map(|f| f.test.clone())
             .collect::<Vec<_>>(),
     )?;
-    let regimes = crate::regimes::Classifier::new(&input.dataset)?;
+    let regimes = crate::regimes::Classifier::new(&input.dataset.as_ref().unwrap())?;
     let mut candidates = Vec::new();
     for strategy in &plan.candidates {
         let mut experiments = Vec::new();
@@ -538,7 +539,7 @@ pub fn execute(
         candidates.push(candidate);
     }
     // Numerical/descriptive execution alone cannot certify independent research qualification.
-    let report=Report {protocol_id:id.clone(),dataset_hash:input.dataset.manifest.content_hash.clone(),dataset_identity:data::dataset_identity(&input.dataset.manifest)?,compute_revision:revision.into(),status:"INSUFFICIENT_EVIDENCE".into(),data_class:input.dataset.manifest.class,trial_budget:plan.trial_budget,candidates,
+    let report=Report {protocol_id:id.clone(),dataset_hash:input.manifest.content_hash.clone(),dataset_identity:data::dataset_identity(&input.manifest)?,compute_revision:revision.into(),status:"INSUFFICIENT_EVIDENCE".into(),data_class:input.manifest.class,trial_budget:plan.trial_budget,candidates,
         missing_requirements:vec!["corpus-wide source-revision/alias exposure proof".into(),"approved full-history/profile/calendar evidence".into(),"dependence-aware uncertainty, regime validation and prespecified robustness acceptance gates".into(),"frozen full-period financial qualification and diversity ranking".into()]};
     let json = serde_json::to_string(&report).map_err(|e| e.to_string())?;
     if json.len() > 8 * 1024 * 1024 {

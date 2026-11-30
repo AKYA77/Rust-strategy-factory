@@ -47,6 +47,7 @@ fn input(symbol: &str) -> Input {
         true,
     )
     .unwrap();
+    let manifest = dataset.manifest.clone();
     let conversions = dataset
         .ticks
         .iter()
@@ -63,10 +64,13 @@ fn input(symbol: &str) -> Input {
         })
         .collect();
     Input {
-        dataset,
+        dataset_paths: vec![],
+        dataset: Some(dataset),
+        manifest,
         conversions,
         economic_calendar: None,
         concatenated: false,
+        aggregate_provenance: None,
     }
 }
 fn strategies() -> Vec<Strategy> {
@@ -128,14 +132,14 @@ fn shared_batches_equal_independent_scalar_receipts_for_all_instruments_and_reus
     let revision = research::compute_revision().unwrap();
     let mut trades = 0;
     for symbol in SYMBOLS {
-        let input = input(symbol);
+        let mut input = input(symbol);
         let settings = options(None, None);
         let reference = candidates
             .iter()
             .map(|s| {
                 research::evaluate_configured(
                     &mut scalar,
-                    &input,
+                    &mut input,
                     s,
                     &costs,
                     &revision,
@@ -145,7 +149,7 @@ fn shared_batches_equal_independent_scalar_receipts_for_all_instruments_and_reus
             })
             .collect::<Vec<_>>();
         let actual =
-            research::evaluate_batch(&mut batch, &input, &candidates, &costs, &revision, settings)
+            research::evaluate_batch(&mut batch, &mut input, &candidates, &costs, &revision, settings)
                 .unwrap();
         for (a, b) in actual.iter().zip(&reference) {
             assert!(!a.reused);
@@ -159,7 +163,7 @@ fn shared_batches_equal_independent_scalar_receipts_for_all_instruments_and_reus
         }
         let repeated = research::evaluate_batch(
             &mut batch,
-            &input,
+            &mut input,
             &candidates,
             &costs,
             &revision,
@@ -180,12 +184,12 @@ fn shared_batches_equal_independent_scalar_receipts_for_all_instruments_and_reus
 #[test]
 fn shared_window_atr_pending_and_proof_contexts_keep_exact_scalar_results() {
     let d = directory();
-    let input = input("EURUSD");
+    let mut input = input("EURUSD");
     let mut scalar = Registry::open(&d.join("scalar.sqlite")).unwrap();
     let mut batch = Registry::open(&d.join("batch.sqlite")).unwrap();
     let window = Interval {
-        start_ms: input.dataset.manifest.first_ms + 600000,
-        end_exclusive_ms: input.dataset.manifest.first_ms + 7_000_000,
+        start_ms: input.manifest.first_ms + 600000,
+        end_exclusive_ms: input.manifest.first_ms + 7_000_000,
     };
     let evaluation = Evaluation {
         protocol_hash: data::hash(&("training-window-v1", &window)).unwrap(),
@@ -211,7 +215,7 @@ fn shared_window_atr_pending_and_proof_contexts_keep_exact_scalar_results() {
         .map(|s| {
             research::evaluate_configured(
                 &mut scalar,
-                &input,
+                &mut input,
                 s,
                 &costs,
                 &revision,
@@ -222,7 +226,7 @@ fn shared_window_atr_pending_and_proof_contexts_keep_exact_scalar_results() {
         .collect::<Vec<_>>();
     let actual = research::evaluate_batch(
         &mut batch,
-        &input,
+        &mut input,
         &candidates,
         &costs,
         &revision,
@@ -243,13 +247,13 @@ fn shared_window_atr_pending_and_proof_contexts_keep_exact_scalar_results() {
 fn shared_batch_preflight_refuses_invalid_budgets_or_mixed_primary_frames() {
     let d = directory();
     let mut registry = Registry::open(&d.join("state.sqlite")).unwrap();
-    let input = input("EURUSD");
+    let mut input = input("EURUSD");
     let costs = Costs::default();
     let candidates = strategies();
     assert!(
         research::evaluate_batch(
             &mut registry,
-            &input,
+            &mut input,
             &[],
             &costs,
             "batch-budget",
@@ -260,7 +264,7 @@ fn shared_batch_preflight_refuses_invalid_budgets_or_mixed_primary_frames() {
     assert!(
         research::evaluate_batch(
             &mut registry,
-            &input,
+            &mut input,
             &vec![candidates[0].clone(); 65],
             &costs,
             "batch-budget",
@@ -273,7 +277,7 @@ fn shared_batch_preflight_refuses_invalid_budgets_or_mixed_primary_frames() {
     assert!(
         research::evaluate_batch(
             &mut registry,
-            &input,
+            &mut input,
             &mixed,
             &costs,
             "batch-budget",
@@ -286,7 +290,7 @@ fn shared_batch_preflight_refuses_invalid_budgets_or_mixed_primary_frames() {
     assert!(
         research::evaluate_batch(
             &mut registry,
-            &input,
+            &mut input,
             &candidates,
             &costs,
             "batch-budget",
@@ -296,16 +300,19 @@ fn shared_batch_preflight_refuses_invalid_budgets_or_mixed_primary_frames() {
     );
     assert_eq!(registry.counts().unwrap().registered, 0);
     let mut corrupted = Input {
+        dataset_paths: input.dataset_paths.clone(),
         dataset: input.dataset.clone(),
+        manifest: input.manifest.clone(),
         conversions: input.conversions.clone(),
         economic_calendar: None,
         concatenated: false,
+        aggregate_provenance: None,
     };
-    corrupted.dataset.ticks[0].bid += corrupted.dataset.profile.tick;
+    corrupted.dataset.as_mut().unwrap().ticks[0].bid += corrupted.dataset.as_ref().unwrap().profile.tick;
     assert!(
         research::evaluate_batch(
             &mut registry,
-            &corrupted,
+            &mut corrupted,
             &candidates,
             &costs,
             "batch-corruption",
@@ -322,14 +329,14 @@ fn shared_batch_preflight_refuses_invalid_budgets_or_mixed_primary_frames() {
 fn busy_member_preserves_committed_prefix_and_retry_reuses_other_worker_receipt() {
     use rust_strategy_factory::storage::{Claim, Outcome};
     let d = directory();
-    let input = input("EURUSD");
+    let mut input = input("EURUSD");
     let candidates = strategies();
     let costs = Costs::default();
     let revision = research::compute_revision().unwrap();
     let mut other = Registry::open(&d.join("other.sqlite")).unwrap();
     let reference = research::evaluate_configured(
         &mut other,
-        &input,
+        &mut input,
         &candidates[1],
         &costs,
         &revision,
@@ -351,7 +358,7 @@ fn busy_member_preserves_committed_prefix_and_retry_reuses_other_worker_receipt(
     assert!(
         research::evaluate_batch(
             &mut registry,
-            &input,
+            &mut input,
             &candidates,
             &costs,
             &revision,
@@ -372,7 +379,7 @@ fn busy_member_preserves_committed_prefix_and_retry_reuses_other_worker_receipt(
         .unwrap();
     let results = research::evaluate_batch(
         &mut registry,
-        &input,
+        &mut input,
         &candidates,
         &costs,
         &revision,
@@ -392,11 +399,11 @@ fn busy_member_preserves_committed_prefix_and_retry_reuses_other_worker_receipt(
 fn actual_batch_cli_reports_shared_compilation_and_separate_cached_reuse() {
     use std::{fs, process::Command};
     let d = directory();
-    let input = input("EURUSD");
+    let mut input = input("EURUSD");
     let candidates = strategies();
     fs::write(
         d.join("input.json"),
-        serde_json::to_vec(&input.dataset).unwrap(),
+        serde_json::to_vec(&input.dataset.as_ref().unwrap()).unwrap(),
     )
     .unwrap();
     fs::write(
@@ -467,10 +474,10 @@ fn indexed_training_batches_preserve_financial_receipts_and_audit_supported_case
     let mut fast = 0;
     let mut fallback = 0;
     for symbol in SYMBOLS {
-        let input = input(symbol);
+        let mut input = input(symbol);
         let expected = research::evaluate_batch(
             &mut registry,
-            &input,
+            &mut input,
             &candidates,
             &costs,
             &revision,
@@ -481,7 +488,7 @@ fn indexed_training_batches_preserve_financial_receipts_and_audit_supported_case
         configured.evaluation.indexed_policy = Some(&policy);
         let actual = research::evaluate_batch(
             &mut registry,
-            &input,
+            &mut input,
             &candidates,
             &costs,
             &revision,
@@ -509,7 +516,7 @@ fn indexed_training_batches_preserve_financial_receipts_and_audit_supported_case
         assert!(
             research::evaluate_batch(
                 &mut registry,
-                &input,
+                &mut input,
                 &candidates,
                 &costs,
                 &revision,
@@ -535,7 +542,7 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
     };
     let d = directory();
     let mut registry = Registry::open(&d.join("state.sqlite")).unwrap();
-    let input = input("EURUSD");
+    let mut input = input("EURUSD");
     let candidates = strategies();
     let costs = Costs::default();
     let revision = research::compute_revision().unwrap();
@@ -547,7 +554,7 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
     settings.evaluation.indexed_policy = Some(&policy);
     let reference = research::evaluate_configured(
         &mut registry,
-        &input,
+        &mut input,
         &candidates[0],
         &costs,
         &revision,
@@ -556,7 +563,7 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
     .unwrap();
     let execution = research::evaluate_configured(
         &mut registry,
-        &input,
+        &mut input,
         &candidates[0],
         &costs,
         &revision,
@@ -598,7 +605,7 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
     assert!(
         research::evaluate_configured(
             &mut registry,
-            &input,
+            &mut input,
             &candidates[0],
             &costs,
             &revision,
@@ -610,7 +617,7 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
     assert_eq!(
         research::evaluate_configured(
             &mut registry,
-            &input,
+            &mut input,
             &candidates[0],
             &costs,
             &revision,
@@ -621,8 +628,8 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
         reference.experiment_id
     );
     let w = Interval {
-        start_ms: input.dataset.manifest.first_ms,
-        end_exclusive_ms: input.dataset.manifest.last_ms + 1,
+        start_ms: input.manifest.first_ms,
+        end_exclusive_ms: input.manifest.last_ms + 1,
     };
     let evaluation = Evaluation {
         window: w,
@@ -636,7 +643,7 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
     assert!(
         research::evaluate_configured(
             &mut clean,
-            &input,
+            &mut input,
             &candidates[0],
             &costs,
             &revision,

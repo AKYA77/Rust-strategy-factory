@@ -2,6 +2,10 @@
   "limits": {
     "seed": 42,
     "feature_cells": 1000000,
+    "max_corpus_events": 500000000,
+    "max_evaluation_events": 50000000,
+    "max_memory_events": 200000000,
+    "max_batch_events": 100000,
     "max_regions": 50000,
     "lease_ms": 300000,
     "state_budget_bytes": 8589934592,
@@ -19,11 +23,7 @@
     },
     "indexed_policy": null,
     "resource_guard": null,
-    "cpu_guard": null,
-    "max_corpus_events": 500000000,
-    "max_evaluation_events": 50000000,
-    "max_memory_events": 200000000,
-    "max_batch_events": 100000
+    "cpu_guard": null
   },
   "inputs": [
     {
@@ -421,43 +421,6 @@
         "/root/workspace/historical-migration-output/full-100k/AUDUSD-202608/chunk-000007.rsf",
         "/root/workspace/historical-migration-output/full-100k/AUDUSD-202608/chunk-000008.rsf",
         "/root/workspace/historical-migration-output/full-100k/AUDUSD-202608/chunk-000009.rsf"
-      ]
-    },
-    {
-      "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202609/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202609/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202609/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202609/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202609/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202609/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202609/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202609/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202609/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202609/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202609/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202609/chunk-000011.rsf"
-      ]
-    },
-    {
-      "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000011.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000012.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000013.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000014.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000015.rsf",
-        "/root/workspace/historical-migration-output/full-100k/AUDUSD-202610/chunk-000016.rsf"
       ]
     },
     {
@@ -910,47 +873,6 @@
         "/root/workspace/historical-migration-output/full-100k/EURUSD-202608/chunk-000008.rsf",
         "/root/workspace/historical-migration-output/full-100k/EURUSD-202608/chunk-000009.rsf",
         "/root/workspace/historical-migration-output/full-100k/EURUSD-202608/chunk-000010.rsf"
-      ]
-    },
-    {
-      "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000011.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000012.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202609/chunk-000013.rsf"
-      ]
-    },
-    {
-      "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000011.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000012.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000013.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000014.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000015.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000016.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000017.rsf",
-        "/root/workspace/historical-migration-output/full-100k/EURUSD-202610/chunk-000018.rsf"
       ]
     },
     {
@@ -1457,55 +1379,6 @@
     },
     {
       "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000011.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000012.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000013.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000014.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000015.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000016.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000017.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000018.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202609/chunk-000019.rsf"
-      ]
-    },
-    {
-      "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000011.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000012.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000013.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000014.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000015.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000016.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000017.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000018.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000019.rsf",
-        "/root/workspace/historical-migration-output/full-100k/GBPUSD-202610/chunk-000020.rsf"
-      ]
-    },
-    {
-      "datasets": [
         "/root/workspace/historical-migration-output/full-100k/NZDUSD-202501/chunk-000000.rsf",
         "/root/workspace/historical-migration-output/full-100k/NZDUSD-202501/chunk-000001.rsf",
         "/root/workspace/historical-migration-output/full-100k/NZDUSD-202501/chunk-000002.rsf",
@@ -1845,45 +1718,6 @@
         "/root/workspace/historical-migration-output/full-100k/NZDUSD-202608/chunk-000009.rsf",
         "/root/workspace/historical-migration-output/full-100k/NZDUSD-202608/chunk-000010.rsf",
         "/root/workspace/historical-migration-output/full-100k/NZDUSD-202608/chunk-000011.rsf"
-      ]
-    },
-    {
-      "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000011.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000012.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000013.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202609/chunk-000014.rsf"
-      ]
-    },
-    {
-      "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000011.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000012.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000013.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000014.rsf",
-        "/root/workspace/historical-migration-output/full-100k/NZDUSD-202610/chunk-000015.rsf"
       ]
     },
     {
@@ -2344,49 +2178,6 @@
     },
     {
       "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000011.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000012.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202609/chunk-000013.rsf"
-      ]
-    },
-    {
-      "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000011.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000012.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000013.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000014.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000015.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000016.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000017.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000018.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000019.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCAD-202610/chunk-000020.rsf"
-      ]
-    },
-    {
-      "datasets": [
         "/root/workspace/historical-migration-output/full-100k/USDCHF-202501/chunk-000000.rsf",
         "/root/workspace/historical-migration-output/full-100k/USDCHF-202501/chunk-000001.rsf",
         "/root/workspace/historical-migration-output/full-100k/USDCHF-202501/chunk-000002.rsf",
@@ -2753,52 +2544,6 @@
         "/root/workspace/historical-migration-output/full-100k/USDCHF-202608/chunk-000008.rsf",
         "/root/workspace/historical-migration-output/full-100k/USDCHF-202608/chunk-000009.rsf",
         "/root/workspace/historical-migration-output/full-100k/USDCHF-202608/chunk-000010.rsf"
-      ]
-    },
-    {
-      "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000011.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000012.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000013.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000014.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000015.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202609/chunk-000016.rsf"
-      ]
-    },
-    {
-      "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000011.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000012.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000013.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000014.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000015.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000016.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000017.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000018.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000019.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDCHF-202610/chunk-000020.rsf"
       ]
     },
     {
@@ -3390,75 +3135,6 @@
         "/root/workspace/historical-migration-output/full-100k/USDJPY-202608/chunk-000018.rsf",
         "/root/workspace/historical-migration-output/full-100k/USDJPY-202608/chunk-000019.rsf",
         "/root/workspace/historical-migration-output/full-100k/USDJPY-202608/chunk-000020.rsf"
-      ]
-    },
-    {
-      "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000011.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000012.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000013.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000014.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000015.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000016.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000017.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000018.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000019.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000020.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000021.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000022.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000023.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000024.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000025.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000026.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000027.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000028.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000029.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000030.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000031.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000032.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000033.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202609/chunk-000034.rsf"
-      ]
-    },
-    {
-      "datasets": [
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000000.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000001.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000002.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000003.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000004.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000005.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000006.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000007.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000008.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000009.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000010.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000011.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000012.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000013.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000014.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000015.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000016.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000017.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000018.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000019.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000020.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000021.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000022.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000023.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000024.rsf",
-        "/root/workspace/historical-migration-output/full-100k/USDJPY-202610/chunk-000025.rsf"
       ]
     }
   ]
