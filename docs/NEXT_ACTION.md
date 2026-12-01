@@ -1839,3 +1839,12 @@ never qualifies; one scheduled evaluation per eligible session-day (zero or one 
 skip, no forced retry). Qualification requires independent approved complete evidence, not a high
 test count or a benchmark. Structural validity is not licensing, calendar, profile or scientific
 approval.
+
+## V2 CI-record continuity 2026-12-01 (2026-12-01 12:57 CET run)
+
+Baseline clean `main` `13948c08365158e9eb239c89559ae2ddb9ff32d2` == `origin/main` (0 ahead/0 behind, `git ls-remote` identical), no other cargo/rustc worker, heavy lock acquired non-blockingly. This run verified the following increments.
+
+- `scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`, `CARGO_HOME=/workspace/.cargo`, `RUSTUP_HOME=/workspace/.rustup`, `PATH=/workspace/.cargo/bin:$PATH`): **EXIT=0**, **766 passed / 0 failed / 0 ignored over 72 test binaries** (lib 278), zero named failures, fmt/clippy clean.
+- Hosted push CI run **46595065763** (`13948c08365158e9eb239c89559ae2ddb9ff32d2`): terminal `completed`/`failure` with 6/7 jobs success; the **browser** job FAILED (`npm run test:browser`). All other six jobs (rust-checks, release-build, data-compute-identity, dependency-audit, check-operations, full-horizon) succeeded.
+- Browser failure is PRE-EXISTING: the identical browser failure occurred on the 63cb4cd P0 CI-gate repair run 46551984565. It is not a regression from the docs-only HEAD `13948c0`. Job-level log could not be retrieved (GitHub API requires admin rights; token lacks scope), so the first-failing-script attribution is unconfirmed.
+- V2 milestones 1-6 evidenced; M7 NOT accepted (two owner-only external gates: saved dashboard credentials via `browser_vault`, fresh owner manual reboot). No software milestone is unachieved by repository code.
