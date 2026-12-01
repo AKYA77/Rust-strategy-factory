@@ -96,10 +96,11 @@ fn main() {
                     }
                 })
                 .collect();
+            let manifest = dataset.manifest.clone();
             Input {
                 dataset_paths: vec![],
                 dataset: Some(dataset),
-                manifest: dataset.manifest.clone(),
+                manifest,
                 conversions,
                 economic_calendar: None,
                 concatenated: false,
@@ -108,33 +109,44 @@ fn main() {
         })
         .collect::<Vec<_>>();
     let candidates = candidates();
-    let mut registry = Registry::open(&directory.join("init.sqlite")).unwrap();
+    let _registry = Registry::open(&directory.join("init.sqlite")).unwrap();
+    #[allow(unused_mut)]
     let mut inputs = inputs;
     let revision = research::compute_revision().unwrap();
     let costs = Costs::default();
     let mut component = Vec::new();
     for input in &inputs {
-        let bars = candles::build(&input.dataset, Timeframe::M1).unwrap();
+        let bars = candles::build(input.dataset.as_ref().unwrap(), Timeframe::M1).unwrap();
         let start = Instant::now();
         let mut scalar_builds = 0;
         let mut masks = Vec::new();
         for strategy in &candidates {
-            let mut f =
-                Features::with_context(&bars, 1_000_000, &input.dataset, Timeframe::M1).unwrap();
+            let mut f = Features::with_context(
+                &bars,
+                1_000_000,
+                input.dataset.as_ref().unwrap(),
+                Timeframe::M1,
+            )
+            .unwrap();
             masks.push(data::hash(&f.signal(&strategy.rule).unwrap()).unwrap());
             scalar_builds += f.feature_builds;
         }
         let scalar_ns = start.elapsed().as_nanos();
         let start = Instant::now();
-        let mut shared =
-            Features::with_context(&bars, 1_000_000, &input.dataset, Timeframe::M1).unwrap();
+        let mut shared = Features::with_context(
+            &bars,
+            1_000_000,
+            input.dataset.as_ref().unwrap(),
+            Timeframe::M1,
+        )
+        .unwrap();
         for (i, s) in candidates.iter().enumerate() {
             assert_eq!(
                 data::hash(&shared.signal(&s.rule).unwrap()).unwrap(),
                 masks[i]
             );
         }
-        component.push(json!({"symbol":input.dataset.profile.symbol,"scalar_ns":scalar_ns,"shared_ns":start.elapsed().as_nanos(),"scalar_feature_builds":scalar_builds,"shared_feature_builds":shared.feature_builds,"shared_cache_hits":shared.cache_hits,"mask_fingerprint":data::hash(&masks).unwrap()}));
+        component.push(json!({"symbol":input.dataset.as_ref().unwrap().profile.symbol,"scalar_ns":scalar_ns,"shared_ns":start.elapsed().as_nanos(),"scalar_feature_builds":scalar_builds,"shared_feature_builds":shared.feature_builds,"shared_cache_hits":shared.cache_hits,"mask_fingerprint":data::hash(&masks).unwrap()}));
     }
     let mut measurements = Vec::new();
     let mut fingerprint = None;

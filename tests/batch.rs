@@ -139,7 +139,7 @@ fn shared_batches_equal_independent_scalar_receipts_for_all_instruments_and_reus
             .map(|s| {
                 research::evaluate_configured(
                     &mut scalar,
-                    &mut input,
+                    &input,
                     s,
                     &costs,
                     &revision,
@@ -148,9 +148,15 @@ fn shared_batches_equal_independent_scalar_receipts_for_all_instruments_and_reus
                 .unwrap()
             })
             .collect::<Vec<_>>();
-        let actual =
-            research::evaluate_batch(&mut batch, &mut input, &candidates, &costs, &revision, settings)
-                .unwrap();
+        let actual = research::evaluate_batch(
+            &mut batch,
+            &mut input,
+            &candidates,
+            &costs,
+            &revision,
+            settings,
+        )
+        .unwrap();
         for (a, b) in actual.iter().zip(&reference) {
             assert!(!a.reused);
             assert_eq!(a.experiment_id, b.experiment_id);
@@ -215,7 +221,7 @@ fn shared_window_atr_pending_and_proof_contexts_keep_exact_scalar_results() {
         .map(|s| {
             research::evaluate_configured(
                 &mut scalar,
-                &mut input,
+                &input,
                 s,
                 &costs,
                 &revision,
@@ -308,7 +314,8 @@ fn shared_batch_preflight_refuses_invalid_budgets_or_mixed_primary_frames() {
         concatenated: false,
         aggregate_provenance: None,
     };
-    corrupted.dataset.as_mut().unwrap().ticks[0].bid += corrupted.dataset.as_ref().unwrap().profile.tick;
+    corrupted.dataset.as_mut().unwrap().ticks[0].bid +=
+        corrupted.dataset.as_ref().unwrap().profile.tick;
     assert!(
         research::evaluate_batch(
             &mut registry,
@@ -336,7 +343,7 @@ fn busy_member_preserves_committed_prefix_and_retry_reuses_other_worker_receipt(
     let mut other = Registry::open(&d.join("other.sqlite")).unwrap();
     let reference = research::evaluate_configured(
         &mut other,
-        &mut input,
+        &input,
         &candidates[1],
         &costs,
         &revision,
@@ -399,7 +406,7 @@ fn busy_member_preserves_committed_prefix_and_retry_reuses_other_worker_receipt(
 fn actual_batch_cli_reports_shared_compilation_and_separate_cached_reuse() {
     use std::{fs, process::Command};
     let d = directory();
-    let mut input = input("EURUSD");
+    let input = input("EURUSD");
     let candidates = strategies();
     fs::write(
         d.join("input.json"),
@@ -542,7 +549,7 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
     };
     let d = directory();
     let mut registry = Registry::open(&d.join("state.sqlite")).unwrap();
-    let mut input = input("EURUSD");
+    let input = input("EURUSD");
     let candidates = strategies();
     let costs = Costs::default();
     let revision = research::compute_revision().unwrap();
@@ -554,7 +561,7 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
     settings.evaluation.indexed_policy = Some(&policy);
     let reference = research::evaluate_configured(
         &mut registry,
-        &mut input,
+        &input,
         &candidates[0],
         &costs,
         &revision,
@@ -563,7 +570,7 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
     .unwrap();
     let execution = research::evaluate_configured(
         &mut registry,
-        &mut input,
+        &input,
         &candidates[0],
         &costs,
         &revision,
@@ -605,7 +612,7 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
     assert!(
         research::evaluate_configured(
             &mut registry,
-            &mut input,
+            &input,
             &candidates[0],
             &costs,
             &revision,
@@ -617,7 +624,7 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
     assert_eq!(
         research::evaluate_configured(
             &mut registry,
-            &mut input,
+            &input,
             &candidates[0],
             &costs,
             &revision,
@@ -643,7 +650,7 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
     assert!(
         research::evaluate_configured(
             &mut clean,
-            &mut input,
+            &input,
             &candidates[0],
             &costs,
             &revision,
