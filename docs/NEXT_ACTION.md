@@ -1792,6 +1792,28 @@ Files changed: `src/strategies.rs` (`family_checkpoints()` replaces `family_temp
 + 4 new contract tests), `tests/operators.rs`, `tests/atr.rs`, `tests/research.rs`,
 `tests/higher_timeframe.rs`, `tests/corpus.rs` (candidate lookup made data-driven).
 
+## V2 milestone-continuity carry-forward (2026-11-30..2026-12-01): P0/P1 fixes
+
+Four consecutive commits on `main` after the 2026-11-30 13:49 ledger snapshot were verified and
+recorded. All were behaviour-preserving and confirmed by the full `scripts/check.sh` ladder.
+
+1. **`7cf5c53640495e20582ac94fbefc8d09ae2a1ff2`** (2026-11-30 19:42, P0 complete):
+   Bounded-memory lazy loading, per-day checkpoints, provenance-preserving concatenation, proof audit fix.
+   Changed 16 files (751 insertions, 651 deletions). Baseline `scripts/check.sh` EXIT=0, 766 passed / 0 failed / 0 ignored over 72 test binaries (lib 278), zero named failures, fmt/clippy clean.
+
+2. **`b2ce53288599859fb6d654cd0cbe662458c9aadf`** (2026-11-30 21:14, P1 fixes):
+   Multi-chunk verification, memory release, daily-entry accounting, budget limits.
+   Changed 14 files (178 insertions, 115 deletions). Baseline `scripts/check.sh` EXIT=0, 766 passed / 0 failed / 0 ignored over 72 test binaries (lib 278), zero named failures, fmt/clippy clean.
+
+3. **`10f1341338f40c19f4e36a1e877f4f9e9a6e7eca`** (2026-11-30 23:54, V2 milestone-continuity carry-forward):
+   Preserved interrupted prior-run state (docs logs + 2 config files). Changed 4 files (61 insertions, 2 deletions). Baseline `scripts/check.sh` EXIT=0, 766 passed / 0 failed / 0 ignored over 72 test binaries (lib 278), zero named failures, fmt/clippy clean.
+
+4. **`63cb4cd4b729dd9e82296d6cf5bf501495ea330c`** (2026-12-01 02:16, P0 CI-gate repair):
+   Bench/test correctness fixes in `benches/batch.rs` and `tests/batch.rs` (fmt, clippy, test gates).
+   Changed 2 files (41 insertions, 22 deletions). Baseline `scripts/check.sh` (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME/RUSTUP_HOME/PATH activated): **EXIT=0, 766 passed / 0 failed / 0 ignored over 72 test binaries** (lib 278), zero named failures, fmt/clippy clean; full ladder re-run this session.
+
+No financial, scientific, provenance, data-scope or security rule changed; class REAL_STRUCTURALLY_VALID, eligibility none. V2 milestones 1-6 evidenced; M7 NOT accepted (owner-only external gates: saved dashboard credentials via browser_vault and fresh owner manual reboot).
+
 ## Owner decisions (V2, 2026-11-24)
 
 * Active instruments: exactly the seven FX symbols above; XAUUSD forbidden and its project-owned

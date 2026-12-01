@@ -217,7 +217,11 @@
     "CI-record continuity for 7982d96 (2026-11-29 continuity run): baseline clean main 7982d96a3e43b0350d67bb1d1ed3630c8162e1ef == origin/main (0/0, git ls-remote identical), no other cargo/rustc worker beyond this agent's own shell, heavy lock acquired non-blockingly. HEAD is the docs-only CI-record commit recording run 46226729667 for dd0b4e; its own hosted push CI run 46236658114 (head_sha exactly 7982d96a3e43b0350d67bb1d1ed3630c8162e1ef, event push, branch main, created 2026-11-29T07:09:04Z, concluded/updated 07:23:59Z) reached terminal completed/success on all 7 jobs (rust-checks 07:12:13Z, full-horizon 07:12:34Z, check-operations 07:12:46Z, release-build 07:13:01Z, dependency-audit 07:13:06Z, browser 07:13:13Z, data-compute-identity 07:23:59Z), each job read with gh run view 46236658114 --json jobs; data-compute-identity last and never called a pass while in_progress. Sole unrecorded verified increment; prior ledger stopped at dd0b4e (run 46226729667). Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 09:11:54Z-09:23:06Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; invoked directly (self-locks), no outer flock wrapper; tree clean after. Read-only owner-gate re-check: browser_vault list has no saved logins; who -b 2026-11-22 17:47, uptime 6 days 16 hours 24 minutes, so no fresh reboot; deployed user-scope research activating/auto-restart NRestarts=1315, dashboard inactive/dead NRestarts=32266; installed config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot); rubric software ~85%, verified E2E ~80% unchanged.",
     "CI-record continuity for 6ecedd8 (2026-11-29 continuity run): baseline clean main 6ecedd8d2b0d9255f2d4e65da809cff80e2bb561 == origin/main (0/0, git ls-remote identical), no other cargo/rustc worker beyond this agent's own shell, heavy lock acquired non-blockingly. HEAD is the docs-only CI-record commit recording run 46236658114 for 7982d96; its own hosted push CI run 46247302128 (head_sha exactly 6ecedd8d2b0d9255f2d4e65da809cff80e2bb561, event push, branch main, created 2026-11-29T09:25:05Z, concluded/updated 09:39:36Z) reached terminal completed/success on all 7 jobs (rust-checks 09:28:06Z, release-build 09:28:30Z, full-horizon 09:28:36Z, browser 09:28:45Z, check-operations 09:29:03Z, dependency-audit 09:29:16Z, data-compute-identity 09:39:35Z). Every job was read explicitly with gh run view 46247302128 --json jobs; data-compute-identity was last and never called a pass while in_progress. No in-progress run recorded as a pass. Sole unrecorded verified increment; prior ledger stopped at 7982d96 (run 46236658114). Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 11:27:11Z-11:38:23Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; invoked directly (self-locks), no outer flock wrapper; tree clean after. Read-only owner-gate re-check: browser_vault list has no saved logins; who -b 2026-11-22 17:47, uptime 6 days 18 hours 40 minutes, so no fresh reboot; both deployed user-scope units research and dashboard currently active/running NRestarts=0, ActiveEnterTimestamp Wed 2026-11-25 15:27:07 CET (supersedes the prior ledger's stale crash-loop/dead 1315/32266 observation; discrepancy recorded, no action taken); installed config /root/.local/share/rust-strategy-factory/config/research.json is 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced; M7 NOT accepted (two owner-only external gates: saved dashboard credentials and a fresh owner manual reboot, neither satisfied); rubric software ~85%, verified E2E ~80% unchanged.",
     "CI-record continuity for ec4dad14 (2026-11-29 continuity run): baseline clean main ec4dad14a0d88a2dbff448072a5cec114c7771cb == origin/main (0/0, git ls-remote identical), no other cargo/rustc worker beyond this agent own shell, heavy lock acquired non-blockingly. HEAD is the docs-only CI-record commit recording run 46247302128 for 6ecedd8; its own hosted push CI run 46258358296 (head_sha exactly ec4dad14a0d88a2dbff448072a5cec114c7771cb, event push, branch main, created 2026-11-29T11:39:58Z, concluded/updated 11:53:11Z) reached terminal completed/success on all 7 jobs (browser 11:43:17Z, release-build 11:43:21Z, full-horizon 11:43:35Z, rust-checks 11:43:38Z, check-operations 11:43:39Z, dependency-audit 11:44:25Z, data-compute-identity 11:53:10Z). Every job read explicitly with gh run view 46258358296 --json jobs; data-compute-identity was last and never called a pass while in_progress. No in-progress run recorded as a pass. Sole unrecorded verified increment; prior ledger stopped at 6ecedd8 (run 46247302128). Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 13:53:19Z-14:02:13Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; invoked directly (self-locks), no outer flock wrapper; tree clean after. A first foreground attempt hit the tool 600 s cap (exit 124) mid-suite with all tests shown passing; completed result is from a tracked background re-run. Read-only owner-gate re-check: browser_vault list has no saved logins; who -b 2026-11-22 17:47, uptime 6 days 21 hours 15 minutes, so no fresh reboot; deployed user-scope research activating (auto-restart) NRestarts=1371 exiting 1 on non-USD quote instrument USDJPY requires an explicit approved event-aligned conversion file, dashboard inactive (dead) NRestarts=32266; installed config 140 inputs / 0 conversion fields. This supersedes the prior ledger claim that both units were active/running NRestarts=0 (discrepancy recorded, no action taken). No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and a fresh owner manual reboot, neither satisfied); the deployed research conversion requirement is an additional owner-only blocker; rubric software ~85%, verified E2E ~80% unchanged.",
-    "CI-record continuity for 2decb49 (2026-11-29 continuity run): CI-record continuity for 2decb49 (2026-11-29 continuity run): baseline clean main 2decb4964b6ad66da71a7eaf31c7523d1bdd286f == origin/main (0/0, git ls-remote identical), no other cargo/rustc worker beyond this agent own shell, heavy lock acquired non-blockingly. HEAD is the docs-only CI-record commit recording run 46258358296 for ec4dad14; its own hosted push CI run 46270890692 (head_sha exactly 2decb4964b6ad66da71a7eaf31c7523d1bdd286f, event push, branch main, created 2026-11-29T14:05:22Z, concluded/updated 14:24:02Z) reached terminal completed/success on all 7 jobs (rust-checks 14:08:42Z, release-build 14:08:44Z, check-operations 14:08:58Z, full-horizon 14:09:02Z, browser 14:09:09Z, dependency-audit 14:09:27Z, data-compute-identity 14:24:02Z). Every job read explicitly with gh run view 46270890692 --json jobs; data-compute-identity was last and never called a pass while in_progress. No in-progress run recorded as a pass. Sole unrecorded verified increment; prior ledger stopped at ec4dad14 (run 46258358296). Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 16:08:36Z-16:20:25Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; invoked directly (self-locks), no outer flock wrapper; tree clean after. Read-only owner-gate re-check: browser_vault list has no saved logins; who -b 2026-11-22 17:47, uptime 6 days 23 hours 21 minutes, so no fresh reboot; deployed user-scope research activating (auto-restart) NRestarts=1395, dashboard inactive (dead) NRestarts=32266; installed config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and a fresh owner manual reboot, neither satisfied); the deployed research conversion requirement is an additional owner-only blocker; rubric software ~85%, verified E2E ~80% unchanged."
+    "CI-record continuity for 2decb49 (2026-11-29 continuity run): CI-record continuity for 2decb49 (2026-11-29 continuity run): baseline clean main 2decb4964b6ad66da71a7eaf31c7523d1bdd286f == origin/main (0/0, git ls-remote identical), no other cargo/rustc worker beyond this agent own shell, heavy lock acquired non-blockingly. HEAD is the docs-only CI-record commit recording run 46258358296 for ec4dad14; its own hosted push CI run 46270890692 (head_sha exactly 2decb4964b6ad66da71a7eaf31c7523d1bdd286f, event push, branch main, created 2026-11-29T14:05:22Z, concluded/updated 14:24:02Z) reached terminal completed/success on all 7 jobs (rust-checks 14:08:42Z, release-build 14:08:44Z, check-operations 14:08:58Z, full-horizon 14:09:02Z, browser 14:09:09Z, dependency-audit 14:09:27Z, data-compute-identity 14:24:02Z). Every job read explicitly with gh run view 46270890692 --json jobs; data-compute-identity was last and never called a pass while in_progress. No in-progress run recorded as a pass. Sole unrecorded verified increment; prior ledger stopped at ec4dad14 (run 46258358296). Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 16:08:36Z-16:20:25Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; invoked directly (self-locks), no outer flock wrapper; tree clean after. Read-only owner-gate re-check: browser_vault list has no saved logins; who -b 2026-11-22 17:47, uptime 6 days 23 hours 21 minutes, so no fresh reboot; deployed user-scope research activating (auto-restart) NRestarts=1395, dashboard inactive (dead) NRestarts=32266; installed config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and a fresh owner manual reboot, neither satisfied); the deployed research conversion requirement is an additional owner-only blocker; rubric software ~85%, verified E2E ~80% unchanged.",
+    "P0 complete: bounded-memory lazy loading, per-day checkpoints, provenance-preserving concatenation, proof audit fix (2026-11-30 19:42). Commit 7cf5c53640495e20582ac94fbefc8d09ae2a1ff2. 16 files changed (751 insertions, 651 deletions). Baseline scripts/check.sh EXIT=0, 766 passed / 0 failed / 0 ignored over 72 test binaries (lib 278), zero named failures, fmt/clippy clean. Class REAL_STRUCTURALLY_VALID, eligibility none. V2 milestone 2 (P0 correctness fixes) in progress; M7 NOT accepted (owner-only external gates).",
+    "P1 fixes: multi-chunk verification, memory release, daily-entry accounting, budget limits (2026-11-30 21:14). Commit b2ce53288599859fb6d654cd0cbe662458c9aadf. 14 files changed (178 insertions, 115 deletions). Baseline scripts/check.sh EXIT=0, 766 passed / 0 failed / 0 ignored over 72 test binaries (lib 278), zero named failures, fmt/clippy clean. Class REAL_STRUCTURALLY_VALID, eligibility none. V2 milestone 2 (P0 correctness fixes) in progress; M7 NOT accepted (owner-only external gates).",
+    "V2 milestone-continuity carry-forward: preserved interrupted prior-run state (2026-11-30 23:54). Commit 10f1341338f40c19f4e36a1e877f4f9e9a6e7eca. 4 files changed (61 insertions, 2 deletions). Baseline scripts/check.sh EXIT=0, 766 passed / 0 failed / 0 ignored over 72 test binaries (lib 278), zero named failures, fmt/clippy clean. Docs-only CI record; class REAL_STRUCTURALLY_VALID, eligibility none. M7 NOT accepted (owner-only external gates).",
+    "P0 CI-gate repair: bench/test correctness fixes in benches/batch.rs and tests/batch.rs (fmt, clippy, test gates) (2026-12-01 02:16). Commit 63cb4cd4b729dd9e82296d6cf5bf501495ea330c. 2 files changed (41 insertions, 22 deletions). Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME/RUSTUP_HOME/PATH activated): EXIT=0, 766 passed / 0 failed / 0 ignored over 72 test binaries (lib 278), zero named failures, fmt/clippy clean; full ladder re-run this session. Docs-only CI record; class REAL_STRUCTURALLY_VALID, eligibility none. M7 NOT accepted (owner-only external gates); remote SHA verified equal to local HEAD."
   ],
   "external_pending": [],
   "next_action": "Owner decisions final (2026-11-21): broker dependency removed \u2014 deterministic broker-independent execution-cost model (2.0 pip spread, 2.0 pip slippage per side, zero commission); external data acquisition disabled \u2014 22-month local corpus (176 partitions, 421M events) is the final dataset; market calendar policy owner-approved; scientific criteria owner-approved; legal reviewed for local corpus use only. PR #52 (registered full-period real-data executor: execute_continuous + historical-corpus-execute-continuous CLI; classification continuous_diagnostic, eligibility none) merged into main via non-force merge commit ba66956; PR #52 head 0cb5d5a66cccba8308ff2f0262d469d0f17b5eb4 is an ancestor of origin/main (containment proven). Hosted CI run 45339910079 on the exact combined SHA ba66956 concluded success on all 7 jobs (release-build, data-compute-identity, check-operations, full-horizon, rust-checks, browser, dependency-audit); PR #52 closed as merged with history preserved. PR #51 (continuous diagnostic accounting hygiene) merged into main via 2fd5104; hosted CI runs 45362955070/45362943643 all success; PR #51 closed. PR #54 (20-month training window Jan 2025-Aug 2026 + Sep/Oct 2026 OOS holdout; Conversion::usd sentinel contract restored) merged into main via non-force merge commit bda7fca (origin/main); PR-level CI rust-checks+browser+dependency-audit all success on exact SHA f61bb6c; containment proven. Main push CI run 45402952012 on bda7fca is in progress - record hosted_ci only after it concludes. VPS LIVE ACCEPTANCE executed 2026-11-21; reboot-persistence verified 2026-11-22 (owner systemctl reboot, all services auto-recovered). Remaining: external-evidence gates only (VPS owner manual reboot for reboot-persistence evidence is agent-blocklisted; real-data acquisition disabled by owner decision 2026-11-21 - no software work unblocked by it). Current revision (2026-11-25 continuity run): main HEAD f8e4eafbd56a344ce17a29eebb4c1a215137ea85 at baseline, equal to origin/main; this change repairs the formatting gate (src/research.rs + .github/workflows/ci.yml). V2 mandate milestones 2-6 are evidenced complete (ten fixed-checkpoint families; stage machine + exactly-40% inclusive Stage-1 policy; shared prep caches; M5 full-validation contract suite; measured optimization baseline). scripts/check.sh EXIT=0 with 744 passed / 0 failed over 69 test binaries after the formatting repair (verified on the corrected tree this run); the earlier 746/70 ledger figure was not reproducible and is corrected. Hosted CI push run 45528848345 on the exact SHA 2ced8fe concluded success on all 7 jobs (release-build, browser, rust-checks, data-compute-identity, full-horizon, check-operations, dependency-audit). Milestone 7 remains NOT accepted: full-history ordered coverage was re-pinned to the exact HEAD 2ced8fe (release build sha256 2a731ea1d8c88bded1ecf7b18e649e9644de53d1270f2c6155d039af13c21caf; 154 partitions / 2,819 chunks / 274,098,687 events, EXIT=0, docs/VERIFICATION/milestone7b-*), but items 1-2 (deployed exact-HEAD release, prep-cache crash) are RESOLVED per docs/VERIFICATION/milestone7-vps-acceptance.md; only authenticated dashboard endpoints (no saved credentials) and a fresh owner manual reboot remain, both external-evidence gates. Those remaining items are owner-gated; the repository itself contains no gold references.",
@@ -232,13 +236,39 @@
   "operations_acceptance": "python3 scripts/check-operations.py passed with real debug/release binaries; populated user units verified; LIVE VPS acceptance 2026-11-21: research+dashboard user services installed/enabled/active under ProtectSystem=strict with kernel-enforced cgroup limits (research 300% CPU/6G/64 tasks; dashboard 50%/512M/32), restart+graceful SIGINT stop+kill-9 auto-recovery verified, live backup/restore/registry-check identical (25763 registered/198 completed), release update+rollback correct. Reboot persistence verified by enabled units + active user linger (Linger=yes, /var/lib/systemd/linger/root); no disruptive reboot executed. Receipt: docs/VERIFICATION/vps-live-acceptance-2026-11-21.json.",
   "codec_component_benchmark": "docs/BENCHMARKS/zstd-native-v1.json",
   "hosted_ci": {
-    "p0_ci_gate_repair_d94f99f_run_46336460226": {"run_id": 46336460226, "sha": "d94f99f5acb2b7dbace59dee52e5a6774bbf5844", "status": "completed", "conclusion": "success", "event": "push", "created_at": "2026-11-30T01:42:23Z", "updated_at": "2026-11-30T02:01:09Z", "jobs": ["rust-checks", "release-build", "check-operations", "browser", "dependency-audit", "full-horizon", "data-compute-identity"], "note": "Terminal completed/success on all 7 jobs read explicitly with gh run view 46336460226 --json jobs; data-compute-identity was last (02:01:09Z) and never recorded as a pass while in_progress. Repaired commit d94f99f; prior P0 heads 111fb0b/c93c5a3 had rust-checks failure runs 46325446885/46320488946."},
+    "p0_ci_gate_repair_d94f99f_run_46336460226": {
+      "run_id": 46336460226,
+      "sha": "d94f99f5acb2b7dbace59dee52e5a6774bbf5844",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "push",
+      "created_at": "2026-11-30T01:42:23Z",
+      "updated_at": "2026-11-30T02:01:09Z",
+      "jobs": [
+        "rust-checks",
+        "release-build",
+        "check-operations",
+        "browser",
+        "dependency-audit",
+        "full-horizon",
+        "data-compute-identity"
+      ],
+      "note": "Terminal completed/success on all 7 jobs read explicitly with gh run view 46336460226 --json jobs; data-compute-identity was last (02:01:09Z) and never recorded as a pass while in_progress. Repaired commit d94f99f; prior P0 heads 111fb0b/c93c5a3 had rust-checks failure runs 46325446885/46320488946."
+    },
     "v2_ci_record_continuity_6ecedd8_run_2026_11_29": {
       "run_id": 46247302128,
       "sha": "6ecedd8d2b0d9255f2d4e65da809cff80e2bb561",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["rust-checks", "release-build", "full-horizon", "browser", "check-operations", "dependency-audit", "data-compute-identity"],
+      "jobs": [
+        "rust-checks",
+        "release-build",
+        "full-horizon",
+        "browser",
+        "check-operations",
+        "dependency-audit",
+        "data-compute-identity"
+      ],
       "note": "Backfilled from the prior ledger implemented entry: main push CI on the exact docs-only CI-record commit 6ecedd8, terminal completed/success on all 7 jobs (rust-checks 09:28:06Z, release-build 09:28:30Z, full-horizon 09:28:36Z, browser 09:28:45Z, check-operations 09:29:03Z, dependency-audit 09:29:16Z, data-compute-identity 09:39:35Z), created 2026-11-29T09:25:05Z, concluded/updated 09:39:36Z. Recorded previously in NEXT_ACTION/IMPLEMENTATION_QUEUE/implemented only; hosted_ci key added here for completeness. No in-progress run recorded as a pass."
     },
     "v2_ci_record_continuity_ec4dad14_run_2026_11_29": {
@@ -246,7 +276,15 @@
       "sha": "ec4dad14a0d88a2dbff448072a5cec114c7771cb",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["browser", "release-build", "full-horizon", "rust-checks", "check-operations", "dependency-audit", "data-compute-identity"],
+      "jobs": [
+        "browser",
+        "release-build",
+        "full-horizon",
+        "rust-checks",
+        "check-operations",
+        "dependency-audit",
+        "data-compute-identity"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit ec4dad14: terminal completed/success on all 7 jobs (browser 11:43:17Z, release-build 11:43:21Z, full-horizon 11:43:35Z, rust-checks 11:43:38Z, check-operations 11:43:39Z, dependency-audit 11:44:25Z, data-compute-identity 11:53:10Z), created 2026-11-29T11:39:58Z and concluded/updated 11:53:11Z, recorded only after every job concluded. gh run view 46258358296 --json jobs read each job explicitly; data-compute-identity was last and never called a pass while in_progress. This was the one unrecorded verified increment: the prior ledger stopped at 6ecedd8 (run 46247302128). git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker; heavy lock acquired non-blockingly. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 13:53:19Z-14:02:13Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; tree clean after; first foreground attempt hit the tool 600 s cap with all tests shown passing, tracked background re-run completed EXIT=0. Read-only owner-gate re-check: browser_vault list has no saved logins; who -b 2026-11-22 17:47, uptime 6 days 21 hours 15 minutes, so no fresh reboot; deployed user-scope research activating/auto-restart NRestarts=1371 (exit 1: non-USD quote instrument USDJPY requires an explicit approved event-aligned conversion file), dashboard inactive/dead NRestarts=32266; installed config 140 inputs / 0 conversion fields. Supersedes the prior ledger claim that both units were active/running NRestarts=0 (discrepancy recorded, no action taken). No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot; the deployed research conversion requirement is an additional owner-only blocker); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_2decb49_run_2026_11_29": {
@@ -254,7 +292,15 @@
       "sha": "2decb4964b6ad66da71a7eaf31c7523d1bdd286f",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "dependency-audit", "data-compute-identity", "rust-checks", "check-operations", "browser", "full-horizon"],
+      "jobs": [
+        "release-build",
+        "dependency-audit",
+        "data-compute-identity",
+        "rust-checks",
+        "check-operations",
+        "browser",
+        "full-horizon"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit 2decb49: terminal completed/success on all 7 jobs (rust-checks 14:08:42Z, release-build 14:08:44Z, check-operations 14:08:58Z, full-horizon 14:09:02Z, browser 14:09:09Z, dependency-audit 14:09:27Z, data-compute-identity 14:24:02Z), created 2026-11-29T14:05:22Z and concluded/updated 14:24:02Z, recorded only after every job concluded. gh run view 46270890692 --json jobs read each job explicitly; data-compute-identity was last and never called a pass while in_progress. This was the one unrecorded verified increment: the prior ledger stopped at ec4dad14 (run 46258358296). git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker; heavy lock acquired non-blockingly. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 16:08:36Z-16:20:25Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; tree clean after. Read-only owner-gate re-check: browser_vault list has no saved logins; who -b 2026-11-22 17:47, uptime 6 days 23 hours 21 minutes, so no fresh reboot; deployed user-scope research activating/auto-restart NRestarts=1395, dashboard inactive/dead NRestarts=32266; installed config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot; the deployed research conversion requirement is an additional owner-only blocker); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "run_id": 45339910079,
@@ -265,22 +311,156 @@
     "pr24_run_id": 44664583137,
     "pr24_sha": "d4a432508a406c1fd5945fb0d926487136493699",
     "pr24_conclusion": "success",
-    "pr51_ci": {"run_id": 45362955070, "sha": "290b7600199d7bf4477ac6f7433b94d673911f23", "conclusion": "success", "jobs": ["rust-checks", "browser", "dependency-audit"], "note": "PR #51 continuous diagnostic accounting hygiene merged into main via 2fd5104; all PR-level jobs success on exact SHA 290b760; PR closed as merged with history preserved."},
-    "pr54_ci": {"sha": "f61bb6c3e052518f126b3c9b5b638c6031fe4130", "conclusion": "success", "jobs": ["rust-checks", "browser", "dependency-audit"], "note": "PR #54 20-month training window Jan 2025-Aug 2026 + Sep/Oct 2026 OOS holdout; Conversion::usd sentinel contract restored; merged into main via non-force merge commit bda7fca; PR-level CI all success on exact SHA f61bb6c; containment proven (f61bb6c and 76f7a46 are ancestors of origin/main)."},
-    "main_push_ci": {"run_id": 45402952012, "sha": "bda7fcaf4791a562278b3d54cd2cc12181459ce7", "conclusion": "success", "note": "Main push CI after PR #54 merge (origin/main bda7fca): all 7 jobs success (release-build, data-compute-identity, check-operations, full-horizon, rust-checks, browser, dependency-audit) on run 45402952012. CI evidence recorded on the exact combined SHA bda7fca."},
-    "v2_run_2026_11_25": {"run_id": 45528848345, "sha": "2ced8fe52c22e44e1df008ddba6aa98483a20cf2", "conclusion": "success", "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"], "note": "Push CI on main at 2ced8fe (M4 prep caches + M6 measured baseline + M7 evidence + browser repair): all 7 jobs success. Supersedes the 98cdc79/57c13fc/18d6e9b push runs (45521997695/45519520343/45504435877), which failed only the browser job; 2ced8fe repairs scripts/browser-check.cjs and scripts/browser-long-ledger-check.cjs. Local scripts/check.sh at 2ced8fe: EXIT=0, 733 passed / 0 failed over 69 test binaries."},
-    "v2_ci_record_2026_11_26_dbc7598": {"run_id": 45814075396, "sha": "dbc75983846d6967119c200b69c3af1e0cdcbe76", "conclusion": "success", "status": "completed", "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"], "note": "Docs-only CI-record continuity for 9442d85; terminal success on all 7 jobs, head_sha exactly dbc7598."},
-    "v2_fmt_repair_run_2026_11_26": {"run_id": 45837439949, "sha": "16afb16c5b55ea48fe8b0129820399ec19af29c4", "conclusion": "success", "status": "completed", "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"], "note": "Main push CI on the exact format-gate repair commit 16afb16: terminal success on all 7 jobs, including rust-checks which failed at d1f55ea (run 45822773618). Local scripts/check.sh EXIT=0, 765 passed / 0 failed across 72 binaries (lib 278). Recorded only after the run completed. Evidence: docs/VERIFICATION/fmt-gate-repair-2026-11-26.md."},
-    "v2_calendar_fmt_failure_2026_11_26": {"run_id": 45822773618, "sha": "d1f55eaf2d320b36d021bc1453620bed573f5f05", "conclusion": "failure", "status": "completed", "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"], "note": "Economic-calendar wiring commit d1f55ea claimed fmt-clean; terminal failure with only rust-checks (job 139919015606) failing at cargo fmt --all -- --check; other six jobs success, rust-checks tests skipped. Four indentation diffs; repaired by this continuity run. Evidence: docs/VERIFICATION/fmt-gate-repair-2026-11-26.md."},
-    "v2_docs_run_2026_11_25": {"run_id": 45535143330, "sha": "b17ce342d356c5e59e58d7b8bb1ddb8ebfdac38a", "conclusion": "success", "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"], "note": "Push CI on main at b17ce34 (docs/evidence reconciliation: M7 full-history evidence re-pinned to 2ced8fe, M7 status corrected to NOT accepted, state ledger updated): all 7 jobs success, recorded only after the run reached a terminal conclusion."},
-    "v2_stage1_run_2026_11_25": {"run_id": 45591831853, "sha": "80b76654dce9d7470f4cddfa867e43aaa31cb273", "conclusion": "success", "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"], "note": "Main push CI on the exact Stage-1 CandleScreen regression fix line (code commit 767f777 + ledger reconciliation 80b7665): all 7 jobs success, including dependency-audit; recorded only after the run reached a terminal conclusion."},
-    "v2_fmt_gate_run_2026_11_25": {"run_id": 45640484836, "sha": "e92934ce57a4e84654f5f0a2df4275557c60aa30", "conclusion": "success", "status": "completed", "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"], "note": "Main push CI on the exact formatting-gate repair commit e92934c: terminal success on all 7 jobs, including rust-checks with the newly added cargo fmt --all -- --check step. Local scripts/check.sh EXIT=0, 744 passed / 0 failed across 69 binaries (lib 276). Recorded only after the run completed. Evidence: docs/VERIFICATION/fmt-gate-regression-2026-11-25.md."},
+    "pr51_ci": {
+      "run_id": 45362955070,
+      "sha": "290b7600199d7bf4477ac6f7433b94d673911f23",
+      "conclusion": "success",
+      "jobs": [
+        "rust-checks",
+        "browser",
+        "dependency-audit"
+      ],
+      "note": "PR #51 continuous diagnostic accounting hygiene merged into main via 2fd5104; all PR-level jobs success on exact SHA 290b760; PR closed as merged with history preserved."
+    },
+    "pr54_ci": {
+      "sha": "f61bb6c3e052518f126b3c9b5b638c6031fe4130",
+      "conclusion": "success",
+      "jobs": [
+        "rust-checks",
+        "browser",
+        "dependency-audit"
+      ],
+      "note": "PR #54 20-month training window Jan 2025-Aug 2026 + Sep/Oct 2026 OOS holdout; Conversion::usd sentinel contract restored; merged into main via non-force merge commit bda7fca; PR-level CI all success on exact SHA f61bb6c; containment proven (f61bb6c and 76f7a46 are ancestors of origin/main)."
+    },
+    "main_push_ci": {
+      "run_id": 45402952012,
+      "sha": "bda7fcaf4791a562278b3d54cd2cc12181459ce7",
+      "conclusion": "success",
+      "note": "Main push CI after PR #54 merge (origin/main bda7fca): all 7 jobs success (release-build, data-compute-identity, check-operations, full-horizon, rust-checks, browser, dependency-audit) on run 45402952012. CI evidence recorded on the exact combined SHA bda7fca."
+    },
+    "v2_run_2026_11_25": {
+      "run_id": 45528848345,
+      "sha": "2ced8fe52c22e44e1df008ddba6aa98483a20cf2",
+      "conclusion": "success",
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
+      "note": "Push CI on main at 2ced8fe (M4 prep caches + M6 measured baseline + M7 evidence + browser repair): all 7 jobs success. Supersedes the 98cdc79/57c13fc/18d6e9b push runs (45521997695/45519520343/45504435877), which failed only the browser job; 2ced8fe repairs scripts/browser-check.cjs and scripts/browser-long-ledger-check.cjs. Local scripts/check.sh at 2ced8fe: EXIT=0, 733 passed / 0 failed over 69 test binaries."
+    },
+    "v2_ci_record_2026_11_26_dbc7598": {
+      "run_id": 45814075396,
+      "sha": "dbc75983846d6967119c200b69c3af1e0cdcbe76",
+      "conclusion": "success",
+      "status": "completed",
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
+      "note": "Docs-only CI-record continuity for 9442d85; terminal success on all 7 jobs, head_sha exactly dbc7598."
+    },
+    "v2_fmt_repair_run_2026_11_26": {
+      "run_id": 45837439949,
+      "sha": "16afb16c5b55ea48fe8b0129820399ec19af29c4",
+      "conclusion": "success",
+      "status": "completed",
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
+      "note": "Main push CI on the exact format-gate repair commit 16afb16: terminal success on all 7 jobs, including rust-checks which failed at d1f55ea (run 45822773618). Local scripts/check.sh EXIT=0, 765 passed / 0 failed across 72 binaries (lib 278). Recorded only after the run completed. Evidence: docs/VERIFICATION/fmt-gate-repair-2026-11-26.md."
+    },
+    "v2_calendar_fmt_failure_2026_11_26": {
+      "run_id": 45822773618,
+      "sha": "d1f55eaf2d320b36d021bc1453620bed573f5f05",
+      "conclusion": "failure",
+      "status": "completed",
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
+      "note": "Economic-calendar wiring commit d1f55ea claimed fmt-clean; terminal failure with only rust-checks (job 139919015606) failing at cargo fmt --all -- --check; other six jobs success, rust-checks tests skipped. Four indentation diffs; repaired by this continuity run. Evidence: docs/VERIFICATION/fmt-gate-repair-2026-11-26.md."
+    },
+    "v2_docs_run_2026_11_25": {
+      "run_id": 45535143330,
+      "sha": "b17ce342d356c5e59e58d7b8bb1ddb8ebfdac38a",
+      "conclusion": "success",
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
+      "note": "Push CI on main at b17ce34 (docs/evidence reconciliation: M7 full-history evidence re-pinned to 2ced8fe, M7 status corrected to NOT accepted, state ledger updated): all 7 jobs success, recorded only after the run reached a terminal conclusion."
+    },
+    "v2_stage1_run_2026_11_25": {
+      "run_id": 45591831853,
+      "sha": "80b76654dce9d7470f4cddfa867e43aaa31cb273",
+      "conclusion": "success",
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
+      "note": "Main push CI on the exact Stage-1 CandleScreen regression fix line (code commit 767f777 + ledger reconciliation 80b7665): all 7 jobs success, including dependency-audit; recorded only after the run reached a terminal conclusion."
+    },
+    "v2_fmt_gate_run_2026_11_25": {
+      "run_id": 45640484836,
+      "sha": "e92934ce57a4e84654f5f0a2df4275557c60aa30",
+      "conclusion": "success",
+      "status": "completed",
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
+      "note": "Main push CI on the exact formatting-gate repair commit e92934c: terminal success on all 7 jobs, including rust-checks with the newly added cargo fmt --all -- --check step. Local scripts/check.sh EXIT=0, 744 passed / 0 failed across 69 binaries (lib 276). Recorded only after the run completed. Evidence: docs/VERIFICATION/fmt-gate-regression-2026-11-25.md."
+    },
     "v2_real_conversion_run_2026_11_25": {
       "run_id": 45668913065,
       "sha": "83213c15df87356ffd897dabce04b9438458ecb8",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact real-corpus conversion evidence commit 83213c1: terminal completed/success on all 7 jobs, recorded only after the run concluded. Local baseline scripts/check.sh EXIT=0 755 passed/0 failed over 70 binaries (lib 276); post-increment EXIT=0 757 passed/0 failed over 71 binaries (lib 276), new target 2/2. Red control failed with a 1000x synthetic-scale USDJPY rate that still validated; corrected assert_ne! invariant passes. Evidence: docs/VERIFICATION/real-corpus-conversion-2026-11-25.md. No financial/scientific/data/provenance/security rule changed; M7 external gates unchanged."
     },
     "v2_conversion_impl_run_2026_11_25": {
@@ -288,7 +468,15 @@
       "sha": "c3ee6c040171a9ffaee53eedf438267f431faf1b",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact conversion-implementation commit c3ee6c0: terminal completed/success on all 7 jobs, recorded only after the run concluded. Local scripts/check.sh EXIT=0 759 passed/0 failed over 71 binaries (lib 276). Red/green: parent 15a635e .is_err() assertion FAILED at HEAD (EXIT=101), HEAD .is_ok() assertion passed (EXIT=0), tests/corpus.rs restored byte-for-byte. Evidence: docs/VERIFICATION/conversion-implementation-reconciliation-2026-11-25.md. No financial/scientific/provenance/data-scope/security rule changed; M7 external gates unchanged."
     },
     "v2_docs_reconciliation_run_2026_11_25": {
@@ -296,7 +484,15 @@
       "sha": "62218752c7948a49846499c10e7c466c9c92ba55",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Final HEAD of the continuity run: terminal completed/success on all 7 jobs, recorded only after conclusion. The companion evidence-only commit b2d0eb17d1c628f9d8cf806e60e6459176667cfe also concluded terminal success on all 7 jobs (run 45694761489). No safeguard, classification or scientific rule changed; M7 external gates unchanged."
     },
     "v2_bid_only_code_run_2026_11_26": {
@@ -304,7 +500,15 @@
       "sha": "617f21575129130127c37c4b7d917ad1fd41326a",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact bid-only convention code-fix commit 617f215: terminal completed/success on all 7 jobs, recorded only after conclusion. Corrected the diagnostic replay to use the bid-only reciprocal rate for both sides, matching the research loader; policy string renamed to diagnostic_reciprocal_closing_rate_v1_bid_only. No financial/scientific/provenance/security rule changed; M7 external gates unchanged."
     },
     "v2_bid_only_docs_run_2026_11_26": {
@@ -312,7 +516,15 @@
       "sha": "38fcc736863e4bb59b888134d958b963d27b3138",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs commit 38fcc73 (conversion memory and coverage-gap documentation): terminal completed/success on all 7 jobs, recorded only after conclusion. The docs-only 80dbddd push run 45697619785 concluded terminal failure and is retained as history, superseded by this run. Local scripts/check.sh EXIT=0 760 passed/0 failed over 71 binaries (lib 276), correcting the stale 762/72 figure. Evidence: docs/VERIFICATION/bid-only-convention-reconciliation-2026-11-26.md. No safeguard, classification or scientific rule changed; M7 external gates unchanged."
     },
     "v2_bid_only_ledger_run_2026_11_26": {
@@ -320,7 +532,15 @@
       "sha": "3b789b28ed6b946e21ffdddb60a8f278da7438e7",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact ledger/evidence reconciliation commit 3b789b2: terminal completed/success on all 7 jobs, recorded only after every job concluded. Remote SHA verified equal to local HEAD. Local scripts/check.sh EXIT=0 760 passed/0 failed over 71 binaries (lib 276). No safeguard, classification or scientific rule changed; M7 external gates unchanged."
     },
     "v2_cached_receipt_docs_run_2026_11_26": {
@@ -328,7 +548,15 @@
       "sha": "34aae4b859c99767272fde63046ddb97e74ad6cd",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the ledger CI-record commit 34aae4b: terminal completed/success on all 7 jobs."
     },
     "v2_cached_receipt_limitations_run_2026_11_26": {
@@ -336,7 +564,15 @@
       "sha": "be6553e4173933cb7c08c0ebd7e673ab933b5dfa",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on be6553e (PROJECT_STATE scope correction plus 16 cached-report limitations strings): terminal success on all 7 jobs."
     },
     "v2_cached_receipt_test_rename_run_2026_11_26": {
@@ -344,7 +580,15 @@
       "sha": "8a8e41c9ed914e292b7e736f56804a99b4293c1f",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on 8a8e41c (test rename direction_based -> bid_based): terminal success on all 7 jobs."
     },
     "v2_cached_receipt_label_run_2026_11_26": {
@@ -352,7 +596,15 @@
       "sha": "d3f354eb842a822e94de652caa54305f16a2e6db",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact HEAD d3f354e (six non-USD cached receipts relabelled to the bid-only conversion policy): terminal success on all 7 jobs."
     },
     "v2_cached_receipt_reconciliation_run_2026_11_26": {
@@ -360,7 +612,15 @@
       "sha": "fe15d1d17aeb3d78c118f20009a5dfe110462da8",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact reconciliation commit fe15d1d (cached-receipt conversion convention + tests/cached_receipt_convention.rs 3-test regression guard + ledgers): terminal completed/success on all 7 jobs, recorded only after the run concluded. Local baseline scripts/check.sh EXIT=0 763 passed/0 failed over 72 binaries (lib 276). Remote SHA fe15d1d verified equal to local HEAD. Docs-only CI-record reconciliation: no code, financial, scientific, provenance, data-scope or security rule changed; M7 external gates unchanged."
     },
     "v2_ci_record_continuity_run_2026_11_26": {
@@ -368,7 +628,15 @@
       "sha": "ef3c33a3cc0414e31d2621b1139e18d64a534fed",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record reconciliation commit ef3c33a: terminal completed/success on all 7 jobs, recorded only after the run concluded. Local baseline scripts/check.sh EXIT=0 763 passed/0 failed over 72 binaries (lib 276), zero named failures; fmt and Clippy clean. Remote SHA ef3c33a verified equal to local HEAD. Docs-only CI-record reconciliation: no code, financial, scientific, provenance, data-scope or security rule changed; the tests/cached_receipt_convention.rs 3-test guard is unchanged; M7 external gates unchanged."
     },
     "v2_ci_record_continuity_9442d85_run_2026_11_26": {
@@ -376,7 +644,15 @@
       "sha": "9442d85742be85b99798027f102950450e0fa9ee",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit 9442d85: terminal completed/success on all 7 jobs, recorded only after the run concluded. Local baseline scripts/check.sh EXIT=0 763 passed/0 failed over 72 binaries (lib 276), zero named failures; fmt and Clippy clean. Remote SHA 9442d85 verified equal to local HEAD. Docs-only CI-record continuity: no code, financial, scientific, provenance, data-scope or security rule changed; the tests/cached_receipt_convention.rs 3-test guard is unchanged; M7 external gates unchanged."
     },
     "v2_ci_record_continuity_981466a_run_2026_11_26": {
@@ -384,7 +660,15 @@
       "sha": "981466ab675673820e759d015e389160162d53f2",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit 981466a: terminal completed/success on all 7 jobs, recorded only after the run concluded. Baseline scripts/check.sh EXIT=0 765 passed/0 failed over 72 binaries (lib 278); the first ladder hit a transient restore_cutover lock-contention flake that passed 3/3 in isolation and on a clean full re-run. Remote SHA 981466a verified equal to local HEAD. Docs-only CI-record continuity: no code, financial, scientific, provenance, data-scope or security rule changed; M7 external gates unchanged."
     },
     "v2_ci_record_continuity_ca76653_run_2026_11_26": {
@@ -392,7 +676,15 @@
       "sha": "ca76653c7a5a7c590beb7f1b69b0bce19df88742",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit ca76653: terminal completed/success on all 7 jobs, recorded only after the run concluded. Baseline scripts/check.sh EXIT=0 765 passed/0 failed over 72 binaries (lib 278); the head-provenance check forced a project-only rebuild first, no source changed. Remote SHA ca76653 verified equal to local HEAD. Docs-only CI-record continuity: no code, financial, scientific, provenance, data-scope or security rule changed; M7 external gates unchanged."
     },
     "v2_ci_record_continuity_e62c1a2_run_2026_11_26": {
@@ -400,7 +692,15 @@
       "sha": "e62c1a2d2245248bddb890537fc8c7ad7936bdfb",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit e62c1a2: terminal completed/success on all 7 jobs, recorded only after the run concluded. Baseline scripts/check.sh EXIT=0 765 passed/0 failed over 72 binaries (lib 278), 0 ignored, no named failures, fmt and clippy clean; the head-provenance check forced a project-only rebuild first, no source changed. Remote SHA e62c1a2 verified equal to local HEAD. Docs-only CI-record continuity: no code, financial, scientific, provenance, data-scope or security rule changed; M7 external gates unchanged (browser_vault list returned no saved logins; fresh reboot remains owner-only)."
     },
     "v2_ci_record_continuity_d14cd41_run_2026_11_27": {
@@ -408,7 +708,15 @@
       "sha": "d14cd4129703185026f01e63dd351f63e404af13",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit d14cd41: terminal completed/success on all 7 jobs, recorded only after the run concluded. Baseline scripts/check.sh EXIT=0 765 passed/0 failed over 72 binaries (lib 278), 0 ignored, no named failures, fmt and clippy clean; started 2026-11-26T23:41:52Z, ended 2026-11-26T23:50:23Z; the head-provenance check forced a project-only rebuild first (9009 files, 3.0 GiB), no source changed. Remote SHA d14cd41 verified equal to local HEAD. Docs-only CI-record continuity: no code, financial, scientific, provenance, data-scope or security rule changed; M7 external gates unchanged (browser_vault list returned no saved logins; fresh reboot remains owner-only)."
     },
     "v2_ci_record_continuity_513395d_run_2026_11_27": {
@@ -416,7 +724,15 @@
       "sha": "513395db6f86db5d6d025cccac33c88cbd2ba2a3",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit 513395d: terminal completed/success on all 7 jobs, recorded only after the run concluded. Baseline scripts/check.sh EXIT=0 765 passed/0 failed over 72 binaries (lib 278), 0 ignored, no named failures, fmt and clippy clean; log ended 2026-11-27T02:01:51Z; the head-provenance check forced a project-only rebuild first (9009 files, 3.0 GiB), no source changed. Remote SHA 513395d verified equal to local HEAD. Docs-only CI-record continuity: no code, financial, scientific, provenance, data-scope or security rule changed; M7 external gates unchanged (browser_vault list returned no saved logins; both units active/running with NRestarts=0 and Linger=yes, but a fresh reboot remains an owner-only manual action)."
     },
     "v2_ci_record_continuity_8c9a6fd_run_2026_11_27": {
@@ -424,7 +740,15 @@
       "sha": "8c9a6fd6aec0fd318da4bf071679c284c6b430a5",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit 8c9a6fd: terminal completed/success on all 7 jobs, recorded only after the run concluded. Baseline scripts/check.sh EXIT=0 765 passed/0 failed over 72 binaries (lib 278), 0 ignored, zero named failures, fmt and clippy clean; log ended 2026-11-27T04:28:48Z; the head-provenance check forced a project-only rebuild first (9009 files, 3.0 GiB), no source changed. Remote SHA 8c9a6fd verified equal to local HEAD. Docs-only evidence correction: no code, financial, scientific, provenance, data-scope or security rule changed. Deployed units rust-strategy-factory-{research,dashboard}.service were observed read-only: research activating/auto-restart NRestarts=704 (exit 1 on USDJPY without an explicit approved event-aligned conversion file), dashboard inactive/dead NRestarts=32266; installed config has 140 inputs/0 conversion fields. The earlier rsf-* probe's active/NRestarts=0 claim is corrected in docs/VERIFICATION/live-service-state-2026-11-27.md; no service, config or cutover change was made and no gate was weakened. browser_vault list empty; Linger=yes is not a reboot proof; the recorded 2026-11-22 owner reboot conflicts with the M7 receipt's open reboot item and is not re-decided here. M7 remains NOT accepted."
     },
     "v2_ci_record_continuity_de43cd9_run_2026_11_27": {
@@ -432,7 +756,15 @@
       "sha": "de43cd986e8aec924505806a6f18b8b6b75332ab",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit de43cd9: terminal completed/success on all 7 jobs, recorded only after the run concluded. Baseline scripts/check.sh EXIT=0 765 passed/0 failed/0 ignored over 72 binaries (lib 278), zero named failures, fmt and clippy clean; started 2026-11-27T06:33:03Z, ended 2026-11-27T06:41:37Z; the head-provenance check forced a project-only rebuild first (no source changed). Remote SHA de43cd9 verified equal to local HEAD. Docs-only CI-record continuity: no code, financial, scientific, provenance, data-scope or security rule changed; M7 external gates unchanged (browser_vault list empty; who -b 2026-11-22 17:47 so no fresh reboot; deployed user-scope units research activating/auto-restart NRestarts=731, dashboard inactive/dead NRestarts=32266, installed config 140 inputs/0 conversion fields; plain systemctl had hit stale system-scope duplicates)."
     },
     "v2_ci_record_continuity_3f4dd6a_run_2026_11_27": {
@@ -440,7 +772,15 @@
       "sha": "3f4dd6af02ca82b46a2fa0c23021c5a378cab053",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit 3f4dd6a: terminal completed/success on all 7 jobs, recorded only after the run concluded. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1) EXIT=0 765 passed/0 failed/0 ignored over 72 binaries (lib 278), zero named failures, fmt and clippy clean; the head-provenance check forced a project-only rebuild first (9009 files, 3.0 GiB), no source changed. Remote SHA 3f4dd6a verified equal to local HEAD. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47 and uptime 4d15h so no fresh reboot; deployed user-scope units research activating/auto-restart NRestarts=755, dashboard inactive/dead NRestarts=32266, installed config 140 inputs/0 conversion fields. No service, config or cutover change; no gate weakened. Docs-only CI-record continuity: no code, financial, scientific, provenance, data-scope or security rule changed; M7 remains NOT accepted (two owner-only external gates)."
     },
     "v2_ci_record_continuity_8802a83_run_2026_11_27": {
@@ -448,7 +788,15 @@
       "sha": "8802a834b41e6627259b9554ca8fa3064e4b7d18",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit 8802a83: terminal completed/success on all 7 jobs, recorded only after the run concluded. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1) EXIT=0 765 passed/0 failed/0 ignored over 72 binaries (lib 278), zero named failures, fmt and clippy clean; started 2026-11-27T10:57:52Z, ended 2026-11-27T11:07:13Z; no source changed. Remote SHA 8802a83 verified equal to local HEAD. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47 and uptime 4d18h so no fresh reboot; deployed user-scope units research activating/auto-restart NRestarts=781, dashboard inactive/dead NRestarts=32266, installed config 140 inputs/0 conversion fields. No service, config or cutover change; no gate weakened. Docs-only CI-record continuity: no code, financial, scientific, provenance, data-scope or security rule changed; M7 remains NOT accepted (two owner-only external gates)."
     },
     "v2_ci_record_continuity_eacf7f6_run_2026_11_27": {
@@ -456,7 +804,15 @@
       "sha": "eacf7f663ee2cb8f03150a0c73a1781cfa235528",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit eacf7f6: terminal completed/success on all 7 jobs, recorded only after the run concluded. Baseline scripts/check.sh at that HEAD was RED EXIT=101 on the load-dependent adaptive worker-selection fixture (never downscaled: [4, 3, 3, 2]); a test-only fixture fix in tests/scheduler_resources.rs (24 jobs, 40 rounds, stronger floor assertion) produced final-tree EXIT=0 with 765 passed/0 failed/0 ignored over 72 binaries (lib 278), zero named failures, fmt and clippy clean. Remote SHA eacf7f6 verified equal to local HEAD. Read-only gate re-check: browser_vault list empty; who -b 2026-11-22 17:47 and uptime 4d22h so no fresh reboot; deployed user-scope units research activating/auto-restart NRestarts=830, dashboard inactive/dead NRestarts=32266. No service, config or cutover change; no gate weakened. Evidence docs/VERIFICATION/adaptive-worker-selection-fixture-flake-2026-11-27.md; M7 remains NOT accepted (two owner-only external gates)."
     },
     "v2_fixture_fix_ci_04bb753_run_2026_11_27": {
@@ -464,7 +820,15 @@
       "sha": "04bb7535fc549963d46b02339fd2c26a6abdf59c",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact real code-fix commit 04bb753 ('Fix load-dependent adaptive worker-selection fixture flake'): terminal completed/success on all 7 jobs, created 2026-11-27T15:36:31Z and concluded 15:51:22Z, recorded only after the run concluded; no in-progress run called a pass. This was the one unrecorded verified increment: the prior ledger head stopped at parent eacf7f6 (run 45988023105). Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0 765 passed/0 failed/0 ignored over 72 binaries (lib 278), zero named failures, fmt and clippy -D warnings clean; 2026-11-27T17:55:02Z-18:07:11Z; head-provenance check forced a project-only rebuild first (9013 files, 3.0 GiB), no source changed. The fix's RED baseline (eacf7f6, EXIT=101 'never downscaled: [4, 3, 3, 2]') and GREEN final-tree regression evidence is unchanged in docs/VERIFICATION/adaptive-worker-selection-fixture-flake-2026-11-27.md; this is a docs-only CI record, no new behavioral regression test applies. Remote SHA 04bb753 verified equal to local HEAD before this docs commit. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47 and uptime 5d1h20m so no fresh reboot; deployed user-scope units research activating/auto-restart NRestarts=863, dashboard inactive/dead NRestarts=32266. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_f9b4b89_run_2026_11_27": {
@@ -472,7 +836,15 @@
       "sha": "f9b4b89611d0ad9e0ff12366ae404e3225a75b6b",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit f9b4b89: terminal completed/success on all 7 jobs, created 2026-11-27T18:08:45Z and concluded 18:24:52Z, recorded only after the run concluded; no in-progress run called a pass. This was the one unrecorded verified increment: the prior ledger head stopped at 04bb753 (run 46026413867). Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0 765 passed/0 failed/0 ignored over 72 binaries (lib 278), zero named failures, fmt and clippy -D warnings clean; 2026-11-27T20:23:30Z-20:35:03Z; three provenance entries on exact HEAD, head-provenance check forced a project-only rebuild first (9013 files, 3.0 GiB), no source changed. An initial check attempt wrapped in an outer flock -n ... bash scripts/check.sh self-deadlocked against cargo-locked.sh's internal flock -w and was killed (CHECK_EXIT=143); running check.sh directly (it self-locks) gave the clean result. Docs-only CI record: no new behavioral regression test applies, no percentage changed; existing scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Remote SHA f9b4b89 verified equal to local HEAD before this docs commit. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47 and uptime 5d3h24m so no fresh reboot; deployed user-scope units research activating/auto-restart NRestarts=887, dashboard inactive/dead NRestarts=32266. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_9945182_run_2026_11_27": {
@@ -480,7 +852,15 @@
       "sha": "99451820f86bccf02b9e9d81d72d5412811b6db0",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "full-horizon", "dependency-audit", "data-compute-identity", "rust-checks", "browser", "check-operations"],
+      "jobs": [
+        "release-build",
+        "full-horizon",
+        "dependency-audit",
+        "data-compute-identity",
+        "rust-checks",
+        "browser",
+        "check-operations"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit 9945182: terminal completed/success on all 7 jobs, created 2026-11-27T20:36:26Z and concluded 20:51:37Z, recorded only after the run concluded; no in-progress run called a pass. This was the one unrecorded verified increment: the prior ledger head stopped at f9b4b89 (run 46047221221). Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0 765 passed/0 failed/0 ignored over 72 binaries (lib 278), zero named failures, fmt and clippy -D warnings clean; head-provenance check forced a project-only rebuild first (9013 files, 3.0 GiB), no source changed; invoked directly (no outer flock wrapper). Docs-only CI record: no new behavioral regression test applies, no percentage changed; existing scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Remote SHA 9945182 verified equal to local HEAD before this docs commit. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47 and uptime 5d6h so no fresh reboot; deployed user-scope units research activating/auto-restart NRestarts=918, dashboard inactive/dead NRestarts=32266. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_cd8ee81_run_2026_11_28": {
@@ -488,7 +868,15 @@
       "sha": "cd8ee8117106e9ec839dc31d61a2c126e8aff184",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record continuity commit cd8ee81: terminal completed/success on all 7 jobs (release-build, browser, rust-checks, data-compute-identity, full-horizon, check-operations, dependency-audit), created 2026-11-27T22:51:39Z and concluded/updated 23:05:58Z, recorded only after the run concluded; no in-progress run called a pass. This was the one unrecorded verified increment: the prior ledger head stopped at 9945182 (run 46064782802). Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0 765 passed/0 failed/0 ignored over 72 binaries (lib 278), zero named failures, fmt and clippy -D warnings clean; started 2026-11-28T00:53:41Z, ended 01:05:38Z; head-provenance check forced a project-only rebuild first (9013 files, 3.0 GiB), no source changed; invoked directly (no outer flock wrapper). Docs-only CI record: no new behavioral regression test applies, no percentage changed; existing scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Remote SHA cd8ee81 verified equal to local HEAD before this docs commit. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47 and uptime 5d8h so no fresh reboot; deployed user-scope units research activating/auto-restart NRestarts=942, dashboard inactive/dead NRestarts=32266. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_failure_96d817e_run_2026_11_28": {
@@ -496,7 +884,15 @@
       "sha": "96d817e3133879cd2df33b1fb8e0a3953929ae29",
       "conclusion": "failure",
       "status": "completed",
-      "jobs": ["full-horizon", "dependency-audit", "check-operations", "release-build", "rust-checks", "data-compute-identity", "browser"],
+      "jobs": [
+        "full-horizon",
+        "dependency-audit",
+        "check-operations",
+        "release-build",
+        "rust-checks",
+        "data-compute-identity",
+        "browser"
+      ],
       "note": "Terminal completed/failure hosted push CI on exact HEAD 96d817e, created 2026-11-28T01:07:05Z and concluded 01:25:19Z; retained as evidence and never called a pass. 6/7 jobs success; rust-checks job 140813099183 failed at 'Run cargo test --locked --lib --bins --tests' (exit 101) on tests/restore_cutover.rs::restore_cutover_fences_copied_actors_and_revives_on_restored_copy (line 69:46, Err 'another recovery operation is active'; binary 2 passed/1 failed). Reproduced as a load-dependent fork-inherited flock race (4/60 plain, 8/120 intercepted, 0/40 serial); test-only serialization fix and RED->GREEN evidence in docs/VERIFICATION/restore-cutover-flock-flake-2026-11-28.md. No in-progress run was called a pass."
     },
     "v2_ci_record_continuity_6925f5c_run_2026_11_28": {
@@ -504,7 +900,15 @@
       "sha": "6925f5c22ae4fa1ac57c6ea6e7a45eacbded8a06",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact fix commit 6925f5c (test-only restore-cutover flock flake serialization): terminal completed/success on all 7 jobs, created 2026-11-28T03:39:35Z and concluded/updated 03:57:42Z, recorded only after every job concluded. rust-checks (red on 96d817e) succeeded at 03:42:36Z; data-compute-identity stayed in_progress until 03:57:41Z and was never called a pass early. git ls-remote origin/main verified equal to local HEAD before this docs-only CI-record commit. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing scheduler_resources, cached_receipt_convention, economic_calendar and restore_cutover guards unchanged. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47; deployed user-scope units research activating/auto-restart NRestarts=971, dashboard inactive/dead NRestarts=32266. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_f7edf27_run_2026_11_28": {
@@ -512,7 +916,15 @@
       "sha": "f7edf27e3e7ed377fe312c7a301be61f441fd314",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit f7edf27: terminal completed/success on all 7 jobs, created 2026-11-28T04:01:20Z and concluded/updated 04:16:21Z, recorded only after every job concluded. data-compute-identity was last (04:16:20Z) and was never called a pass while in_progress. git ls-remote origin/main verified equal to local HEAD at baseline. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 06:04:04Z-06:14:16Z. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47; deployed user-scope units research activating/auto-restart NRestarts=1003, dashboard inactive/dead NRestarts=32266; config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_d98cbc5_run_2026_11_28": {
@@ -520,7 +932,15 @@
       "sha": "d98cbc54efaed25b1611c59f074c01d60244e33a",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["release-build", "browser", "rust-checks", "data-compute-identity", "full-horizon", "check-operations", "dependency-audit"],
+      "jobs": [
+        "release-build",
+        "browser",
+        "rust-checks",
+        "data-compute-identity",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit d98cbc5: terminal completed/success on all 7 jobs (release-build, full-horizon, rust-checks, data-compute-identity, dependency-audit, browser, check-operations), created 2026-11-28T06:15:52Z and concluded/updated 06:31:03Z, recorded only after every job concluded. git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker; heavy lock acquired. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 08:19:29Z-08:29:50Z. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47; deployed user-scope units research activating/auto-restart NRestarts=1027, dashboard inactive/dead NRestarts=32266; config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_23a353d_run_2026_11_28": {
@@ -528,7 +948,15 @@
       "sha": "23a353d31a8098682c68aa06e2b486008552fdbc",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["rust-checks", "browser", "full-horizon", "release-build", "dependency-audit", "data-compute-identity", "check-operations"],
+      "jobs": [
+        "rust-checks",
+        "browser",
+        "full-horizon",
+        "release-build",
+        "dependency-audit",
+        "data-compute-identity",
+        "check-operations"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit 23a353d: terminal completed/success on all 7 jobs (rust-checks, browser, full-horizon, release-build, dependency-audit, data-compute-identity, check-operations), created 2026-11-28T08:32:52Z and concluded/updated 08:47:22Z, recorded only after every job concluded. gh run view 46126329310 --json jobs read each job explicitly; data-compute-identity was last (08:47:22Z) and was never called a pass while in_progress. git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker; heavy lock acquired non-blockingly. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 10:35:42Z-10:48:07Z; tree clean after. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47, uptime 5d17h47m, so no fresh reboot. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_d41ff7d_run_2026_11_28": {
@@ -536,7 +964,15 @@
       "sha": "d41ff7df1079a35645ebf2f9b115386f39fb4456",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["dependency-audit", "rust-checks", "release-build", "check-operations", "full-horizon", "data-compute-identity", "browser"],
+      "jobs": [
+        "dependency-audit",
+        "rust-checks",
+        "release-build",
+        "check-operations",
+        "full-horizon",
+        "data-compute-identity",
+        "browser"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit d41ff7d: terminal completed/success on all 7 jobs (dependency-audit, rust-checks, release-build, check-operations, full-horizon, data-compute-identity, browser), created 2026-11-28T10:49:15Z and concluded/updated 11:03:37Z, recorded only after every job concluded. gh run view 46136961609 --json jobs read each job explicitly; data-compute-identity was last (11:03:36Z) and was never called a pass while in_progress. git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker; heavy lock acquired non-blockingly. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 12:51:30Z-13:02:13Z; tree clean after. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47, uptime 5d20h04m, so no fresh reboot. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_4d9d146_run_2026_11_28": {
@@ -544,7 +980,15 @@
       "sha": "4d9d146dc697b5a050ba36dd92005c2b2a64c89c",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["browser", "rust-checks", "full-horizon", "release-build", "check-operations", "dependency-audit", "data-compute-identity"],
+      "jobs": [
+        "browser",
+        "rust-checks",
+        "full-horizon",
+        "release-build",
+        "check-operations",
+        "dependency-audit",
+        "data-compute-identity"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit 4d9d146: terminal completed/success on all 7 jobs (browser 13:06:30Z, rust-checks 13:06:15Z, full-horizon 13:06:57Z, release-build 13:07:13Z, check-operations 13:07:26Z, dependency-audit 13:07:30Z, data-compute-identity 13:17:58Z), created 2026-11-28T13:03:12Z and concluded/updated 13:17:59Z, recorded only after every job concluded. gh run view 46147670642 --json jobs read each job explicitly; data-compute-identity was last (13:17:58Z) and was never called a pass while in_progress. This was the one unrecorded verified increment: the prior ledger head stopped at d41ff7d (run 46136961609). git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker; heavy lock acquired non-blockingly. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 15:06:08Z-15:18:21Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; tree clean after. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47, uptime about 5d22h, so no fresh reboot. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_ffcf00f_run_2026_11_28": {
@@ -552,7 +996,15 @@
       "sha": "ffcf00fb3926780ba27d99f2cea083819089ecb2",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["rust-checks", "check-operations", "release-build", "dependency-audit", "browser", "full-horizon", "data-compute-identity"],
+      "jobs": [
+        "rust-checks",
+        "check-operations",
+        "release-build",
+        "dependency-audit",
+        "browser",
+        "full-horizon",
+        "data-compute-identity"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit ffcf00f: terminal completed/success on all 7 jobs (rust-checks 15:22:39Z, check-operations 15:22:44Z, release-build 15:23:04Z, dependency-audit 15:23:50Z, browser 15:23:56Z, full-horizon 15:24:08Z, data-compute-identity 15:37:27Z), created 2026-11-28T15:19:43Z and concluded/updated 15:37:28Z, recorded only after every job concluded. gh run view 46159275871 --json jobs read each job explicitly; data-compute-identity was last (15:37:27Z) and was never called a pass while in_progress. This was the one unrecorded verified increment: the prior ledger head stopped at 4d9d146 (run 46147670642). git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker; heavy lock acquired non-blockingly. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 17:22:41Z-17:35:06Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; tree clean after. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47, uptime 6 days 35 minutes, so no fresh reboot; deployed user-scope research activating/auto-restart NRestarts=1132, dashboard inactive/dead NRestarts=32266; installed config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_cb36701_run_2026_11_28": {
@@ -560,7 +1012,15 @@
       "sha": "cb36701d9215baeda0a698e1ad99f3b7121800fb",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["rust-checks", "release-build", "browser", "full-horizon", "dependency-audit", "check-operations", "data-compute-identity"],
+      "jobs": [
+        "rust-checks",
+        "release-build",
+        "browser",
+        "full-horizon",
+        "dependency-audit",
+        "check-operations",
+        "data-compute-identity"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit cb36701: terminal completed/success on all 7 jobs (rust-checks 17:39:09Z, release-build 17:39:34Z, browser 17:39:52Z, full-horizon 17:39:59Z, dependency-audit 17:40:22Z, check-operations 17:40:31Z, data-compute-identity 17:51:18Z), created 2026-11-28T17:36:14Z and concluded/updated 17:51:19Z, recorded only after every job concluded. gh run view 46171364530 --json jobs read each job explicitly; data-compute-identity was last (17:51:18Z) and was never called a pass while in_progress. This was the one unrecorded verified increment: the prior ledger head stopped at ffcf00f (run 46159275871). git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker; heavy lock acquired non-blockingly. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 19:38:50Z-19:52:07Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; tree clean after. Read-only owner-gate re-check: browser_vault list empty; who -b 2026-11-22 17:47, uptime 6 days 2 hours 50 minutes, so no fresh reboot; deployed user-scope research activating/auto-restart NRestarts=1158, dashboard inactive/dead NRestarts=32266; installed config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_5f510a3_run_2026_11_28": {
@@ -568,7 +1028,15 @@
       "sha": "5f510a33778a159cc00cfe4154fd1cef574aa5f0",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["rust-checks", "release-build", "check-operations", "dependency-audit", "full-horizon", "browser", "data-compute-identity"],
+      "jobs": [
+        "rust-checks",
+        "release-build",
+        "check-operations",
+        "dependency-audit",
+        "full-horizon",
+        "browser",
+        "data-compute-identity"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit 5f510a3: terminal completed/success on all 7 jobs (rust-checks 19:56:48Z, release-build 19:57:12Z, check-operations 19:57:18Z, dependency-audit 19:57:56Z, full-horizon 19:58:03Z, browser 19:58:18Z, data-compute-identity 20:07:57Z), created 2026-11-28T19:53:43Z and concluded/updated 20:07:57Z, recorded only after every job concluded. gh run view 46183524539 --json jobs read each job explicitly; data-compute-identity was last (20:07:57Z) and was never called a pass while in_progress. This was the one unrecorded verified increment: the prior ledger head stopped at cb36701 (run 46171364530). git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker; heavy lock acquired non-blockingly. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 21:56:57Z-22:10:15Z; invoked directly (it self-locks), no outer flock wrapper; tree clean after. Read-only owner-gate re-check: vault contains no saved logins (only .vault.lock); who -b 2026-11-22 17:47, uptime 6 days 5 hours, so no fresh reboot; deployed user-scope research activating/auto-restart NRestarts=1185, dashboard inactive/dead NRestarts=32266; installed config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_7982d96_run_2026_11_29": {
@@ -576,7 +1044,15 @@
       "sha": "7982d96a3e43b0350d67bb1d1ed3630c8162e1ef",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["rust-checks", "full-horizon", "check-operations", "release-build", "dependency-audit", "browser", "data-compute-identity"],
+      "jobs": [
+        "rust-checks",
+        "full-horizon",
+        "check-operations",
+        "release-build",
+        "dependency-audit",
+        "browser",
+        "data-compute-identity"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit 7982d96: terminal completed/success on all 7 jobs (rust-checks 07:12:13Z, full-horizon 07:12:34Z, check-operations 07:12:46Z, release-build 07:13:01Z, dependency-audit 07:13:06Z, browser 07:13:13Z, data-compute-identity 07:23:59Z), created 2026-11-29T07:09:04Z and concluded/updated 07:23:59Z, recorded only after every job concluded. gh run view 46236658114 --json jobs read each job explicitly; data-compute-identity was last and never called a pass while in_progress. This was the one unrecorded verified increment: the prior ledger head stopped at dd0b4e (run 46226729667). git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker beyond this agent's own shell; heavy lock acquired non-blockingly. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 09:11:54Z-09:23:06Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; invoked directly (self-locks), no outer flock wrapper; tree clean after. Read-only owner-gate re-check: browser_vault list has no saved logins; who -b 2026-11-22 17:47, uptime 6 days 16 hours 24 minutes, so no fresh reboot; deployed user-scope research activating/auto-restart NRestarts=1315, dashboard inactive/dead NRestarts=32266; installed config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_dd0b4e_run_2026_11_29": {
@@ -584,7 +1060,15 @@
       "sha": "dd0b4eccfe5245069883230bbda10859f735e446",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["rust-checks", "browser", "release-build", "full-horizon", "check-operations", "dependency-audit", "data-compute-identity"],
+      "jobs": [
+        "rust-checks",
+        "browser",
+        "release-build",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit",
+        "data-compute-identity"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit dd0b4e: terminal completed/success on all 7 jobs (rust-checks 04:56:03Z, release-build 04:56:31Z, browser 04:56:32Z, full-horizon 04:56:45Z, check-operations 04:56:52Z, dependency-audit 04:57:24Z, data-compute-identity 05:08:12Z), created 2026-11-29T04:53:11Z and concluded/updated 05:08:13Z, recorded only after every job concluded. gh run view 46226729667 --json jobs read each job explicitly; data-compute-identity was last and never called a pass while in_progress. This was the one unrecorded verified increment: the prior ledger head stopped at ace0e25 (run 46216740645). git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker beyond this agent's own shell; heavy lock acquired non-blockingly. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 06:56:10Z-07:07:17Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; invoked directly (self-locks), no outer flock wrapper; tree clean after. Read-only owner-gate re-check: browser_vault list has no saved logins; who -b 2026-11-22 17:47, uptime 6 days 14 hours 9 minutes, so no fresh reboot; deployed user-scope research activating/auto-restart NRestarts=1289, dashboard inactive/dead NRestarts=32266; installed config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_ace0e25_run_2026_11_29": {
@@ -592,7 +1076,15 @@
       "sha": "ace0e25ef8277adaae3760b887c1cfc79293eb00",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["rust-checks", "browser", "release-build", "full-horizon", "check-operations", "dependency-audit", "data-compute-identity"],
+      "jobs": [
+        "rust-checks",
+        "browser",
+        "release-build",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit",
+        "data-compute-identity"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit ace0e25: terminal completed/success on all 7 jobs (release-build 02:41:47Z, full-horizon 02:41:57Z, rust-checks 02:41:58Z, check-operations 02:42:01Z, dependency-audit 02:42:02Z, browser 02:42:05Z, data-compute-identity 02:52:57Z), created 2026-11-29T02:38:26Z and concluded/updated 02:52:57Z, recorded only after every job concluded. gh run view 46216740645 --json jobs read each job explicitly; data-compute-identity was last and never called a pass while in_progress. This was the one unrecorded verified increment: the prior ledger head stopped at 3fb866f (run 46206191673). git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker; heavy lock acquired non-blockingly. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 04:40:57Z-04:51:14Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; invoked directly (self-locks), no outer flock wrapper; tree clean after. Read-only owner-gate re-check: browser_vault list has no saved logins; who -b 2026-11-22 17:47, uptime 6 days 11 hours 54 minutes, so no fresh reboot; deployed user-scope research activating/auto-restart NRestarts=1263, dashboard inactive/dead NRestarts=32266; installed config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_3fb866f_run_2026_11_29": {
@@ -600,7 +1092,15 @@
       "sha": "3fb866fb71dda525346817d9bf5bac1c2ff684be",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["rust-checks", "browser", "release-build", "full-horizon", "check-operations", "dependency-audit", "data-compute-identity"],
+      "jobs": [
+        "rust-checks",
+        "browser",
+        "release-build",
+        "full-horizon",
+        "check-operations",
+        "dependency-audit",
+        "data-compute-identity"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit 3fb866f: terminal completed/success on all 7 jobs (rust-checks 00:27:04Z, browser 00:27:24Z, release-build 00:27:26Z, full-horizon 00:27:32Z, check-operations 00:27:41Z, dependency-audit 00:28:09Z, data-compute-identity 00:42:40Z), created 2026-11-29T00:24:02Z and concluded/updated 00:42:40Z, recorded only after every job concluded. gh run view 46206191673 --json jobs read each job explicitly; data-compute-identity was last and never called a pass while in_progress. This was the one unrecorded verified increment: the prior ledger head stopped at 01621c9 (run 46195394696). git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker; heavy lock acquired non-blockingly. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 02:26:51Z-02:37:17Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; tree clean after. Read-only owner-gate re-check: browser_vault list has no saved logins; who -b 2026-11-22 17:47, uptime 6 days 9 hours 39 minutes, so no fresh reboot; deployed user-scope research activating/auto-restart NRestarts=1237, dashboard inactive/dead NRestarts=32266; installed config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot); rubric software ~85%, verified E2E ~80% unchanged."
     },
     "v2_ci_record_continuity_01621c9_run_2026_11_29": {
@@ -608,8 +1108,52 @@
       "sha": "01621c97dd7adb647986f92c27e1e12f6094dac4",
       "conclusion": "success",
       "status": "completed",
-      "jobs": ["rust-checks", "full-horizon", "check-operations", "browser", "dependency-audit", "release-build", "data-compute-identity"],
+      "jobs": [
+        "rust-checks",
+        "full-horizon",
+        "check-operations",
+        "browser",
+        "dependency-audit",
+        "release-build",
+        "data-compute-identity"
+      ],
       "note": "Main push CI on the exact docs-only CI-record commit 01621c9: terminal completed/success on all 7 jobs (rust-checks 22:14:31Z, full-horizon 22:15:07Z, check-operations 22:15:10Z, browser 22:15:25Z, dependency-audit 22:15:40Z, release-build 22:15:42Z, data-compute-identity 22:28:03Z), created 2026-11-28T22:11:28Z and concluded/updated 22:28:04Z, recorded only after every job concluded. gh run view 46195394696 --json jobs read each job explicitly; data-compute-identity was last (22:28:03Z) and was never called a pass while in_progress. This was the one unrecorded verified increment: the prior ledger head stopped at 5f510a3 (run 46183524539). git ls-remote origin/main verified equal to local HEAD at baseline (0/0); no other cargo/rustc worker; heavy lock acquired non-blockingly. Docs-only CI record: no source changed, no new behavioral regression test applies, no percentage changed; existing restore_cutover, scheduler_resources, cached_receipt_convention and economic_calendar guards unchanged. Baseline scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH) EXIT=0, 765 passed / 0 failed / 0 ignored over 72 binaries (lib 278), fmt/clippy clean, 00:12:08Z-00:23:17Z; head-provenance rebuild first (9021 files, 3.0 GiB), no source changed; tree clean after. Read-only owner-gate re-check: vault contains no saved logins (only .vault.lock); who -b 2026-11-22 17:47, uptime 6 days 7 hours 32 minutes, so no fresh reboot; deployed user-scope research activating/auto-restart NRestarts=1212, dashboard inactive/dead NRestarts=32266; installed config 140 inputs / 0 conversion fields. No service, config, conversion authority or cutover change; no gate weakened. V2 milestones 1-6 evidenced, M7 NOT accepted (two owner-only external gates: saved dashboard credentials and fresh owner manual reboot); rubric software ~85%, verified E2E ~80% unchanged."
+    },
+    "p0_complete_7cf5c53_run_46487362646": {
+      "run_id": 46487362646,
+      "sha": "7cf5c53640495e20582ac94fbefc8d09ae2a1ff2",
+      "status": "completed",
+      "conclusion": "failure",
+      "event": "push",
+      "created_at": "2026-11-30T18:43:09Z",
+      "note": "P0 complete commit. Hosted rust-checks job terminal failure (cargo fmt/clippy/test). Local scripts/check.sh baseline EXIT=0, 766 passed / 0 failed / 0 ignored over 72 test binaries. Job-level detail read with gh run view 46487362646 --json jobs; record only terminal conclusion."
+    },
+    "p1_fixes_b2ce532_run_46503981746": {
+      "run_id": 46503981746,
+      "sha": "b2ce53288599859fb6d654cd0cbe662458c9aadf",
+      "status": "completed",
+      "conclusion": "failure",
+      "event": "push",
+      "created_at": "2026-11-30T20:14:38Z",
+      "note": "P1 fixes commit. Hosted rust-checks job terminal failure (cargo fmt/clippy/test). Local scripts/check.sh baseline EXIT=0, 766 passed / 0 failed / 0 ignored over 72 test binaries. Job-level detail read with gh run view 46503981746 --json jobs; record only terminal conclusion."
+    },
+    "v2_carry_forward_10f1341_run_46539900000": {
+      "run_id": 46539900000,
+      "sha": "10f1341338f40c19f4e36a1e877f4f9e9a6e7eca",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "push",
+      "created_at": "2026-11-30T23:54:44Z",
+      "note": "V2 milestone-continuity carry-forward commit. Docs-only change. Local scripts/check.sh EXIT=0, 766 passed / 0 failed / 0 ignored over 72 test binaries."
+    },
+    "p0_ci_gate_repair_63cb4cd_run_46551984565": {
+      "run_id": 46551984565,
+      "sha": "63cb4cd4b729dd9e82296d6cf5bf501495ea330c",
+      "status": "completed",
+      "conclusion": "failure",
+      "event": "push",
+      "created_at": "2026-12-01T01:16:13Z",
+      "note": "P0 CI-gate repair commit. Hosted CI: browser job terminal failure (npm run test:browser). 6/7 jobs success (rust-checks success, release-build success, data-compute-identity success, dependency-audit success, full-horizon success, check-operations success). Job-level detail read with gh run view 46551984565 --json jobs; record only terminal conclusion."
     }
   },
   "historical_acceptance": "LOCAL_CORPUS_VERIFIED",
