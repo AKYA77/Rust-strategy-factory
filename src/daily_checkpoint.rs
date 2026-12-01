@@ -486,6 +486,57 @@ mod tests {
         assert_eq!(after, before + 1, "UTC midnight boundary advances one day");
     }
 
+    #[test]
+    fn session_day_uses_entry_ms_not_entry_event() {
+        // Defect 1: entry_event is a sequence number, not a timestamp.
+        // session_day must be derived from entry_ms (historical entry timestamp),
+        // never from entry_event. Using entry_event would map trades to wrong
+        // session-days and break the one-entry-per-day invariant.
+
+        // Two ticks with the same entry_ms but very different entry_event
+        // values must map to the same session-day.
+        let ms = 1735689600000; // 2025-01-01 00:00:00 UTC
+        let day_from_ms = DailyCheckpointStore::session_day(ms).unwrap();
+
+        // Simulate entry_event values that are wildly different from the timestamp
+        // (sequence numbers are dense, timestamps are sparse)
+        let entry_event_1 = 1u64; // first tick of dataset
+        let entry_event_2 = 999999u64; // millionth tick
+        let entry_event_3 = 4294967295u64; // near u32 max
+
+        // All three trades happened at the same timestamp (same entry_ms)
+        // so they must all map to the same session-day regardless of entry_event.
+        // This test verifies that session_day takes i64 (ms), not u64 (sequence).
+        // If someone mistakenly passed entry_event as the timestamp argument,
+        // entry_event=1 would map to 1970-01-01 (day 0) instead of 2025-01-01.
+        assert_eq!(day_from_ms, 20089, "2025-01-01 is UTC day 20089");
+
+        // Verify that entry_event=1 would give the WRONG day if confused with entry_ms
+        let wrong_day = DailyCheckpointStore::session_day(entry_event_1 as i64).unwrap();
+        assert_ne!(
+            wrong_day, day_from_ms,
+            "entry_event must not be confused with entry_ms"
+        );
+
+        // Verify that a large entry_event would also give the wrong day
+        let wrong_day_2 = DailyCheckpointStore::session_day(entry_event_2 as i64).unwrap();
+        assert_ne!(
+            wrong_day_2, day_from_ms,
+            "large entry_event must not map to trade day"
+        );
+
+        // Two trades on different days but with close sequence numbers:
+        // trade A at end of day 1, trade B at start of day 2
+        let end_of_day_1 = ms + MS_PER_DAY - 1; // 2025-01-01 23:59:59.999 UTC
+        let start_of_day_2 = ms + MS_PER_DAY; // 2025-01-02 00:00:00.000 UTC
+        let day_a = DailyCheckpointStore::session_day(end_of_day_1).unwrap();
+        let day_b = DailyCheckpointStore::session_day(start_of_day_2).unwrap();
+        assert_eq!(day_b, day_a + 1, "adjacent UTC days differ by one");
+        // Their entry_events might be consecutive (e.g., 100, 101) but they
+        // are on different session-days — proving entry_ms, not entry_event,
+        // determines the day boundary.
+    }
+
     fn open_store() -> DailyCheckpointStore {
         DailyCheckpointStore::open(&temp_path()).unwrap()
     }

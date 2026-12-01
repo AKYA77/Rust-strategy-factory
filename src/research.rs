@@ -304,6 +304,7 @@ struct Prepared<'a> {
     visible: usize,
     configuration_hash: &'a str,
 }
+#[allow(clippy::too_many_arguments)]
 fn evaluate_prepared<'a>(
     registry: &mut Registry,
     input: &'a Input,
@@ -314,7 +315,6 @@ fn evaluate_prepared<'a>(
     training_end_ms: Option<i64>,
     prepared: Option<Prepared<'a>>,
 ) -> Result<Execution> {
-    #[allow(clippy::too_many_arguments)]
     let EvaluationOptions {
         feature_cells,
         evaluation,
