@@ -355,15 +355,11 @@ fn evaluate_prepared<'a>(
             let last_ms = d.manifest.last_ms;
             let first_seq = d.ticks.first().map(|t| t.sequence);
             let last_seq = d.ticks.last().map(|t| t.sequence);
-            if let Some(prev) = prev_last_ms
-                && first_ms < prev
-            {
+            if prev_last_ms.map_or(false, |prev| first_ms < prev) {
                 return Err("input chunks overlap".into());
             }
             prev_last_ms = Some(last_ms);
-            if let Some(prev_seq) = prev_last_seq
-                && first_seq.is_some_and(|s| s <= prev_seq)
-            {
+            if prev_last_seq.map_or(false, |prev_seq| first_seq.is_some_and(|s| s <= prev_seq)) {
                 return Err("input chunks not contiguous".into());
             }
             prev_last_seq = last_seq;
@@ -917,9 +913,7 @@ pub fn evaluate_batch_report(
                                 prev_ms, first_ms
                             ));
                         }
-                        if let Some(prev_seq) = prev_last_seq
-                            && first_seq.is_some_and(|s| s <= prev_seq)
-                        {
+                        if prev_last_seq.map_or(false, |prev_seq| first_seq.is_some_and(|s| s <= prev_seq)) {
                             return Err(format!(
                                 "non-monotonic sequence across chunks: previous last_seq={}, next first_seq={}",
                                 prev_seq,
@@ -1652,9 +1646,7 @@ impl Driver {
                                         prev_ms, first_ms
                                     ));
                                 }
-                                if let Some(prev_seq) = prev_last_seq
-                                    && first_seq.is_some_and(|s| s <= prev_seq)
-                                {
+                                if prev_last_seq.map_or(false, |prev_seq| first_seq.is_some_and(|s| s <= prev_seq)) {
                                     return Err(format!(
                                         "non-monotonic sequence across chunks: previous last_seq={}, next first_seq={}",
                                         prev_seq,
@@ -1882,10 +1874,11 @@ impl Driver {
             )
             .map_err(|e| e.to_string())?;
         }
-        if self.config.improvement_children > 0
-            && (outcome == "completed" || outcome == "rejected")
-            && let Some(id) = &id
+        if (self.config.improvement_children > 0
+            && (outcome == "completed" || outcome == "rejected"))
+            && id.is_some()
         {
+            let id = id.as_ref().expect("experiment id is Some");
             tx.execute("INSERT INTO improvement_jobs(run_id,parent_cursor,input_index,parent_id) VALUES(?1,?2,?3,?4)",params![self.id,s.cursor as i64,input_index as i64,id]).map_err(|e| e.to_string())?;
         }
         // Finalize the daily checkpoint for every admitted session-day,
@@ -1897,19 +1890,18 @@ impl Driver {
             // Collect session-days that had at least one trade entry.
             let mut entry_days: Vec<i64> = Vec::new();
             if outcome == "completed" {
-                if let Some(trades) = result
+                let trades = result
                     .as_ref()
                     .and_then(|r| r.get("tick_replay"))
-                    .and_then(|t| t.get("trades"))
-                {
-                    if let Some(arr) = trades.as_array() {
+                    .and_then(|t| t.get("trades"));
+                if let Some(trades) = trades {
+                    let arr = trades.as_array();
+                    if let Some(arr) = arr {
                         for trade in arr {
-                            if let Some(entry_ms) =
-                                trade.get("entry_event").and_then(|v| v.as_i64())
-                            {
-                                if let Ok(day) = DailyCheckpointStore::session_day(entry_ms) {
-                                    entry_days.push(day);
-                                }
+                            let entry_ms = trade.get("entry_event").and_then(|v| v.as_i64());
+                            let day = DailyCheckpointStore::session_day(entry_ms);
+                            if let Ok(day) = day {
+                                entry_days.push(day);
                             }
                         }
                         entry_days.sort();
