@@ -117,6 +117,7 @@ fn options<'a>(
             indexed_policy: None,
         },
         state_budget_bytes: 256 * 1024 * 1024,
+        training_end_ms: None,
     }
 }
 #[test]

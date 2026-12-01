@@ -310,6 +310,10 @@ struct AccountState {
     candle_i: usize,
     pending: Option<PendingEntry>,
     entry_receipts: Vec<EntryReceipt>,
+    // Genuine daily entry gate: the UTC session-day of the most recent entry
+    // submission or fill. Zero or one entry opportunity per eligible day,
+    // no same-day retry.
+    entry_day: Option<i64>,
 }
 impl AccountState {
     fn initial() -> Self {
@@ -324,6 +328,7 @@ impl AccountState {
             candle_i: 0,
             pending: None,
             entry_receipts: Vec::new(),
+            entry_day: None,
         }
     }
     fn advance(
@@ -345,6 +350,15 @@ impl AccountState {
         } = *context;
         fx.validate(p, t.timestamp_ms, costs.max_conversion_age_ms)?;
         let (bid, ask) = costs.effective(p, *t)?;
+        // Reset the daily entry gate at the UTC day boundary so each eligible
+        // day gets zero or one entry opportunity, no same-day retry across days.
+        if let Some(previous) = previous_ms {
+            let previous_day = previous.div_euclid(86_400_000);
+            let current_day = t.timestamp_ms.div_euclid(86_400_000);
+            if current_day != previous_day {
+                self.entry_day = None;
+            }
+        }
         let mut closed_now = false;
         if let Some(mut pos) = self.position.take() {
             let mark = if pos.side == Side::Long { bid } else { ask };
@@ -452,32 +466,51 @@ impl AccountState {
                         .and_then(|r| Ok((r, protective(fill.price, strategy.side, distance)?)));
                     match accepted {
                         Ok((reservation, (stop, target))) => {
-                            intent.reservation = reservation;
-                            self.balance -= reservation.entry_fee_micro_usd;
-                            self.position = Some(OpenPosition {
-                                entry_event: t.sequence,
-                                entry_ms: t.timestamp_ms,
-                                deadline_ms: t
-                                    .timestamp_ms
-                                    .checked_add(MAX_HOLD_MS)
-                                    .ok_or("deadline overflow")?,
-                                side: strategy.side,
-                                entry: fill.price,
-                                stop,
-                                target,
-                                volume_micro_lots: reservation.volume,
-                                entry_commission: reservation.entry_fee_micro_usd,
-                                mfe: 0,
-                                mae: 0,
-                            });
-                            self.entry_receipts.push(receipt(
-                                *t,
-                                &intent,
-                                EntryStatus::Filled,
-                                Some(fill),
-                                "fixed quantity accepted by pre-fill self.marked-equity/risk gate",
-                            ));
-                            filled_now = true;
+                            // Genuine daily entry gate: zero or one entry per UTC session-day.
+                            let entry_day = t.timestamp_ms.div_euclid(86_400_000);
+                            if self.entry_day == Some(entry_day) {
+                                intent.order.cancel(t.timestamp_ms)?;
+                                self.entry_receipts.push(receipt(
+                                    *t,
+                                    &intent,
+                                    EntryStatus::RiskRejected,
+                                    None,
+                                    "same-day entry not allowed: one entry opportunity per eligible day",
+                                ));
+                                self.rejections.push(Rejection {
+                                    event: t.sequence,
+                                    reason: "same-day entry not allowed".into(),
+                                });
+                                closed_now = false;
+                            } else {
+                                intent.reservation = reservation;
+                                self.balance -= reservation.entry_fee_micro_usd;
+                                self.position = Some(OpenPosition {
+                                    entry_event: t.sequence,
+                                    entry_ms: t.timestamp_ms,
+                                    deadline_ms: t
+                                        .timestamp_ms
+                                        .checked_add(MAX_HOLD_MS)
+                                        .ok_or("deadline overflow")?,
+                                    side: strategy.side,
+                                    entry: fill.price,
+                                    stop,
+                                    target,
+                                    volume_micro_lots: reservation.volume,
+                                    entry_commission: reservation.entry_fee_micro_usd,
+                                    mfe: 0,
+                                    mae: 0,
+                                });
+                                self.entry_day = Some(entry_day);
+                                self.entry_receipts.push(receipt(
+                                    *t,
+                                    &intent,
+                                    EntryStatus::Filled,
+                                    Some(fill),
+                                    "fixed quantity accepted by pre-fill self.marked-equity/risk gate",
+                                ));
+                                filled_now = true;
+                            }
                         }
                         Err(reason) => {
                             intent.order.cancel(t.timestamp_ms)?;

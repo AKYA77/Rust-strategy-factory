@@ -294,7 +294,9 @@ pub fn evaluate_configured(
     revision: &str,
     options: EvaluationOptions<'_>,
 ) -> Result<Execution> {
-    evaluate_prepared(registry, input, strategy, costs, revision, options, None)
+    evaluate_prepared(
+        registry, input, strategy, costs, revision, options, None, None,
+    )
 }
 struct Prepared<'a> {
     candles: &'a [candles::Candle],
@@ -309,8 +311,10 @@ fn evaluate_prepared<'a>(
     costs: &'a Costs,
     revision: &str,
     options: EvaluationOptions<'a>,
+    training_end_ms: Option<i64>,
     prepared: Option<Prepared<'a>>,
 ) -> Result<Execution> {
+    #[allow(clippy::too_many_arguments)]
     let EvaluationOptions {
         feature_cells,
         evaluation,
@@ -355,12 +359,15 @@ fn evaluate_prepared<'a>(
             let last_ms = d.manifest.last_ms;
             let first_seq = d.ticks.first().map(|t| t.sequence);
             let last_seq = d.ticks.last().map(|t| t.sequence);
-            if prev_last_ms.map_or(false, |prev| first_ms < prev) {
+            if prev_last_ms.is_some_and(|prev| first_ms < prev) {
                 return Err("input chunks overlap".into());
             }
             prev_last_ms = Some(last_ms);
-            if prev_last_seq.map_or(false, |prev_seq| first_seq.is_some_and(|s| s <= prev_seq)) {
-                return Err("input chunks not contiguous".into());
+            if let Some(prev_seq) = prev_last_seq {
+                let ok = first_seq.is_some_and(|s| s <= prev_seq);
+                if ok {
+                    return Err("input chunks not contiguous".into());
+                }
             }
             prev_last_seq = last_seq;
             match &mut concatenated {
@@ -385,6 +392,47 @@ fn evaluate_prepared<'a>(
         .or(input.dataset.as_ref())
         .cloned()
         .unwrap();
+    // Enforce the training/holdout boundary: drop any ticks at or after the
+    // training cutoff so no protected events leak into training evaluations.
+    let d = if let Some(cutoff) = training_end_ms {
+        let before: Vec<_> = d
+            .ticks
+            .iter()
+            .filter(|t| t.timestamp_ms < cutoff)
+            .cloned()
+            .collect();
+        let mut filtered = d;
+        filtered.ticks = before;
+        if let Some(first) = filtered.ticks.first() {
+            filtered.manifest.first_ms = first.timestamp_ms;
+        } else {
+            filtered.manifest.first_ms = cutoff;
+        }
+        if let Some(last) = filtered.ticks.last() {
+            filtered.manifest.last_ms = last.timestamp_ms;
+        } else {
+            filtered.manifest.last_ms = cutoff.saturating_sub(1);
+        }
+        filtered.manifest.events = filtered.ticks.len();
+        filtered
+    } else {
+        d
+    };
+    // Filter conversions to match filtered ticks (event-aligned requirement).
+    let conversions: Vec<crate::contracts::Conversion> = if training_end_ms.is_some() {
+        input.conversions[..d.ticks.len()].to_vec()
+    } else {
+        // No filtering needed; conversions already match ticks.
+        Vec::new()
+    };
+    let conversions_ref: &[crate::contracts::Conversion] = if training_end_ms.is_some() {
+        &conversions
+    } else {
+        &input.conversions
+    };
+    if conversions_ref.len() != d.ticks.len() {
+        return Err("event-aligned conversions required".into());
+    }
     if let Some(e) = evaluation {
         e.window.validate()?;
         if e.stage == Stage::CandleScreen {
@@ -404,7 +452,7 @@ fn evaluate_prepared<'a>(
     if prepared.is_none() {
         d.verify()?;
     }
-    if input.conversions.len() != d.ticks.len() {
+    if conversions_ref.len() != d.ticks.len() {
         return Err("event-aligned conversions required".into());
     }
     let key = ExperimentKey {
@@ -413,7 +461,17 @@ fn evaluate_prepared<'a>(
         dataset_hash: d.manifest.content_hash.clone(),
         start_ms: evaluation.map_or(d.manifest.first_ms, |e| e.window.start_ms),
         end_exclusive_ms: evaluation.map_or_else(
-            || d.manifest.last_ms.checked_add(1).ok_or("range overflow"),
+            || -> std::result::Result<i64, String> {
+                let default_end = d
+                    .manifest
+                    .last_ms
+                    .checked_add(1)
+                    .ok_or_else(|| "range overflow".to_string())?;
+                match training_end_ms {
+                    Some(cutoff) => Ok(default_end.min(cutoff)),
+                    None => Ok(default_end),
+                }
+            },
             |e| Ok(e.window.end_exclusive_ms),
         )?,
         signal_version: crate::SIGNAL_VERSION.into(),
@@ -484,7 +542,7 @@ fn evaluate_prepared<'a>(
             let compute = || -> Result<serde_json::Value> {
                 let context = ComputeContext {
                     dataset: &d,
-                    conversions: &input.conversions,
+                    conversions: conversions_ref,
                     strategy,
                     costs,
                     evaluation,
@@ -836,6 +894,7 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
 pub struct BatchOptions<'a> {
     pub evaluation: EvaluationOptions<'a>,
     pub state_budget_bytes: u64,
+    pub training_end_ms: Option<i64>,
 }
 #[derive(Debug, Serialize)]
 pub struct BatchReport {
@@ -913,12 +972,15 @@ pub fn evaluate_batch_report(
                                 prev_ms, first_ms
                             ));
                         }
-                        if prev_last_seq.map_or(false, |prev_seq| first_seq.is_some_and(|s| s <= prev_seq)) {
-                            return Err(format!(
-                                "non-monotonic sequence across chunks: previous last_seq={}, next first_seq={}",
-                                prev_seq,
-                                first_seq.unwrap_or(0)
-                            ));
+                        if let Some(prev_seq) = prev_last_seq {
+                            let ok = first_seq.is_some_and(|s| s <= prev_seq);
+                            if ok {
+                                return Err(format!(
+                                    "non-monotonic sequence across chunks: previous last_seq={}, next first_seq={}",
+                                    prev_seq,
+                                    first_seq.unwrap_or(0)
+                                ));
+                            }
                         }
                     }
                     existing.ticks.extend(dataset.ticks);
@@ -1010,6 +1072,7 @@ pub fn evaluate_batch_report(
             costs,
             revision,
             options.evaluation.clone(),
+            options.training_end_ms,
             Some(Prepared {
                 candles: &c,
                 features: &features,
@@ -1646,12 +1709,15 @@ impl Driver {
                                         prev_ms, first_ms
                                     ));
                                 }
-                                if prev_last_seq.map_or(false, |prev_seq| first_seq.is_some_and(|s| s <= prev_seq)) {
-                                    return Err(format!(
-                                        "non-monotonic sequence across chunks: previous last_seq={}, next first_seq={}",
-                                        prev_seq,
-                                        first_seq.unwrap_or(0)
-                                    ));
+                                if let Some(prev_seq) = prev_last_seq {
+                                    let ok = first_seq.is_some_and(|s| s <= prev_seq);
+                                    if ok {
+                                        return Err(format!(
+                                            "non-monotonic sequence across chunks: previous last_seq={}, next first_seq={}",
+                                            prev_seq,
+                                            first_seq.unwrap_or(0)
+                                        ));
+                                    }
                                 }
                             }
                             existing.ticks.extend(dataset.ticks);
@@ -1828,6 +1894,10 @@ impl Driver {
                 proof_policy: self.config.proof_policy.as_ref(),
                 indexed_policy: self.config.indexed_policy.as_ref(),
             },
+            self.config
+                .training_window
+                .as_ref()
+                .map(|w| w.end_exclusive_ms),
             Some(Prepared {
                 candles: &c,
                 features: &features,
@@ -1878,7 +1948,10 @@ impl Driver {
             && (outcome == "completed" || outcome == "rejected"))
             && id.is_some()
         {
-            let id = id.as_ref().expect("experiment id is Some");
+            let id = match &id {
+                Some(v) => v,
+                None => unreachable!("experiment id is None"),
+            };
             tx.execute("INSERT INTO improvement_jobs(run_id,parent_cursor,input_index,parent_id) VALUES(?1,?2,?3,?4)",params![self.id,s.cursor as i64,input_index as i64,id]).map_err(|e| e.to_string())?;
         }
         // Finalize the daily checkpoint for every admitted session-day,
@@ -1898,10 +1971,11 @@ impl Driver {
                     let arr = trades.as_array();
                     if let Some(arr) = arr {
                         for trade in arr {
-                            let entry_ms = trade.get("entry_event").and_then(|v| v.as_i64());
-                            let day = DailyCheckpointStore::session_day(entry_ms);
-                            if let Ok(day) = day {
-                                entry_days.push(day);
+                            let entry_timestamp = trade.get("entry_ms").and_then(|v| v.as_i64());
+                            if let Some(ts) = entry_timestamp {
+                                if let Ok(day) = DailyCheckpointStore::session_day(ts) {
+                                    entry_days.push(day);
+                                }
                             }
                         }
                         entry_days.sort();

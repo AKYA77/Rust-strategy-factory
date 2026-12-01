@@ -2889,6 +2889,7 @@ fn run(args: &[String]) -> Result<()> {
                         indexed_policy: limits.indexed_policy.as_ref(),
                     },
                     state_budget_bytes: limits.state_budget_bytes,
+                    training_end_ms: None,
                 },
             )?;
             print(
