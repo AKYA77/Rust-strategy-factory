@@ -295,7 +295,7 @@ pub fn evaluate_configured(
     options: EvaluationOptions<'_>,
 ) -> Result<Execution> {
     evaluate_prepared(
-        registry, input, strategy, costs, revision, options, None, None,
+        registry, input, strategy, costs, revision, options, None, None, None,
     )
 }
 struct Prepared<'a> {
@@ -314,6 +314,7 @@ fn evaluate_prepared<'a>(
     options: EvaluationOptions<'a>,
     training_end_ms: Option<i64>,
     prepared: Option<Prepared<'a>>,
+    indexed_cell: Option<&std::cell::OnceCell<()>>,
 ) -> Result<Execution> {
     let EvaluationOptions {
         feature_cells,
@@ -1032,6 +1033,44 @@ pub fn evaluate_batch_report(
     if input.conversions.len() != d.ticks.len() {
         return Err("batch requires event-aligned conversions".into());
     }
+    // Priority 3: Apply training/holdout cutoff BEFORE any feature preparation,
+    // signal calculation, caching, or replay. Filter dataset and conversions so
+    // no protected events leak into training evaluations.
+    let d = if let Some(cutoff) = options.training_end_ms {
+        let before: Vec<_> = d
+            .ticks
+            .iter()
+            .filter(|t| t.timestamp_ms < cutoff)
+            .cloned()
+            .collect();
+        let mut filtered = d.clone();
+        filtered.ticks = before;
+        if let Some(first) = filtered.ticks.first() {
+            filtered.manifest.first_ms = first.timestamp_ms;
+        } else {
+            filtered.manifest.first_ms = cutoff;
+        }
+        if let Some(last) = filtered.ticks.last() {
+            filtered.manifest.last_ms = last.timestamp_ms;
+        } else {
+            filtered.manifest.last_ms = cutoff.saturating_sub(1);
+        }
+        filtered.manifest.events = filtered.ticks.len();
+        // Recompute aggregate content hash over filtered ticks.
+        filtered.manifest.content_hash = crate::data::hash(&filtered.ticks)?;
+        input.manifest.content_hash = filtered.manifest.content_hash.clone();
+        // Filter conversions to remain event-aligned with filtered ticks.
+        input.conversions = input.conversions[..filtered.ticks.len()].to_vec();
+        filtered
+    } else {
+        d.clone()
+    };
+    // Note: input is &Input here (immutable), so we use local `d` for
+    // candles/features. evaluate_prepared will re-apply the cutoff internally
+    // (no-op since already filtered) using input.dataset.
+    if input.conversions.len() != d.ticks.len() {
+        return Err("batch requires event-aligned conversions".into());
+    }
     check_state_budget(registry, options.state_budget_bytes)?;
     let configuration_hash = configuration_hash(
         input,
@@ -1049,7 +1088,7 @@ pub fn evaluate_batch_report(
         .evaluation
         .indexed_policy
         .map(|_| std::cell::OnceCell::new());
-    let c = candles::build(d, timeframe)?;
+    let c = candles::build(&d, timeframe)?;
     let visible = options.evaluation.evaluation.map_or(c.len(), |e| {
         c.partition_point(|c| c.available_ms < e.window.end_exclusive_ms)
     });
@@ -1057,7 +1096,7 @@ pub fn evaluate_batch_report(
         Features::with_context(
             &c[..visible],
             options.evaluation.feature_cells,
-            d,
+            &d,
             timeframe,
         )?
         .with_economic_calendar(input.economic_calendar.as_ref()),
@@ -1079,6 +1118,7 @@ pub fn evaluate_batch_report(
                 visible,
                 configuration_hash: configuration_hash.as_str(),
             }),
+            indexed.as_ref(),
         )?);
     }
     let audits: Vec<serde_json::Value> = results
@@ -1875,7 +1915,7 @@ impl Driver {
             Features::with_context(
                 &c[..visible],
                 self.config.feature_cells,
-                d,
+                &d,
                 strategy.timeframe,
             )?
             .with_economic_calendar(input.economic_calendar.as_ref()),
@@ -1904,6 +1944,7 @@ impl Driver {
                 visible,
                 configuration_hash: config_hash.as_str(),
             }),
+            None,
         );
         let (id, outcome, reused, error, result) = match execution {
             Ok(e) => (

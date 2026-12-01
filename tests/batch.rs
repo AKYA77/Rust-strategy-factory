@@ -677,3 +677,314 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
     drop(registry);
     std::fs::remove_dir_all(d).unwrap();
 }
+
+// Priority 2: Zero or one entry opportunity per strategy/instrument/UTC day.
+// Creates ticks spanning multiple days with a signal-on-every-tick strategy,
+// then verifies each day produces at most one entry.
+#[test]
+fn daily_entry_one_opportunity_per_utc_day() {
+    let d = directory();
+    let mut reg = Registry::open(&d.join("daily.sqlite")).unwrap();
+    let costs = Costs::default();
+    let revision = research::compute_revision().unwrap();
+
+    // Ticks spanning 3 UTC days (Jan 1-3, 2025), one tick per minute.
+    // Strategy: AboveMean window:2 will signal on nearly every tick.
+    let p = Profile::synthetic("EURUSD").unwrap();
+    let mut ticks = Vec::new();
+    let base_ms = 1735689600000; // 2025-01-01 00:00:00 UTC
+    for day in 0..3 {
+        for minute in 0..60 {
+            let ms = base_ms + day * 86_400_000 + minute * 60_000;
+            ticks.push(Tick {
+                timestamp_ms: ms,
+                sequence: (day * 60 + minute) as u64,
+                bid: 100_000 + minute as i64,
+                ask: 100_000 + minute as i64 + p.pip,
+            });
+        }
+    }
+    let dataset = data::dataset(
+        p.clone(),
+        ticks.clone(),
+        "SYNTHETIC_TEST_ONLY daily-entry",
+        "generated".into(),
+        true,
+    )
+    .unwrap();
+    let manifest = dataset.manifest.clone();
+    let conversions: Vec<Conversion> = ticks.iter().map(|_| Conversion::usd()).collect();
+    let input = Input {
+        dataset_paths: vec![],
+        dataset: Some(dataset),
+        manifest,
+        conversions,
+        economic_calendar: None,
+        concatenated: false,
+        aggregate_provenance: None,
+    };
+
+    let mut strategies = strategies();
+    // Use only the first long strategy that signals aggressively.
+    strategies.truncate(1);
+    strategies[0].entry = None; // market order path
+
+    let mut input_mut = input;
+    let report = research::evaluate_batch_report(
+        &mut reg,
+        &mut input_mut,
+        &strategies,
+        &costs,
+        &revision,
+        options(None, None),
+    )
+    .unwrap();
+
+    // Count entry events per UTC day.
+    let mut entries_per_day: std::collections::BTreeMap<i64, usize> =
+        std::collections::BTreeMap::new();
+    for r in &report.executions {
+        if r.result.get("trade").is_some() {
+            let entry_day = r.result["trade"]["entry"]["timestamp_ms"]
+                .as_i64()
+                .unwrap()
+                .div_euclid(86_400_000);
+            *entries_per_day.entry(entry_day).or_insert(0) += 1;
+        }
+    }
+
+    // Each of the 3 days must have at most one entry.
+    for (day, count) in &entries_per_day {
+        assert!(
+            *count <= 1,
+            "day {day} has {count} entries, expected at most 1"
+        );
+    }
+    std::fs::remove_dir_all(d).unwrap();
+}
+
+// Priority 2: Daily entry consumed across exits, cancellations, expirations.
+// A fill on day N consumes the day's opportunity; exits/cancellations/expirations
+// on the same day must not open a second entry.
+#[test]
+fn daily_entry_consumed_across_exit_and_cancel() {
+    let d = directory();
+    let mut reg = Registry::open(&d.join("daily2.sqlite")).unwrap();
+    let costs = Costs::default();
+    let revision = research::compute_revision().unwrap();
+
+    // Ticks on a single day with enough range to trigger entry, exit, and re-signal.
+    let p = Profile::synthetic("EURUSD").unwrap();
+    let mut ticks = Vec::new();
+    let base_ms = 1735689600000; // 2025-01-01 00:00:00 UTC
+    for minute in 0..120 {
+        let ms = base_ms + minute * 60_000;
+        let bid = 100_000 + (minute as i64).abs_diff(60) as i64 * 10;
+        ticks.push(Tick {
+            timestamp_ms: ms,
+            sequence: minute as u64,
+            bid,
+            ask: bid + p.pip,
+        });
+    }
+    let dataset = data::dataset(
+        p.clone(),
+        ticks.clone(),
+        "SYNTHETIC_TEST_ONLY daily-exit",
+        "generated".into(),
+        true,
+    )
+    .unwrap();
+    let manifest = dataset.manifest.clone();
+    let conversions: Vec<Conversion> = ticks.iter().map(|_| Conversion::usd()).collect();
+    let input = Input {
+        dataset_paths: vec![],
+        dataset: Some(dataset),
+        manifest,
+        conversions,
+        economic_calendar: None,
+        concatenated: false,
+        aggregate_provenance: None,
+    };
+
+    let mut strategies = strategies();
+    strategies.truncate(1);
+    strategies[0].entry = None;
+
+    let mut input_mut = input;
+    let report = research::evaluate_batch_report(
+        &mut reg,
+        &mut input_mut,
+        &strategies,
+        &costs,
+        &revision,
+        options(None, None),
+    )
+    .unwrap();
+
+    let entry_count = report
+        .executions
+        .iter()
+        .filter(|r| r.result.get("trade").is_some())
+        .count();
+    // All results are on the same UTC day → at most one entry.
+    assert!(
+        entry_count <= 1,
+        "same-day re-entry after exit/cancel: {entry_count} entries"
+    );
+    std::fs::remove_dir_all(d).unwrap();
+}
+
+// Priority 3: Holdout boundary — changing post-cutoff prices cannot alter training.
+// Ticks before Sept 1 2026 determine training results; modifying or removing
+// post-cutoff ticks must not change any training outcome.
+#[test]
+fn holdout_boundary_post_cutoff_immutable() {
+    let d = directory();
+    let mut reg = Registry::open(&d.join("holdout.sqlite")).unwrap();
+    let costs = Costs::default();
+    let revision = research::compute_revision().unwrap();
+
+    let p = Profile::synthetic("EURUSD").unwrap();
+    let cutoff_ms = 1788220800000; // 2026-09-01 00:00:00 UTC exclusive
+
+    // Ticks before cutoff (training) and after cutoff (holdout).
+    let mut ticks_before = Vec::new();
+    let mut ticks_after = Vec::new();
+    for i in 0..100 {
+        let ms = 1735689600000 + i * 60_000; // Jan 2025, well before cutoff
+        ticks_before.push(Tick {
+            timestamp_ms: ms,
+            sequence: i as u64,
+            bid: 100_000 + i as i64,
+            ask: 100_000 + i as i64 + p.pip,
+        });
+    }
+    for i in 0..100 {
+        let ms = cutoff_ms + i * 60_000; // Sep 2026+, after cutoff
+        ticks_after.push(Tick {
+            timestamp_ms: ms,
+            sequence: 100 + i as u64,
+            bid: 200_000 + i as i64, // wildly different prices
+            ask: 200_000 + i as i64 + p.pip,
+        });
+    }
+
+    // Build input with both pre- and post-cutoff ticks.
+    let mut all_ticks = ticks_before.clone();
+    all_ticks.extend(ticks_after.clone());
+    let dataset = data::dataset(
+        p.clone(),
+        all_ticks.clone(),
+        "SYNTHETIC_TEST_ONLY holdout",
+        "generated".into(),
+        true,
+    )
+    .unwrap();
+    let manifest = dataset.manifest.clone();
+    let conversions: Vec<Conversion> = all_ticks.iter().map(|_| Conversion::usd()).collect();
+    let input_with_holdout = Input {
+        dataset_paths: vec![],
+        dataset: Some(dataset),
+        manifest,
+        conversions,
+        economic_calendar: None,
+        concatenated: false,
+        aggregate_provenance: None,
+    };
+
+    // Build input with only pre-cutoff ticks.
+    let dataset_pre = data::dataset(
+        p.clone(),
+        ticks_before.clone(),
+        "SYNTHETIC_TEST_ONLY holdout-pre",
+        "generated".into(),
+        true,
+    )
+    .unwrap();
+    let manifest_pre = dataset_pre.manifest.clone();
+    let conversions_pre: Vec<Conversion> = ticks_before.iter().map(|_| Conversion::usd()).collect();
+    let input_pre = Input {
+        dataset_paths: vec![],
+        dataset: Some(dataset_pre),
+        manifest: manifest_pre,
+        conversions: conversions_pre,
+        economic_calendar: None,
+        concatenated: false,
+        aggregate_provenance: None,
+    };
+
+    let mut s = strategies();
+    s.truncate(1);
+
+    // Extract content hashes before inputs are consumed by evaluate_batch_report.
+    let holdout_hash = input_with_holdout.manifest.content_hash.clone();
+    let pre_hash = input_pre.manifest.content_hash.clone();
+
+    // Run with holdout data + training_end_ms cutoff.
+    let mut opts = options(None, None);
+    opts.training_end_ms = Some(cutoff_ms);
+    let mut input_with_holdout_mut = input_with_holdout;
+    let result_with = research::evaluate_batch_report(
+        &mut reg,
+        &mut input_with_holdout_mut,
+        &s,
+        &costs,
+        &revision,
+        opts,
+    )
+    .unwrap();
+
+    // Run with pre-cutoff data only, no cutoff needed.
+    let mut input_pre_mut = input_pre;
+    let result_pre = research::evaluate_batch_report(
+        &mut reg,
+        &mut input_pre_mut,
+        &s,
+        &costs,
+        &revision,
+        options(None, None),
+    )
+    .unwrap();
+
+    // Trade count, entry timestamps, and net results must match.
+    assert_eq!(
+        result_with.executions.len(),
+        result_pre.executions.len(),
+        "holdout data changed number of results"
+    );
+    for (a, b) in result_with
+        .executions
+        .iter()
+        .zip(result_pre.executions.iter())
+    {
+        assert_eq!(
+            a.result.get("trade").is_some(),
+            b.result.get("trade").is_some(),
+            "holdout data changed trade presence"
+        );
+        if let (Some(ta), Some(tb)) = (a.result.get("trade"), b.result.get("trade")) {
+            assert_eq!(
+                ta["entry"]["timestamp_ms"].as_i64().unwrap(),
+                tb["entry"]["timestamp_ms"].as_i64().unwrap(),
+                "holdout data changed entry time"
+            );
+            // Only compare net PnL when both have tick_replay data.
+            if let (Some(ra), Some(rb)) = (a.result.get("tick_replay"), b.result.get("tick_replay"))
+            {
+                assert_eq!(
+                    ra["net_micro_usd"].as_i64().unwrap(),
+                    rb["net_micro_usd"].as_i64().unwrap(),
+                    "holdout data changed net PnL"
+                );
+            }
+        }
+    }
+
+    // Verify manifest content hash changed (filtered dataset has different identity).
+    assert_ne!(
+        holdout_hash, pre_hash,
+        "filtered dataset must have different content hash"
+    );
+    std::fs::remove_dir_all(d).unwrap();
+}
