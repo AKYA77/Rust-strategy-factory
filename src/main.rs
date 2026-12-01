@@ -262,12 +262,13 @@ fn research_inputs(config_path: &str) -> Result<(Vec<research::Input>, research:
         let is_concatenated = paths.len() > 1;
         // Sort concatenated ticks by timestamp to preserve chronological order.
         dataset.ticks.sort_by_key(|a| a.timestamp_ms);
-        // Update manifest to reflect concatenated data but preserve original
-        // per-chunk provenance: do NOT recompute content_hash (that would
-        // overwrite the source chunks' verified identities).
+        // Update manifest to reflect concatenated data. Recompute content_hash
+        // over all concatenated ticks so input.manifest.content_hash matches
+        // the fully loaded aggregate dataset (verified by Dataset::verify()).
         dataset.manifest.first_ms = dataset.ticks.first().map_or(0, |t| t.timestamp_ms);
         dataset.manifest.last_ms = dataset.ticks.last().map_or(0, |t| t.timestamp_ms);
         dataset.manifest.events = dataset.ticks.len();
+        dataset.manifest.content_hash = crate::data::hash(&dataset.ticks)?;
         // Compute deterministic aggregate identity from ALL source chunk hashes,
         // their order, profile, coverage, and relevant policies. Modifying any
         // underlying chunk invalidates this aggregate identity.
@@ -415,7 +416,7 @@ fn run(args: &[String]) -> Result<()> {
             save_replace(output, &report)
         }
         ["validate-protocol", inputs, plan, database] => {
-            let (inputs, limits) = research_inputs(inputs)?;
+            let (mut inputs, limits) = research_inputs(inputs)?;
             if inputs.len() != 1 {
                 return Err(
                     "each scientific protocol requires exactly one instrument dataset".into(),
@@ -425,7 +426,7 @@ fn run(args: &[String]) -> Result<()> {
             let mut registry = Registry::open(Path::new(database))?;
             print(&rust_strategy_factory::science::execute(
                 &mut registry,
-                &inputs[0],
+                &mut inputs[0],
                 &plan,
                 &research::compute_revision()?,
                 &rust_strategy_factory::science::Budget {
@@ -438,7 +439,7 @@ fn run(args: &[String]) -> Result<()> {
             if !Path::new(database).is_file() {
                 return Err("registry does not exist".into());
             }
-            let (inputs, limits) = research_inputs(inputs)?;
+            let (mut inputs, limits) = research_inputs(inputs)?;
             if inputs.len() != 1 {
                 return Err("training review requires exactly one input dataset".into());
             }

@@ -110,11 +110,11 @@ fn frozen_protocol_executes_all_windows_and_reuses_an_immutable_report() {
     let dir = dir();
     let path = dir.join("state.sqlite");
     let mut registry = Registry::open(&path).unwrap();
-    let input = input();
+    let mut input = input();
     let p = plan();
     let first = science::execute(
         &mut registry,
-        &input,
+        &mut input,
         &p,
         "fixed-code",
         &science::Budget {
@@ -211,7 +211,7 @@ fn frozen_protocol_executes_all_windows_and_reuses_an_immutable_report() {
     let mut registry = Registry::open(&path).unwrap();
     let again = science::execute(
         &mut registry,
-        &input,
+        &mut input,
         &p,
         "fixed-code",
         &science::Budget {
@@ -228,7 +228,7 @@ fn frozen_protocol_executes_all_windows_and_reuses_an_immutable_report() {
     assert!(
         science::execute(
             &mut registry,
-            &input,
+            &mut input,
             &retuned,
             "fixed-code",
             &science::Budget {
@@ -246,11 +246,11 @@ fn frozen_protocol_executes_all_windows_and_reuses_an_immutable_report() {
 fn retrospective_oos_exposure_is_rejected_before_final_reservation() {
     let dir = dir();
     let mut registry = Registry::open(&dir.join("state.sqlite")).unwrap();
-    let input = input();
+    let mut input = input();
     let p = plan();
     research::evaluate_window(
         &mut registry,
-        &input,
+        &mut input,
         &p.candidates[0],
         &p.costs,
         "fixed-code",
@@ -265,7 +265,7 @@ fn retrospective_oos_exposure_is_rejected_before_final_reservation() {
     assert!(
         science::execute(
             &mut registry,
-            &input,
+            &mut input,
             &p,
             "fixed-code",
             &science::Budget {
@@ -310,7 +310,7 @@ fn revised_quote_history_cannot_hide_prior_out_of_sample_exposure() {
     );
     let error = science::execute(
         &mut registry,
-        &revised,
+        &mut revised,
         &p,
         "fixed-code",
         &science::Budget::default(),
@@ -348,11 +348,11 @@ fn report_tampering_is_detected_and_equal_reservations_are_idempotent() {
     let dir = dir();
     let path = dir.join("state.sqlite");
     let mut registry = Registry::open(&path).unwrap();
-    let input = input();
+    let mut input = input();
     let p = plan();
     let result = science::execute(
         &mut registry,
-        &input,
+        &mut input,
         &p,
         "fixed-code",
         &science::Budget {
@@ -404,7 +404,7 @@ fn report_tampering_is_detected_and_equal_reservations_are_idempotent() {
 fn identical_numeric_histories_on_different_instruments_have_independent_holdouts() {
     let dir = dir();
     let mut registry = Registry::open(&dir.join("state.sqlite")).unwrap();
-    let a = input();
+    let mut a = input();
     let dataset = data::dataset(
         Profile::synthetic("GBPUSD").unwrap(),
         a.dataset.as_ref().unwrap().ticks.clone(),
@@ -414,7 +414,7 @@ fn identical_numeric_histories_on_different_instruments_have_independent_holdout
     )
     .unwrap();
     let manifest = dataset.manifest.clone();
-    let b = Input {
+    let mut b = Input {
         dataset_paths: vec![],
         dataset: Some(dataset),
         manifest,
@@ -432,8 +432,8 @@ fn identical_numeric_histories_on_different_instruments_have_independent_holdout
         ..Default::default()
     };
     let p = plan();
-    let eur = science::execute(&mut registry, &a, &p, "code", &budget).unwrap();
-    let gbp = science::execute(&mut registry, &b, &p, "code", &budget).unwrap();
+    let eur = science::execute(&mut registry, &mut a, &p, "code", &budget).unwrap();
+    let gbp = science::execute(&mut registry, &mut b, &p, "code", &budget).unwrap();
     assert_ne!(eur.report.protocol_id, gbp.report.protocol_id);
     assert_eq!(registry.counts().unwrap().registered, 32);
     registry.integrity().unwrap();
@@ -450,7 +450,7 @@ fn incomplete_protocol_cannot_spend_real_protected_final_data() {
     input.manifest.class = rust_strategy_factory::data::DataClass::ResearchEligible;
     let error = science::execute(
         &mut registry,
-        &input,
+        &mut input,
         &plan(),
         "fixed-code",
         &science::Budget::default(),
@@ -477,7 +477,7 @@ fn incomplete_protocol_cannot_spend_real_protected_final_data() {
 fn frozen_protocol_replays_actual_higher_timeframe_candidates() {
     let dir = dir();
     let mut registry = Registry::open(&dir.join("state.sqlite")).unwrap();
-    let input = input();
+    let mut input = input();
     let mut plan = plan();
     plan.candidates[0].rule = Rule::All(vec![
         Rule::Rising { lookback: 1 },
@@ -488,7 +488,7 @@ fn frozen_protocol_replays_actual_higher_timeframe_candidates() {
     ]);
     let result = science::execute(
         &mut registry,
-        &input,
+        &mut input,
         &plan,
         "higher-context-version",
         &science::Budget::default(),
@@ -511,7 +511,7 @@ fn frozen_protocol_replays_actual_higher_timeframe_candidates() {
 fn frozen_protocol_executes_atr_stops_and_includes_all_policy_probes_in_trial_budget() {
     let dir = dir();
     let mut registry = Registry::open(&dir.join("state.sqlite")).unwrap();
-    let input = input();
+    let mut input = input();
     let mut plan = plan();
     plan.candidates[0].stop_policy = Some(rust_strategy_factory::stops::Policy::Atr {
         window: 2,
@@ -525,7 +525,7 @@ fn frozen_protocol_executes_atr_stops_and_includes_all_policy_probes_in_trial_bu
     assert!(insufficient.canonical().is_err());
     let report = science::execute(
         &mut registry,
-        &input,
+        &mut input,
         &plan,
         "atr-policy-version",
         &science::Budget::default(),
@@ -546,7 +546,7 @@ fn frozen_time_blocks_bind_protocol_identity_and_preserve_conditional_status() {
     let directory = dir();
     let path = directory.join("blocks.sqlite");
     let mut registry = Registry::open(&path).unwrap();
-    let input = input();
+    let mut input = input();
     let mut p = plan();
     assert!(
         !serde_json::to_string(&p)
@@ -558,7 +558,7 @@ fn frozen_time_blocks_bind_protocol_identity_and_preserve_conditional_status() {
         feature_cells: 100000,
         ..Default::default()
     };
-    let result = science::execute(&mut registry, &input, &p, "block-build", &budget).unwrap();
+    let result = science::execute(&mut registry, &mut input, &p, "block-build", &budget).unwrap();
     let candidate = &result.report.candidates[0];
     let block = candidate.block_uncertainty.as_ref().unwrap();
     let scalar = candidate.uncertainty.as_ref().unwrap();
@@ -570,16 +570,16 @@ fn frozen_time_blocks_bind_protocol_identity_and_preserve_conditional_status() {
     assert_eq!(result.report.status, "INSUFFICIENT_EVIDENCE");
     drop(registry);
     let mut registry = Registry::open(&path).unwrap();
-    let again = science::execute(&mut registry, &input, &p, "block-build", &budget).unwrap();
+    let again = science::execute(&mut registry, &mut input, &p, "block-build", &budget).unwrap();
     assert!(again.reused);
     assert_eq!(
         again.report.candidates[0].block_uncertainty,
         Some(block.clone())
     );
     p.uncertainty_block_ms = Some(7 * 86_400_000);
-    assert!(science::execute(&mut registry, &input, &p, "block-build", &budget).is_err());
+    assert!(science::execute(&mut registry, &mut input, &p, "block-build", &budget).is_err());
     p.uncertainty_block_ms = None;
-    assert!(science::execute(&mut registry, &input, &p, "block-build", &budget).is_err());
+    assert!(science::execute(&mut registry, &mut input, &p, "block-build", &budget).is_err());
     p.uncertainty_block_ms = Some(0);
     assert!(p.canonical().is_err());
     std::fs::remove_dir_all(directory).unwrap();
@@ -590,7 +590,7 @@ fn robustness_policy_is_frozen_before_oos_and_survives_reopen() {
     let directory = dir();
     let path = directory.join("policy.sqlite");
     let mut registry = Registry::open(&path).unwrap();
-    let input = input();
+    let mut input = input();
     let mut p = plan();
     p.robustness_policy = Some(rust_strategy_factory::robustness::ProbePolicy {
         minimum_resolved_per_probe: 1,
@@ -602,7 +602,7 @@ fn robustness_policy_is_frozen_before_oos_and_survives_reopen() {
         feature_cells: 100000,
         ..Default::default()
     };
-    let first = science::execute(&mut registry, &input, &p, "policy-build", &budget).unwrap();
+    let first = science::execute(&mut registry, &mut input, &p, "policy-build", &budget).unwrap();
     let assessment = first.report.candidates[0]
         .robustness_assessment
         .clone()
@@ -615,7 +615,7 @@ fn robustness_policy_is_frozen_before_oos_and_survives_reopen() {
     assert_eq!(first.report.status, "INSUFFICIENT_EVIDENCE");
     drop(registry);
     let mut registry = Registry::open(&path).unwrap();
-    let again = science::execute(&mut registry, &input, &p, "policy-build", &budget).unwrap();
+    let again = science::execute(&mut registry, &mut input, &p, "policy-build", &budget).unwrap();
     assert!(again.reused);
     assert_eq!(
         again.report.candidates[0].robustness_assessment,
@@ -625,9 +625,9 @@ fn robustness_policy_is_frozen_before_oos_and_survives_reopen() {
         .as_mut()
         .unwrap()
         .minimum_resolved_per_probe = 2;
-    assert!(science::execute(&mut registry, &input, &p, "policy-build", &budget).is_err());
+    assert!(science::execute(&mut registry, &mut input, &p, "policy-build", &budget).is_err());
     p.robustness_policy = None;
-    assert!(science::execute(&mut registry, &input, &p, "policy-build", &budget).is_err());
+    assert!(science::execute(&mut registry, &mut input, &p, "policy-build", &budget).is_err());
     std::fs::remove_dir_all(directory).unwrap();
 }
 
@@ -637,7 +637,7 @@ fn frozen_conditional_win_policy_binds_actual_oos_receipts_reopen_and_prevents_r
     let directory = dir();
     let path = directory.join("win-evidence.sqlite");
     let mut registry = Registry::open(&path).unwrap();
-    let input = input();
+    let mut input = input();
     let mut p = plan();
     p.win_evidence_policy = Some(win_evidence::Policy {
         stake_basis_points: 1000,
@@ -648,7 +648,8 @@ fn frozen_conditional_win_policy_binds_actual_oos_receipts_reopen_and_prevents_r
         feature_cells: 100000,
         ..Default::default()
     };
-    let first = science::execute(&mut registry, &input, &p, "win-evidence-build", &budget).unwrap();
+    let first =
+        science::execute(&mut registry, &mut input, &p, "win-evidence-build", &budget).unwrap();
     let candidate = &first.report.candidates[0];
     let diagnostic = candidate.win_evidence.as_ref().unwrap();
     assert_eq!(
@@ -687,16 +688,21 @@ fn frozen_conditional_win_policy_binds_actual_oos_receipts_reopen_and_prevents_r
     );
     drop(registry);
     let mut registry = Registry::open(&path).unwrap();
-    let again = science::execute(&mut registry, &input, &p, "win-evidence-build", &budget).unwrap();
+    let again =
+        science::execute(&mut registry, &mut input, &p, "win-evidence-build", &budget).unwrap();
     assert!(again.reused);
     assert_eq!(
         again.report.candidates[0].win_evidence,
         Some(diagnostic.clone())
     );
     p.win_evidence_policy.as_mut().unwrap().stake_basis_points = 2000;
-    assert!(science::execute(&mut registry, &input, &p, "win-evidence-build", &budget).is_err());
+    assert!(
+        science::execute(&mut registry, &mut input, &p, "win-evidence-build", &budget).is_err()
+    );
     p.win_evidence_policy = None;
-    assert!(science::execute(&mut registry, &input, &p, "win-evidence-build", &budget).is_err());
+    assert!(
+        science::execute(&mut registry, &mut input, &p, "win-evidence-build", &budget).is_err()
+    );
     registry.integrity().unwrap();
     std::fs::remove_dir_all(directory).unwrap();
 }
@@ -704,7 +710,7 @@ fn frozen_conditional_win_policy_binds_actual_oos_receipts_reopen_and_prevents_r
 fn absent_win_policy_preserves_legacy_shapes_and_invalid_policy_creates_no_evidence() {
     let directory = dir();
     let mut registry = Registry::open(&directory.join("legacy-win.sqlite")).unwrap();
-    let input = input();
+    let mut input = input();
     let mut p = plan();
     assert!(!serde_json::to_string(&p).unwrap().contains("win_evidence"));
     p.win_evidence_policy = Some(rust_strategy_factory::win_evidence::Policy {
@@ -715,7 +721,7 @@ fn absent_win_policy_preserves_legacy_shapes_and_invalid_policy_creates_no_evide
     assert!(
         science::execute(
             &mut registry,
-            &input,
+            &mut input,
             &p,
             "invalid-win",
             &science::Budget::default()
@@ -726,7 +732,7 @@ fn absent_win_policy_preserves_legacy_shapes_and_invalid_policy_creates_no_evide
     p.win_evidence_policy = None;
     let result = science::execute(
         &mut registry,
-        &input,
+        &mut input,
         &p,
         "legacy-win",
         &science::Budget {
@@ -752,7 +758,7 @@ fn frozen_oos_evidence_gates_hold_real_receipt_shortfalls_and_preserve_reopen_po
     let directory = dir();
     let path = directory.join("gates.sqlite");
     let mut registry = Registry::open(&path).unwrap();
-    let input = input();
+    let mut input = input();
     let mut p = plan();
     p.evidence_gate_policy = Some(rust_strategy_factory::evidence_gates::Policy {
         minimum_folds: 2,
@@ -778,7 +784,7 @@ fn frozen_oos_evidence_gates_hold_real_receipt_shortfalls_and_preserve_reopen_po
         feature_cells: 100000,
         ..Default::default()
     };
-    let first = science::execute(&mut registry, &input, &p, "gate-build", &budget).unwrap();
+    let first = science::execute(&mut registry, &mut input, &p, "gate-build", &budget).unwrap();
     let gate = first.report.candidates[0].evidence_gate.as_ref().unwrap();
     assert_eq!(gate.state, "HELD");
     assert!(!gate.criteria_passed);
@@ -791,14 +797,14 @@ fn frozen_oos_evidence_gates_hold_real_receipt_shortfalls_and_preserve_reopen_po
     assert_eq!(first.report.status, "INSUFFICIENT_EVIDENCE");
     drop(registry);
     let mut registry = Registry::open(&path).unwrap();
-    let again = science::execute(&mut registry, &input, &p, "gate-build", &budget).unwrap();
+    let again = science::execute(&mut registry, &mut input, &p, "gate-build", &budget).unwrap();
     assert!(again.reused);
     assert_eq!(again.report.candidates[0].evidence_gate, Some(gate.clone()));
     p.evidence_gate_policy
         .as_mut()
         .unwrap()
         .minimum_resolved_per_year = 51;
-    assert!(science::execute(&mut registry, &input, &p, "gate-build", &budget).is_err());
+    assert!(science::execute(&mut registry, &mut input, &p, "gate-build", &budget).is_err());
     registry.integrity().unwrap();
     std::fs::remove_dir_all(directory).unwrap();
 }
@@ -809,9 +815,10 @@ fn scientific_summary_preserves_full_width_counts_and_net_without_qualification(
     let mut registry = Registry::open(&directory.join("summary.sqlite")).unwrap();
     let mut p = plan();
     p.trial_budget = u64::MAX;
+    let mut tmp = input();
     let mut report = science::execute(
         &mut registry,
-        &input(),
+        &mut tmp,
         &p,
         "summary-build",
         &science::Budget {
@@ -854,7 +861,7 @@ fn real_structurally_valid_data_enters_frozen_protocol_pipeline() {
         ..Default::default()
     };
     let result =
-        science::execute(&mut registry, &input, &p, "real-data-revision", &budget).unwrap();
+        science::execute(&mut registry, &mut input, &p, "real-data-revision", &budget).unwrap();
     assert!(!result.reused);
     assert_eq!(result.report.status, "INSUFFICIENT_EVIDENCE");
     assert_eq!(
@@ -874,7 +881,8 @@ fn real_structurally_valid_data_enters_frozen_protocol_pipeline() {
     assert!(!result.report.missing_requirements.is_empty());
     // Reproducibility: identical re-execution reuses the immutable frozen report.
     let before = registry.counts().unwrap();
-    let again = science::execute(&mut registry, &input, &p, "real-data-revision", &budget).unwrap();
+    let again =
+        science::execute(&mut registry, &mut input, &p, "real-data-revision", &budget).unwrap();
     assert!(again.reused);
     assert_eq!(result.report.protocol_id, again.report.protocol_id);
     assert_eq!(before.attempts, registry.counts().unwrap().attempts);
@@ -893,7 +901,7 @@ fn real_data_below_the_structural_bar_is_still_refused() {
     input.dataset.as_ref().unwrap().verify().unwrap();
     let error = science::execute(
         &mut registry,
-        &input,
+        &mut input,
         &plan(),
         "fixed-code",
         &science::Budget::default(),

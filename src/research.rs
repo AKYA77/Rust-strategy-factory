@@ -947,8 +947,10 @@ pub fn evaluate_batch_report(
         dataset.manifest.events = dataset.ticks.len();
         // Recompute aggregate content hash over all concatenated ticks so
         // Dataset::verify() validates the combined dataset, not just the
-        // first source chunk's hash.
+        // first source chunk's hash. Also update input.manifest so all
+        // hash-dependent consumers see the aggregate identity.
         dataset.manifest.content_hash = data::hash(&dataset.ticks)?;
+        input.manifest.content_hash = dataset.manifest.content_hash.clone();
         input.dataset = Some(dataset);
     }
     let d = input.dataset.as_ref().unwrap();
@@ -1680,8 +1682,10 @@ impl Driver {
                 dataset.manifest.events = dataset.ticks.len();
                 // Recompute aggregate content hash over all concatenated ticks so
                 // Dataset::verify() validates the combined dataset, not just the
-                // first source chunk's hash.
+                // first source chunk's hash. Also update input.manifest so all
+                // hash-dependent consumers see the aggregate identity.
                 dataset.manifest.content_hash = data::hash(&dataset.ticks)?;
+                input.manifest.content_hash = dataset.manifest.content_hash.clone();
                 input.dataset = Some(dataset);
             }
         }
@@ -1839,7 +1843,7 @@ impl Driver {
                 configuration_hash: config_hash.as_str(),
             }),
         );
-        let (id, outcome, reused, error) = match execution {
+        let (id, outcome, reused, error, result) = match execution {
             Ok(e) => (
                 Some(e.experiment_id),
                 e.outcome,
@@ -1848,8 +1852,9 @@ impl Driver {
                     .get("error")
                     .and_then(|v| v.as_str())
                     .map(str::to_owned),
+                Some(e.result),
             ),
-            Err(error) => (None, "failed".into(), false, Some(error)),
+            Err(error) => (None, "failed".into(), false, Some(error), None),
         };
         let finished = now
             .checked_add(
@@ -1883,21 +1888,54 @@ impl Driver {
         {
             tx.execute("INSERT INTO improvement_jobs(run_id,parent_cursor,input_index,parent_id) VALUES(?1,?2,?3,?4)",params![self.id,s.cursor as i64,input_index as i64,id]).map_err(|e| e.to_string())?;
         }
-        // Finalize the daily checkpoint for every admitted session-day.
+        // Finalize the daily checkpoint for every admitted session-day,
+        // deriving entry vs no-entry from actual trades in the replay result.
+        // Each session-day gets at most one entry opportunity. A day with
+        // at least one trade entry is finalized as finalize_entry; a day
+        // with no trades is finalized as finalize_no_entry.
         if let Some(ref mut store) = self.daily_checkpoint_store {
+            // Collect session-days that had at least one trade entry.
+            let mut entry_days: Vec<i64> = Vec::new();
+            if outcome == "completed" {
+                if let Some(trades) = result
+                    .as_ref()
+                    .and_then(|r| r.get("tick_replay"))
+                    .and_then(|t| t.get("trades"))
+                {
+                    if let Some(arr) = trades.as_array() {
+                        for trade in arr {
+                            if let Some(entry_ms) =
+                                trade.get("entry_event").and_then(|v| v.as_i64())
+                            {
+                                if let Ok(day) = DailyCheckpointStore::session_day(entry_ms) {
+                                    entry_days.push(day);
+                                }
+                            }
+                        }
+                        entry_days.sort();
+                        entry_days.dedup();
+                    }
+                }
+            }
             for session_day in &admitted_days {
+                let has_entry = entry_days.binary_search(session_day).is_ok();
                 match outcome.as_str() {
                     "completed" => {
-                        // A completed experiment means the candidate was evaluated
-                        // on this day, but an entry is only taken if an actual
-                        // order was submitted. Without per-day entry tracking in
-                        // the batch replay, conservatively record no entry.
-                        store.finalize_no_entry(
-                            &candidate_id,
-                            *session_day,
-                            finished,
-                            "completed_no_entry",
-                        )?;
+                        if has_entry {
+                            store.finalize_entry(
+                                &candidate_id,
+                                *session_day,
+                                finished,
+                                "filled",
+                            )?;
+                        } else {
+                            store.finalize_no_entry(
+                                &candidate_id,
+                                *session_day,
+                                finished,
+                                "completed_no_entry",
+                            )?;
+                        }
                     }
                     "rejected" => {
                         store.finalize_no_entry(

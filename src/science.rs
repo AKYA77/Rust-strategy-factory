@@ -2,7 +2,7 @@
 use crate::{
     Result,
     contracts::MAX_HOLD_MS,
-    data,
+    data::{self, Dataset},
     research::{self, Evaluation, Input},
     storage::{ExperimentKey, Registry, Stage},
     strategies::Strategy,
@@ -12,6 +12,7 @@ use crate::{
 use chrono::{Datelike, Months};
 use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
+use std::path::Path;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -258,12 +259,85 @@ impl Default for Budget {
 /// All definitions are frozen before any OOS or final evaluation. Retry reuses exact receipts.
 pub fn execute(
     registry: &mut Registry,
-    input: &Input,
+    input: &mut Input,
     plan: &Plan,
     revision: &str,
     budget: &Budget,
 ) -> Result<ProtocolResult> {
-    input.dataset.as_ref().unwrap().verify()?;
+    // Lazy-load dataset from paths if not yet in memory (CLI / direct-call path).
+    // Writes back into input.dataset so all downstream borrows work.
+    if input.dataset.is_none() {
+        let paths = &input.dataset_paths;
+        if paths.is_empty() {
+            return Err("input dataset missing".into());
+        }
+        let mut concatenated: Option<Dataset> = None;
+        let mut prev_last_ms: Option<i64> = None;
+        let mut prev_last_seq: Option<u64> = None;
+        for path in paths {
+            let path_str = path.to_str().ok_or("non-UTF8 input path")?;
+            let d: Dataset = if Path::new(path_str)
+                .extension()
+                .is_some_and(|e| e == "parquet")
+            {
+                crate::parquet_store::read(Path::new(path_str))
+            } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfb") {
+                crate::blocked_native::read(Path::new(path_str), 2000000)
+            } else if Path::new(path_str).extension().is_some_and(|e| e == "rsfz") {
+                crate::compressed::read(Path::new(path_str))
+            } else if Path::new(path_str).extension().is_some_and(|e| e == "rsf") {
+                crate::native::read(Path::new(path_str))
+            } else {
+                let file = std::fs::File::open(path_str).map_err(|e| e.to_string())?;
+                if file.metadata().map_err(|e| e.to_string())?.len() > 128 * 1024 * 1024 {
+                    return Err("JSON exceeds 128 MiB input budget".into());
+                }
+                serde_json::from_reader(std::io::BufReader::new(file)).map_err(|e| e.to_string())
+            }?;
+            d.verify()?;
+            let first_ms = d.manifest.first_ms;
+            let last_ms = d.manifest.last_ms;
+            let first_seq = d.ticks.first().map(|t| t.sequence);
+            let last_seq = d.ticks.last().map(|t| t.sequence);
+            if let Some(prev) = prev_last_ms
+                && first_ms < prev
+            {
+                return Err("input chunks overlap".into());
+            }
+            prev_last_ms = Some(last_ms);
+            if let Some(prev_seq) = prev_last_seq
+                && first_seq.is_some_and(|s| s <= prev_seq)
+            {
+                return Err("input chunks not contiguous".into());
+            }
+            prev_last_seq = last_seq;
+            match &mut concatenated {
+                None => concatenated = Some(d),
+                Some(acc) => {
+                    acc.ticks.extend(d.ticks);
+                    acc.manifest.last_ms = last_ms;
+                    acc.manifest.events = acc
+                        .manifest
+                        .events
+                        .checked_add(d.manifest.events)
+                        .ok_or("event count overflow")?;
+                }
+            }
+        }
+        let mut dataset = concatenated.ok_or("input dataset missing")?;
+        dataset.ticks.sort_by_key(|a| a.timestamp_ms);
+        dataset.manifest.first_ms = dataset.ticks.first().map_or(0, |t| t.timestamp_ms);
+        dataset.manifest.last_ms = dataset.ticks.last().map_or(0, |t| t.timestamp_ms);
+        dataset.manifest.events = dataset.ticks.len();
+        // Recompute aggregate content hash over all concatenated ticks so
+        // Dataset::verify() validates the combined dataset, and so
+        // input.manifest.content_hash matches the fully loaded dataset.
+        dataset.manifest.content_hash = crate::data::hash(&dataset.ticks)?;
+        input.manifest.content_hash = dataset.manifest.content_hash.clone();
+        input.dataset = Some(dataset);
+    }
+    let d = input.dataset.as_ref().unwrap();
+    d.verify()?;
     if input.manifest.class != data::DataClass::SyntheticTestOnly
         && input.manifest.class != data::DataClass::RealStructurallyValid
     {
@@ -274,10 +348,9 @@ pub fn execute(
     }
     research::check_state_budget(registry, budget.state_bytes)?;
     let plan = plan.canonical()?;
-    if input.conversions.len() != input.dataset.as_ref().unwrap().ticks.len() {
+    if input.conversions.len() != d.ticks.len() {
         return Err("event-aligned conversion coverage required".into());
     }
-    let d = input.dataset.as_ref().unwrap();
     for (tick, fx) in d.ticks.iter().zip(&input.conversions) {
         fx.validate(
             &d.profile,
@@ -329,10 +402,7 @@ pub fn execute(
             )
             .map_err(|e| e.to_string())?;
         let rows = q
-            .query_map(
-                params![input.dataset.as_ref().unwrap().profile.symbol],
-                |r| r.get::<_, String>(0),
-            )
+            .query_map(params![d.profile.symbol], |r| r.get::<_, String>(0))
             .map_err(|e| e.to_string())?;
         for row in rows {
             let key: ExperimentKey = serde_json::from_str(&row.map_err(|e| e.to_string())?)
@@ -359,7 +429,7 @@ pub fn execute(
     // Idempotent identical reservation also permits recovery after reservation-before-definition crash.
     registry.reserve_instrument_holdout(
         &input.manifest.content_hash,
-        &input.dataset.as_ref().unwrap().profile.symbol,
+        &d.profile.symbol,
         &plan.holdout,
         &id,
         &ids,
@@ -382,7 +452,7 @@ pub fn execute(
     }
     registry.reserve_protocol_ranges(
         &input.manifest.content_hash,
-        &input.dataset.as_ref().unwrap().profile.symbol,
+        &d.profile.symbol,
         &id,
         &plan
             .folds
@@ -390,7 +460,7 @@ pub fn execute(
             .map(|f| f.test.clone())
             .collect::<Vec<_>>(),
     )?;
-    let regimes = crate::regimes::Classifier::new(input.dataset.as_ref().unwrap())?;
+    let regimes = crate::regimes::Classifier::new(d)?;
     let mut candidates = Vec::new();
     for strategy in &plan.candidates {
         let mut experiments = Vec::new();

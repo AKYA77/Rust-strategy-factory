@@ -170,7 +170,8 @@ fn req1_real_structurally_valid_is_admitted_and_never_granted_qualification() {
     let mut registry = Registry::open(&d.join("req1.sqlite")).unwrap();
     let p = plan(single_candidate());
 
-    let real = science::execute(&mut registry, &input(false), &p, "m5-req1", &budget()).unwrap();
+    let mut inp = input(false);
+    let real = science::execute(&mut registry, &mut inp, &p, "m5-req1", &budget()).unwrap();
     assert_eq!(real.report.data_class, DataClass::RealStructurallyValid);
     assert_eq!(real.report.status, "INSUFFICIENT_EVIDENCE");
     assert_eq!(real.report.candidates.len(), 1);
@@ -185,8 +186,8 @@ fn req1_real_structurally_valid_is_admitted_and_never_granted_qualification() {
     // prior exposure rather than an unseen holdout.
     let d2 = dir();
     let mut registry2 = Registry::open(&d2.join("req1-synthetic.sqlite")).unwrap();
-    let synthetic =
-        science::execute(&mut registry2, &input(true), &p, "m5-req1", &budget()).unwrap();
+    let mut inp = input(true);
+    let synthetic = science::execute(&mut registry2, &mut inp, &p, "m5-req1", &budget()).unwrap();
     assert_eq!(synthetic.report.data_class, DataClass::SyntheticTestOnly);
     let synthetic_summary = science::summary(&synthetic.report).unwrap();
     assert_eq!(synthetic_summary["qualification_granted"], false);
@@ -205,7 +206,7 @@ fn req1_classes_below_the_structural_bar_are_refused_before_reservation() {
         inp.manifest.class = class;
         let err = science::execute(
             &mut registry,
-            &inp,
+            &mut inp,
             &plan(single_candidate()),
             "m5-refused",
             &budget(),
@@ -284,8 +285,8 @@ fn req2_prior_exposure_is_treated_as_contaminated_never_unseen() {
     )
     .unwrap();
     // The frozen protocol must refuse rather than claim an unseen holdout.
-    let err =
-        science::execute(&mut registry, &input(false), &p, "m5-frozen", &budget()).unwrap_err();
+    let mut inp = input(false);
+    let err = science::execute(&mut registry, &mut inp, &p, "m5-frozen", &budget()).unwrap_err();
     assert!(err.contains("already exposed"), "{err}");
     drop(registry);
     std::fs::remove_dir_all(d).unwrap();
@@ -342,8 +343,8 @@ fn req4_all_ten_active_families_are_evaluated_in_one_frozen_protocol() {
     assert_eq!(seen.len(), 10);
 
     let p = plan(checkpoints.into_iter().map(|c| c.strategy).collect());
-    let result =
-        science::execute(&mut registry, &input(false), &p, "m5-families", &budget()).unwrap();
+    let mut inp = input(false);
+    let result = science::execute(&mut registry, &mut inp, &p, "m5-families", &budget()).unwrap();
     let report = &result.report;
     assert_eq!(report.candidates.len(), 10);
     assert_eq!(report.status, "INSUFFICIENT_EVIDENCE");
