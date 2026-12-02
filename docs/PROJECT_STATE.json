@@ -1178,6 +1178,25 @@
       "event": "push",
       "created_at": "2026-12-01T01:16:13Z",
       "note": "P0 CI-gate repair commit. Hosted CI: browser job terminal failure (npm run test:browser). 6/7 jobs success (rust-checks success, release-build success, data-compute-identity success, dependency-audit success, full-horizon success, check-operations success). Job-level detail read with gh run view 46551984565 --json jobs; record only terminal conclusion."
+    },
+    "v2_ci_record_continuity_3a17171_run_2026_12_02": {
+      "run_id": 46828111983,
+      "sha": "3a17171febbf49e50a95c5312a97cf8a4fe76cc6",
+      "status": "completed",
+      "conclusion": "failure",
+      "event": "push",
+      "created_at": "2026-12-02T06:52:51Z",
+      "updated_at": "2026-12-02T07:07:39Z",
+      "jobs": [
+        "rust-checks",
+        "release-build",
+        "check-operations",
+        "browser",
+        "dependency-audit",
+        "full-horizon",
+        "data-compute-identity"
+      ],
+      "note": "Push CI on main at 3a17171 (docs-only milestone-continuity CI record): all 7 jobs read with gh run view 46828111983 --json jobs; browser job terminal failure (npm run test:browser); other six jobs success. Pre-existing browser-failure pattern (same as 13948c0 run 46595065763, 63cb4cd run 46551984565). M7 NOT accepted (owner-only external gates)."
     }
   },
   "historical_acceptance": "LOCAL_CORPUS_VERIFIED",
