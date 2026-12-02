@@ -1272,5 +1272,6 @@
   "corpus_campaign_compute_identity_verification": "docs/VERIFICATION/corpus-campaign-compute-identity-v1.json",
   "campaign_rotation_compute_identity_verification": "docs/VERIFICATION/campaign-rotation-compute-identity-v1.json",
   "verification_throughput_receipt": "docs/VERIFICATION/verification-throughput-v1.json",
-  "verification_throughput_runbook": "docs/RUNBOOKS/verification-throughput.md"
+  "verification_throughput_runbook": "docs/RUNBOOKS/verification-throughput.md",
+  "ci_record_continuity_2026_12_02_16_06": "V2 CI-record continuity 2026-12-02 16:06 CET run: baseline clean main 887ec16 (0 ahead/0 behind, origin/main identical), no other cargo/rustc worker, heavy lock acquired non-blockingly. scripts/check.sh (RSF_BUILDER_PROFILE=hermes-v2-m1, CARGO_HOME=/workspace/.cargo, RUSTUP_HOME=/workspace/.rustup, PATH=/workspace/.cargo/bin:$PATH): EXIT=0, 774 passed / 0 failed / 0 ignored over 72 test binaries, zero named failures, fmt/clippy clean. Hosted push CI run recorded after push; hosted CI for the new docs-only commit recorded above on terminal conclusion. V2 milestones 1-6 evidenced; M7 NOT accepted (owner-only external gates: saved dashboard credentials via browser_vault, fresh owner manual reboot; deployed research conversion requirement is additional owner-only blocker). No software milestone is unachieved by repository code. Rubric: software ~85%, verified E2E ~80% unchanged."
 }

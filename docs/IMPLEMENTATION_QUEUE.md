@@ -1390,3 +1390,13 @@ Continuity run 2026-12-02: baseline clean `main` `8d5566327afc1cd455e13d4d7eaf17
 - Baseline `scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`, `CARGO_HOME=/workspace/.cargo`, `RUSTUP_HOME=/workspace/.rustup`, `PATH=/workspace/.cargo/bin:$PATH`): **EXIT=0, 774 passed / 0 failed / 0 ignored over 72 test binaries**, zero named failures, fmt/clippy clean.
 
 V2 milestones 1-6 evidenced; M7 NOT accepted (owner-only external gates: saved dashboard credentials via `browser_vault`, fresh owner manual reboot; the deployed research conversion requirement is an additional owner-only blocker). No software milestone is unachieved by repository code. Rubric: software ~85%, verified E2E ~80% unchanged.
+
+## V2 CI-record continuity 2026-12-02 (2026-12-02 16:06 CET run)
+
+Baseline clean `main` `887ec16` == `origin/main` (0 ahead/0 behind, `git ls-remote` identical), no other cargo/rustc worker, heavy lock acquired non-blockingly. This HEAD is the previous docs-only CI-record commit recording hosted CI run 46858046679 (on 8d55663); its own hosted push CI run will be recorded after push.
+
+- Baseline `scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`, `CARGO_HOME=/workspace/.cargo`, `RUSTUP_HOME=/workspace/.rustup`, `PATH=/workspace/.cargo/bin:$PATH`): **EXIT=0**, **774 passed / 0 failed / 0 ignored over 72 test binaries** (lib 279), zero named failures, fmt/clippy clean.
+- Hosted push CI run for the new commit will be inspected after push (see NEXT_ACTION.md and PROJECT_STATE.json).
+- Read-only owner-gate re-check: `browser_vault list` empty; no fresh reboot since 2026-11-22 (owner manual reboot remains required); deployed research unit requires approved conversion file for USDJPY (owner-only blocker); no service/config/conversion authority/cutover changed; no gate weakened.
+
+V2 milestones 1-6 evidenced; M7 NOT accepted (owner-only external gates: saved dashboard credentials via `browser_vault`, fresh owner manual reboot; the deployed research conversion requirement is an additional owner-only blocker). No software milestone is unachieved by repository code. Rubric: software ~85%, verified E2E ~80% unchanged.
