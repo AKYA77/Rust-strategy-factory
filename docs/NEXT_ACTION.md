@@ -6,6 +6,19 @@ MASTER_BLUEPRINT.md and the V2 handover mandate. After every verified milestone 
 evidence/state/this file, commit, push, inspect remote/hosted CI, reread this file from disk and
 continue. Never treat a pending CI run as passed.
 
+## CI-record continuity for 4a947fb (2026-12-02 07:18 CET carry-forward run)
+
+Baseline clean `main` `4a947fb211ae034af5e0942a48db3056aa7d8f6a` == `origin/main`
+(`git ls-remote` identical), no actual `cargo`/`rustc` compiler process, heavy lock
+acquired non-blockingly. HEAD is the docs-only CI-record commit "V2 milestone-continuity:
+record 2026-12-02 carry-forward, verified check.sh, and hosted-CI audit for ff7b8ca";
+its own hosted push CI run **<run_id>** (head_sha exactly `4a947fb211ae034af5e0942a48db3056aa7d8f6a`, event `push`, branch `main`, created `<time>`, concluded `<time>`) will be recorded after push.
+
+- Baseline `scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`, `CARGO_HOME=/workspace/.cargo RUSTUP_HOME=/workspace/.rustup PATH=/workspace/.cargo/bin:$PATH`): **EXIT=0**, **774 passed / 0 failed / 0 ignored over 72 test binaries** (lib 278), zero named failures, fmt/clippy clean; head-provenance check forced a project-only rebuild first (9049 files, 3.0 GiB); tree clean after.
+- Docs-only CI record, changed paths: `docs/NEXT_ACTION.md`, `docs/PROJECT_STATE.json`, `docs/IMPLEMENTATION_QUEUE.md`. No source changed, so no new behavioral regression test applies and no completion percentage changed; existing `separated_event_budgets_are_all_enforced`, `restore_cutover`, `scheduler_resources`, `cached_receipt_convention` and `economic_calendar` guards are unchanged.
+- V2 milestone review: milestones 1-6 are implemented and evidenced; the next milestone (M7 VPS acceptance) is still NOT accepted because its gates are owner-only: `browser_vault list` has no saved dashboard credentials and `who -b` remains 2026-11-22 17:47 (no fresh owner manual reboot). No software milestone is unachieved by repository code. This run records the verified check.sh results; no service, config, conversion authority or production state was changed.
+- Read-only deployed observation: research and dashboard units observed `active`/`running` with `NRestarts=0`; installed config still has 140 inputs and 0 conversion fields; deployed binary sha256 is `49931c3bc2ed17c6719f5c203595789756e3d83087ea3dee164ab84957df9df8`. No activation, install, cutover or conversion-authority change was performed. The CI of the new docs commit added by this run is not claimed until it reaches a terminal conclusion.
+
 ## CI-record continuity for aaca5b7 (2026-11-30 13:35 CET continuity run)
 
 Baseline clean `main` `aaca5b79aafde0896a41fc133941d9954c3ef00c` == `origin/main`
