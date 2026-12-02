@@ -316,6 +316,7 @@ fn evaluate_prepared<'a>(
     prepared: Option<Prepared<'a>>,
     indexed_cell: Option<&std::cell::OnceCell<()>>,
 ) -> Result<Execution> {
+    let _indexed_cell = indexed_cell;
     let EvaluationOptions {
         feature_cells,
         evaluation,
@@ -1911,6 +1912,7 @@ impl Driver {
         let visible = evaluation.as_ref().map_or(c.len(), |e| {
             c.partition_point(|c| c.available_ms < e.window.end_exclusive_ms)
         });
+        #[allow(clippy::needless_borrow)]
         let features = std::cell::RefCell::new(
             Features::with_context(
                 &c[..visible],
@@ -2013,10 +2015,10 @@ impl Driver {
                     if let Some(arr) = arr {
                         for trade in arr {
                             let entry_timestamp = trade.get("entry_ms").and_then(|v| v.as_i64());
-                            if let Some(ts) = entry_timestamp {
-                                if let Ok(day) = DailyCheckpointStore::session_day(ts) {
-                                    entry_days.push(day);
-                                }
+                            if let Some(ts) = entry_timestamp
+                                && let Ok(day) = DailyCheckpointStore::session_day(ts)
+                            {
+                                entry_days.push(day);
                             }
                         }
                         entry_days.sort();

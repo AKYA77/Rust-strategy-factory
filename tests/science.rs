@@ -250,7 +250,7 @@ fn retrospective_oos_exposure_is_rejected_before_final_reservation() {
     let p = plan();
     research::evaluate_window(
         &mut registry,
-        &mut input,
+        &input,
         &p.candidates[0],
         &p.costs,
         "fixed-code",

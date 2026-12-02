@@ -439,7 +439,7 @@ fn run(args: &[String]) -> Result<()> {
             if !Path::new(database).is_file() {
                 return Err("registry does not exist".into());
             }
-            let (mut inputs, limits) = research_inputs(inputs)?;
+            let (inputs, limits) = research_inputs(inputs)?;
             if inputs.len() != 1 {
                 return Err("training review requires exactly one input dataset".into());
             }

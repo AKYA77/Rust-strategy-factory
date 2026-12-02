@@ -699,8 +699,8 @@ fn daily_entry_one_opportunity_per_utc_day() {
             ticks.push(Tick {
                 timestamp_ms: ms,
                 sequence: (day * 60 + minute) as u64,
-                bid: 100_000 + minute as i64,
-                ask: 100_000 + minute as i64 + p.pip,
+                bid: 100_000 + minute,
+                ask: 100_000 + minute + p.pip,
             });
         }
     }
@@ -777,9 +777,9 @@ fn daily_entry_consumed_across_exit_and_cancel() {
     let p = Profile::synthetic("EURUSD").unwrap();
     let mut ticks = Vec::new();
     let base_ms = 1735689600000; // 2025-01-01 00:00:00 UTC
-    for minute in 0..120 {
+    for minute in 0..120i64 {
         let ms = base_ms + minute * 60_000;
-        let bid = 100_000 + (minute as i64).abs_diff(60) as i64 * 10;
+        let bid = 100_000 + minute.abs_diff(60) as i64 * 10;
         ticks.push(Tick {
             timestamp_ms: ms,
             sequence: minute as u64,
@@ -856,8 +856,8 @@ fn holdout_boundary_post_cutoff_immutable() {
         ticks_before.push(Tick {
             timestamp_ms: ms,
             sequence: i as u64,
-            bid: 100_000 + i as i64,
-            ask: 100_000 + i as i64 + p.pip,
+            bid: 100_000 + i,
+            ask: 100_000 + i + p.pip,
         });
     }
     for i in 0..100 {
@@ -865,8 +865,8 @@ fn holdout_boundary_post_cutoff_immutable() {
         ticks_after.push(Tick {
             timestamp_ms: ms,
             sequence: 100 + i as u64,
-            bid: 200_000 + i as i64, // wildly different prices
-            ask: 200_000 + i as i64 + p.pip,
+            bid: 200_000 + i, // wildly different prices
+            ask: 200_000 + i + p.pip,
         });
     }
 
@@ -1246,7 +1246,10 @@ fn synthetic_positive_trending_market_produces_trades() {
         .filter_map(|tr| tr.get("final_marked_micro_usd").and_then(|n| n.as_i64()))
         .map(|n| n as i128)
         .sum();
-    assert!(net > 0, "positive trending market should have net PnL > 0, got {net}");
+    assert!(
+        net > 0,
+        "positive trending market should have net PnL > 0, got {net}"
+    );
 
     std::fs::remove_dir_all(d).unwrap();
 }
@@ -1385,7 +1388,7 @@ fn parent_to_child_improvement_cycle_is_evaluated() {
     let parent_report = research::evaluate_batch_report(
         &mut reg,
         &mut input_parent,
-        &[parent.clone()],
+        std::slice::from_ref(&parent),
         &costs,
         &revision,
         options(None, None),
@@ -1433,7 +1436,7 @@ fn parent_to_child_improvement_cycle_is_evaluated() {
     let child_report = research::evaluate_batch_report(
         &mut reg,
         &mut input_child,
-        &[child.clone()],
+        std::slice::from_ref(&child),
         &costs,
         &revision,
         options(None, None),

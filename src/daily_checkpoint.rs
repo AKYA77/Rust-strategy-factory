@@ -502,7 +502,7 @@ mod tests {
         // (sequence numbers are dense, timestamps are sparse)
         let entry_event_1 = 1u64; // first tick of dataset
         let entry_event_2 = 999999u64; // millionth tick
-        let entry_event_3 = 4294967295u64; // near u32 max
+        let _entry_event_3 = 4294967295u64; // near u32 max
 
         // All three trades happened at the same timestamp (same entry_ms)
         // so they must all map to the same session-day regardless of entry_event.

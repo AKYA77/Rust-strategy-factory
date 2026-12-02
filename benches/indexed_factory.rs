@@ -131,6 +131,7 @@ fn main() {
                             indexed_policy: indexed.then_some(&policy),
                         },
                         state_budget_bytes: 256 * 1024 * 1024,
+                        training_end_ms: None,
                     },
                 )
                 .unwrap();
