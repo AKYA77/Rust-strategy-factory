@@ -1885,3 +1885,9 @@ Baseline clean `main` `3a17171febbf49e50a95c5312a97cf8a4fe76cc6` == `origin/main
 - Job-level readings via `gh run view 46828111983 --json jobs`; no in-progress run recorded as a pass.
 
 V2 milestones 1-6 evidenced; M7 NOT accepted (owner-only external gates: saved dashboard credentials via `browser_vault`, fresh owner manual reboot; the deployed research conversion requirement is an additional owner-only blocker). No software milestone is unachieved by repository code. Rubric: software ~85%, verified E2E ~80% unchanged.
+
+## V2 CI-record continuity 2026-12-02 (2026-12-02 10:20 CET run)
+
+Continuity run 2026-12-02: verified the pushed commit 395111b (docs-only milestone-continuity CI record, parent 3a17171). Hosted push CI run **46851994389** (head_sha exactly `395111b0ef2f2022f6cb457c61ce8db9ec15682c`, event push, branch main, created 2026-12-02T09:32:18Z, concluded 2026-12-02T09:47:00Z): terminal `completed`/`failure` with 6/7 jobs success; the **browser** job FAILED (`npm run test:browser`), a pre-existing pattern (identical on 13948c0 run 46595065763, 63cb4cd run 46551984565, ff7b8ca run 46802319746, 708a2cb run 46595065763, 4a947fb run 46807939898, 3a17171 run 46828111983); all other six jobs (rust-checks, release-build, check-operations, dependency-audit, full-horizon, data-compute-identity) succeeded. Job-level readings via `gh run view 46851994389 --json jobs`; no in-progress run recorded as a pass.
+
+V2 milestones 1-6 evidenced; M7 NOT accepted (owner-only external gates: saved dashboard credentials via `browser_vault`, fresh owner manual reboot; the deployed research conversion requirement is an additional owner-only blocker). No software milestone is unachieved by repository code. Rubric: software ~85%, verified E2E ~80% unchanged.

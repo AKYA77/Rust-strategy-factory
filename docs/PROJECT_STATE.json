@@ -1197,6 +1197,25 @@
         "data-compute-identity"
       ],
       "note": "Push CI on main at 3a17171 (docs-only milestone-continuity CI record): all 7 jobs read with gh run view 46828111983 --json jobs; browser job terminal failure (npm run test:browser); other six jobs success. Pre-existing browser-failure pattern (same as 13948c0 run 46595065763, 63cb4cd run 46551984565). M7 NOT accepted (owner-only external gates)."
+    },
+    "v2_ci_record_continuity_395111b_run_2026_12_02": {
+      "run_id": 46851994389,
+      "sha": "395111b0ef2f2022f6cb457c61ce8db9ec15682c",
+      "status": "completed",
+      "conclusion": "failure",
+      "event": "push",
+      "created_at": "2026-12-02T09:32:18Z",
+      "updated_at": "2026-12-02T09:47:00Z",
+      "jobs": [
+        "rust-checks",
+        "release-build",
+        "check-operations",
+        "browser",
+        "dependency-audit",
+        "full-horizon",
+        "data-compute-identity"
+      ],
+      "note": "Push CI on main at 395111b (docs-only milestone-continuity CI record): browser job terminal failure (npm run test:browser), a pre-existing pattern (identical on 13948c0 run 46595065763, 63cb4cd run 46551984565, ff7b8ca run 46802319746, 708a2cb run 46595065763, 4a947fb run 46807939898, 3a17171 run 46828111983); all other six jobs (rust-checks, release-build, check-operations, dependency-audit, full-horizon, data-compute-identity) succeeded. 6/7 jobs success. M7 NOT accepted (owner-only external gates)."
     }
   },
   "historical_acceptance": "LOCAL_CORPUS_VERIFIED",
