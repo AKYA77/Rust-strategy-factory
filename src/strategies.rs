@@ -982,148 +982,137 @@ pub struct Candidate {
 /// enumerator (timeframes × sides × windows × stop_ticks × families) that
 /// generated unbounded parameter sweeps. Each checkpoint is a fixed reference
 /// point, not a search dimension.
+/// Generate one Long and one Short candidate per family (20 total).
+/// Short variants mirror Long rules with direction flipped:
+///   Donchian above→below, ChannelEdge upper→lower, RsiCross above→below,
+///   AboveMean→BelowMean, CrossMean above→below, RsiThreshold above→below,
+///   BollingerCross upper→lower, Rising→Falling, OrbLong→OrbShort.
+/// UtcSession and RangeExpansion are direction-agnostic.
 pub fn family_checkpoints() -> Vec<Candidate> {
-    Family::ALL
-        .iter()
-        .copied()
-        .map(|family| {
-            let (rule, stop_ticks, timeframe, side) = match family {
-                Family::OpeningRangeBreakout => (
-                    Rule::OrbLongBreakout {
-                        window_minutes: 30,
-                        session_hour: 7,
-                    },
-                    150,
-                    Timeframe::M1,
-                    Side::Long,
-                ),
-                Family::PreviousDayHighLowBreakout => (
-                    Rule::Donchian {
-                        window: 20,
-                        above: true,
-                    },
-                    150,
-                    Timeframe::M1,
-                    Side::Long,
-                ),
-                Family::PreviousDayLiquiditySweep => (
-                    Rule::All(vec![
-                        Rule::ChannelEdge {
-                            window: 20,
-                            basis_points: 2000,
-                            upper: false,
-                        },
-                        Rule::RsiCross {
-                            window: 20,
-                            basis_points: 3000,
-                            above: true,
-                        },
-                    ]),
-                    150,
-                    Timeframe::M1,
-                    Side::Long,
-                ),
-                Family::DailyPivotReversal => (
-                    Rule::All(vec![
-                        Rule::ChannelEdge {
-                            window: 50,
-                            basis_points: 2000,
-                            upper: false,
-                        },
-                        Rule::RsiCross {
-                            window: 20,
-                            basis_points: 3000,
-                            above: true,
-                        },
-                    ]),
-                    150,
-                    Timeframe::M1,
-                    Side::Long,
-                ),
-                Family::EmaPullbackContinuation => (
-                    Rule::All(vec![
-                        Rule::AboveMean { window: 50 },
-                        Rule::CrossMean {
-                            window: 20,
-                            above: true,
-                        },
-                    ]),
-                    150,
-                    Timeframe::M1,
-                    Side::Long,
-                ),
-                Family::RsiMomentum => (
-                    Rule::RsiThreshold {
-                        window: 20,
-                        basis_points: 5500,
-                        above: true,
-                    },
-                    150,
-                    Timeframe::M1,
-                    Side::Long,
-                ),
-                Family::BollingerBandReversion => (
-                    Rule::BollingerCross {
-                        window: 20,
-                        multiple_bps: 200,
-                        upper: false,
-                    },
-                    150,
-                    Timeframe::M1,
-                    Side::Long,
-                ),
-                Family::AtrExpansion => (
-                    Rule::All(vec![
-                        Rule::RangeExpansion {
-                            window: 20,
-                            multiple_bps: 15000,
-                        },
-                        Rule::Rising { lookback: 1 },
-                    ]),
-                    150,
-                    Timeframe::M1,
-                    Side::Long,
-                ),
-                Family::CrossPairDivergence => (
-                    Rule::All(vec![
-                        Rule::RsiThreshold {
-                            window: 20,
-                            basis_points: 4500,
-                            above: true,
-                        },
-                        Rule::Rising { lookback: 20 },
-                    ]),
-                    150,
-                    Timeframe::M1,
-                    Side::Long,
-                ),
-                Family::FirstHourMomentum => (
-                    Rule::All(vec![
-                        Rule::UtcSession {
-                            start_hour: 7,
-                            end_hour: 8,
-                            weekdays: 31,
-                        },
-                        Rule::Rising { lookback: 20 },
-                    ]),
-                    150,
-                    Timeframe::M1,
-                    Side::Long,
-                ),
-            };
-            Candidate {
-                family,
-                strategy: Strategy {
-                    stop_policy: None,
-                    timeframe,
-                    side,
-                    stop_ticks,
-                    rule,
-                    entry: None,
-                },
-            }
-        })
-        .collect()
+    let mut out: Vec<Candidate> = Vec::with_capacity(20);
+    for family in Family::ALL {
+        let (long_rule, short_rule, stop_ticks, timeframe) = match family {
+            Family::OpeningRangeBreakout => (
+                Rule::OrbLongBreakout { window_minutes: 30, session_hour: 7 },
+                Rule::OrbShortBreakout { window_minutes: 30, session_hour: 7 },
+                150,
+                Timeframe::M1,
+            ),
+            Family::PreviousDayHighLowBreakout => (
+                Rule::Donchian { window: 20, above: true },
+                Rule::Donchian { window: 20, above: false },
+                150,
+                Timeframe::M1,
+            ),
+            Family::PreviousDayLiquiditySweep => (
+                Rule::All(vec![
+                    Rule::ChannelEdge { window: 20, basis_points: 2000, upper: false },
+                    Rule::RsiCross { window: 20, basis_points: 3000, above: true },
+                ]),
+                Rule::All(vec![
+                    Rule::ChannelEdge { window: 20, basis_points: 2000, upper: true },
+                    Rule::RsiCross { window: 20, basis_points: 3000, above: false },
+                ]),
+                150,
+                Timeframe::M1,
+            ),
+            Family::DailyPivotReversal => (
+                Rule::All(vec![
+                    Rule::ChannelEdge { window: 50, basis_points: 2000, upper: false },
+                    Rule::RsiCross { window: 20, basis_points: 3000, above: true },
+                ]),
+                Rule::All(vec![
+                    Rule::ChannelEdge { window: 50, basis_points: 2000, upper: true },
+                    Rule::RsiCross { window: 20, basis_points: 3000, above: false },
+                ]),
+                150,
+                Timeframe::M1,
+            ),
+            Family::EmaPullbackContinuation => (
+                Rule::All(vec![
+                    Rule::AboveMean { window: 50 },
+                    Rule::CrossMean { window: 20, above: true },
+                ]),
+                Rule::All(vec![
+                    Rule::BelowMean { window: 50 },
+                    Rule::CrossMean { window: 20, above: false },
+                ]),
+                150,
+                Timeframe::M1,
+            ),
+            Family::RsiMomentum => (
+                Rule::RsiThreshold { window: 20, basis_points: 5500, above: true },
+                Rule::RsiThreshold { window: 20, basis_points: 5500, above: false },
+                150,
+                Timeframe::M1,
+            ),
+            Family::BollingerBandReversion => (
+                Rule::BollingerCross { window: 20, multiple_bps: 200, upper: false },
+                Rule::BollingerCross { window: 20, multiple_bps: 200, upper: true },
+                150,
+                Timeframe::M1,
+            ),
+            Family::AtrExpansion => (
+                Rule::All(vec![
+                    Rule::RangeExpansion { window: 20, multiple_bps: 15000 },
+                    Rule::Rising { lookback: 1 },
+                ]),
+                Rule::All(vec![
+                    Rule::RangeExpansion { window: 20, multiple_bps: 15000 },
+                    Rule::Falling { lookback: 1 },
+                ]),
+                150,
+                Timeframe::M1,
+            ),
+            Family::CrossPairDivergence => (
+                Rule::All(vec![
+                    Rule::RsiThreshold { window: 20, basis_points: 4500, above: true },
+                    Rule::Rising { lookback: 20 },
+                ]),
+                Rule::All(vec![
+                    Rule::RsiThreshold { window: 20, basis_points: 4500, above: false },
+                    Rule::Falling { lookback: 20 },
+                ]),
+                150,
+                Timeframe::M1,
+            ),
+            Family::FirstHourMomentum => (
+                Rule::All(vec![
+                    Rule::UtcSession { start_hour: 7, end_hour: 8, weekdays: 31 },
+                    Rule::Rising { lookback: 20 },
+                ]),
+                Rule::All(vec![
+                    Rule::UtcSession { start_hour: 7, end_hour: 8, weekdays: 31 },
+                    Rule::Falling { lookback: 20 },
+                ]),
+                150,
+                Timeframe::M1,
+            ),
+        };
+        out.push(Candidate {
+            family,
+            strategy: Strategy {
+                stop_policy: None,
+                timeframe,
+                side: Side::Long,
+                stop_ticks,
+                rule: long_rule,
+                entry: None,
+            },
+        });
+        out.push(Candidate {
+            family,
+            strategy: Strategy {
+                stop_policy: None,
+                timeframe,
+                side: Side::Short,
+                stop_ticks,
+                rule: short_rule,
+                entry: None,
+            },
+        });
+    }
+    out
 }
 
 pub fn generate() -> Vec<Strategy> {
