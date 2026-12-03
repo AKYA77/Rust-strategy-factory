@@ -3,7 +3,7 @@ use rust_strategy_factory::{
     contracts::{Conversion, Profile, SYMBOLS, Side},
     data::{self, Tick},
     indexed_replay,
-    indicators::Mask,
+    indicators::DirectionMask,
     strategies::{EntryPlan, Features, Rule, Strategy},
     tick_engine::{self, Costs},
     validation::Interval,
@@ -62,20 +62,20 @@ fn strategy(side: Side, stop_ticks: i64) -> Strategy {
         timeframe: Timeframe::M1,
         side,
         stop_ticks,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
         entry: None,
         stop_policy: None,
     }
 }
-fn mask(d: &data::Dataset, s: &Strategy, w: Option<&Interval>) -> (Vec<candles::Candle>, Mask) {
+fn mask(d: &data::Dataset, s: &Strategy, w: Option<&Interval>) -> (Vec<candles::Candle>, DirectionMask) {
     let c = candles::build(d, s.timeframe).unwrap();
     let visible = w.map_or(c.len(), |w| {
         c.partition_point(|c| c.available_ms < w.end_exclusive_ms)
     });
     let mut f = Features::with_context(&c[..visible], 1_000_000, d, s.timeframe).unwrap();
-    let prefix = f.signal(&s.rule).unwrap();
-    let m = Mask::from_bools((0..c.len()).map(|i| i < visible && prefix.get(i)));
-    (c, m)
+    let direction_mask = s.direction_mask(&mut f).unwrap();
+    (c, direction_mask)
 }
 fn reference(
     d: &data::Dataset,
@@ -238,7 +238,11 @@ fn forged_masks_and_future_fx_scope_match_authoritative_boundaries() {
     let s = strategy(Side::Long, 300);
     let costs = Costs::default();
     let (c, m) = mask(&d, &s, None);
-    let forged = Mask::from_bools((0..c.len()).map(|i| !m.get(i)));
+    let forged = DirectionMask::from_bools(
+        (0..c.len()).map(|i| !m.has_long(i)),
+        (0..c.len()).map(|i| !m.has_short(i)),
+    )
+    .unwrap();
     assert!(indexed_replay::replay(&d, &c, &forged, &s, &costs, &fx, None).is_err());
     fx.last_mut().unwrap().as_of_ms = d.manifest.last_ms + 1;
     assert_eq!(

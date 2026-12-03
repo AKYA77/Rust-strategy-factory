@@ -293,7 +293,8 @@ fn full_receipt_parity_versus_scalar_replay_is_nonzero() {
                 "timeframe": "M1",
                 "side": "Long",
                 "stop_ticks": 100,
-                "rule": {"AboveMean": {"window": 2}}
+                "long_rule": {"AboveMean": {"window": 2}},
+                "short_rule": {"AboveMean": {"window": 2}}
             }))
             .unwrap();
         let costs = Costs::default();

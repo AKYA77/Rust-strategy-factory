@@ -6,7 +6,7 @@ use crate::{
     candles::{self, Candle, Timeframe},
     contracts::{self, Conversion, Side},
     data::Dataset,
-    indicators::Mask,
+    indicators::DirectionMask,
     strategies::Strategy,
     tick_engine::{Costs, Replay},
 };
@@ -211,16 +211,16 @@ impl Estimate {
 pub fn estimate(
     data: &Dataset,
     primary: &[Candle],
-    mask: &Mask,
+    direction_mask: &DirectionMask,
     strategy: &Strategy,
     costs: &Costs,
     window: Option<&crate::validation::Interval>,
 ) -> Result<Estimate> {
     data.verify()?;
     costs.validate()?;
-    mask.validate()?;
+    direction_mask.validate()?;
     let strategy = strategy.canonical()?;
-    if mask.len() != primary.len() {
+    if direction_mask.len() != primary.len() {
         return Err("estimate mask length mismatch".into());
     }
     if let Some(w) = window {
@@ -244,7 +244,14 @@ pub fn estimate(
         .ok_or("estimate slippage overflow")?;
     let mut equity = contracts::INITIAL_EQUITY;
     let mut busy_through: Option<u64> = None;
-    for i in mask.set_indices_prefix(visible)? {
+    for i in 0..direction_mask.len().min(visible) {
+        let side = if direction_mask.has_long(i) {
+            Side::Long
+        } else if direction_mask.has_short(i) {
+            Side::Short
+        } else {
+            continue;
+        };
         let signal = &primary[i];
         if window.is_some_and(|w| !w.contains(signal.available_ms)) {
             continue;
@@ -269,16 +276,16 @@ pub fn estimate(
             continue;
         };
         let (bid, ask) = costs.effective(p, *t)?;
-        let entry = crate::orders::market_from_effective(p, costs, bid, ask, strategy.side)?;
+        let entry = crate::orders::market_from_effective(p, costs, bid, ask, side)?;
         let request = crate::risk::Request {
             equity,
             entry,
-            mark: if strategy.side == Side::Long {
+            mark: if side == Side::Long {
                 bid
             } else {
                 ask
             },
-            side: strategy.side,
+            side,
             stop_with_exit_slip: distance.checked_add(slip).ok_or("estimate risk overflow")?,
             conversion: Conversion::usd(),
         };
@@ -286,7 +293,7 @@ pub fn estimate(
             out.estimated_sizing_rejections += 1;
             continue;
         };
-        let (stop, target) = crate::tick_engine::protective(entry, strategy.side, distance)?;
+        let (stop, target) = crate::tick_engine::protective(entry, side, distance)?;
         let deadline = t
             .timestamp_ms
             .checked_add(contracts::MAX_HOLD_MS)
@@ -316,7 +323,7 @@ pub fn estimate(
                 costs,
                 c,
                 crate::screen::Position {
-                    side: strategy.side,
+                    side,
                     entry_ms: t.timestamp_ms,
                     stop,
                     target,
@@ -333,7 +340,7 @@ pub fn estimate(
                             costs,
                             b,
                             a,
-                            if strategy.side == Side::Long {
+                            if side == Side::Long {
                                 Side::Short
                             } else {
                                 Side::Long
@@ -361,7 +368,7 @@ pub fn estimate(
             }
             let price = if stop_possible {
                 out.flag("stop-first-quote-unknown-adverse-extremum-proxy");
-                if strategy.side == Side::Long {
+                if side == Side::Long {
                     c.bid
                         .low
                         .checked_sub(slip)
@@ -386,7 +393,7 @@ pub fn estimate(
             } else {
                 target
             };
-            if strategy.side == Side::Short {
+            if side == Side::Short {
                 out.flag("ask-extrema-correlation-unknown");
             }
             out.flag("whole-exit-bar-reserved-not-exact-overlap");
@@ -395,7 +402,7 @@ pub fn estimate(
                 costs,
                 entry,
                 reservation.volume,
-                strategy.side,
+                side,
                 if target_possible { target } else { stop },
             )?;
             out.optimistic_net_micro_usd = out
@@ -424,14 +431,14 @@ pub fn estimate(
                     costs,
                     b,
                     a,
-                    if strategy.side == Side::Long {
+                    if side == Side::Long {
                         Side::Short
                     } else {
                         Side::Long
                     },
                 )?;
                 let net_best =
-                    optimistic_exit_net(p, costs, entry, reservation.volume, strategy.side, price)?;
+                    optimistic_exit_net(p, costs, entry, reservation.volume, side, price)?;
                 out.optimistic_net_micro_usd = out
                     .optimistic_net_micro_usd
                     .checked_add(net_best)
@@ -450,7 +457,7 @@ pub fn estimate(
         }
         let movement = price
             .checked_sub(entry)
-            .and_then(|v| v.checked_mul(strategy.side.sign()))
+            .and_then(|v| v.checked_mul(side.sign()))
             .ok_or("estimate movement overflow")?;
         let net = contracts::pnl(p, movement, reservation.volume, Conversion::usd())?
             .checked_sub(

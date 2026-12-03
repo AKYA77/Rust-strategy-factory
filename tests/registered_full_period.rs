@@ -71,7 +71,8 @@ fn strategy() -> Strategy {
         timeframe: rust_strategy_factory::candles::Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
         entry: None,
         stop_policy: None,
     }

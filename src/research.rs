@@ -1,7 +1,7 @@
 //! One bounded worker and one in-flight task; persistent control/cursors and fenced leases.
 use crate::{
     Result, candles,
-    contracts::Conversion,
+    contracts::{Conversion, Side},
     daily_checkpoint::{self as daily_checkpoint, DailyCheckpointStore},
     data::{self, Dataset},
     prep_cache::{self as prep_cache, PrepCache, Protection, Scope},
@@ -655,14 +655,21 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
         let proof_policy = self.proof_policy;
         let indexed_policy = self.indexed_policy;
         let mut screen = strategies::screen(features, strategy)?;
-        let prefix = features.signal(&strategy.rule)?;
-        let mask =
-            crate::indicators::Mask::from_bools((0..c.len()).map(|i| i < visible && prefix.get(i)));
+        let prefix_long = features.signal(&strategy.long_rule)?;
+        let prefix_short = features.signal(&strategy.short_rule)?;
+        let direction_mask =
+            crate::indicators::DirectionMask::from_bools(
+                (0..c.len()).map(|i| i < visible && prefix_long.get(i)),
+                (0..c.len()).map(|i| i < visible && prefix_short.get(i)),
+            )?;
         if let Some(e) = evaluation {
             screen.signals = c
                 .iter()
                 .enumerate()
-                .filter(|(i, c)| e.window.contains(c.available_ms) && mask.get(*i))
+                .filter(|(i, c)| {
+                    e.window.contains(c.available_ms)
+                        && (direction_mask.has_long(*i) || direction_mask.has_short(*i))
+                })
                 .count();
             screen.requires_tick_verification = screen.signals > 0;
             screen.status = if screen.signals == 0 {
@@ -704,7 +711,14 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
                 .fixed_stop_price_units
                 .checked_add(slip)
                 .ok_or("risk overflow")?;
-            for i in mask.set_indices_prefix(visible)? {
+            for i in 0..visible {
+                let side = if direction_mask.has_long(i) {
+                    Side::Long
+                } else if direction_mask.has_short(i) {
+                    Side::Short
+                } else {
+                    continue;
+                };
                 if evaluation.is_some_and(|e| !e.window.contains(c[i].available_ms)) {
                     continue;
                 }
@@ -722,7 +736,7 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
                         costs,
                         bid,
                         ask,
-                        strategy.side,
+                        side,
                     )?;
                 }
             }
@@ -744,7 +758,7 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
         let candle_estimate = crate::candidate_screen::estimate(
             d,
             c,
-            &mask,
+            &direction_mask,
             strategy,
             costs,
             evaluation.map(|e| &e.window),
@@ -757,10 +771,10 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
                 used_index,
                 fallback_reason,
                 work,
-            } = self.indexed(c, &mask)?;
+            } = self.indexed(c, &direction_mask)?;
             let audited = used_index && policy.audit(self.id)?;
             let hashes = if audited {
-                let reference = match self.reference(c, &mask) {
+                let reference = match self.reference(c, &direction_mask) {
                     Ok(reference) => reference,
                     Err(error) => {
                         crate::indexed_policy::record_failure(self.registry, self.lease)?;
@@ -787,7 +801,7 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
                 ),
             )
         } else {
-            (self.reference(c,&mask)?,indexed_policy.map(|_|serde_json::json!({"used_index":false,"fallback_reason":"independent proof audit uses sequential reference","reference_audited":false})))
+            (self.reference(c,&direction_mask)?,indexed_policy.map(|_|serde_json::json!({"used_index":false,"fallback_reason":"independent proof audit uses sequential reference","reference_audited":false})))
         };
         let screen_audit = match crate::screen::audit_replay(d, costs, &replay) {
             Ok(a) => a,
@@ -840,13 +854,13 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
     fn reference(
         &self,
         c: &[candles::Candle],
-        mask: &crate::indicators::Mask,
+        direction_mask: &crate::indicators::DirectionMask,
     ) -> Result<tick_engine::Replay> {
         if let Some(e) = self.evaluation {
             tick_engine::replay_window(
                 self.dataset,
                 c,
-                mask,
+                direction_mask,
                 self.strategy,
                 self.costs,
                 self.conversions,
@@ -856,7 +870,7 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
             tick_engine::replay(
                 self.dataset,
                 c,
-                mask,
+                direction_mask,
                 self.strategy,
                 self.costs,
                 self.conversions,
@@ -866,11 +880,11 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
     fn indexed(
         &self,
         c: &[candles::Candle],
-        mask: &crate::indicators::Mask,
+        direction_mask: &crate::indicators::DirectionMask,
     ) -> Result<crate::indexed_replay::Execution> {
         let fallback = |reason: String| -> Result<crate::indexed_replay::Execution> {
             Ok(crate::indexed_replay::Execution {
-                replay: self.reference(c, mask)?,
+                replay: self.reference(c, direction_mask)?,
                 used_index: false,
                 fallback_reason: Some(reason),
                 work: Default::default(),
@@ -881,7 +895,7 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
         crate::indexed_replay::replay(
             self.dataset,
             c,
-            mask,
+            direction_mask,
             self.strategy,
             self.costs,
             self.conversions,
@@ -1217,7 +1231,8 @@ pub fn candidate_at(index: u64, seed: u64) -> Result<(strategies::Family, Strate
             _ => {}
         }
     }
-    mutate(&mut s.rule, shift);
+    mutate(&mut s.long_rule, shift);
+    mutate(&mut s.short_rule, shift);
     if region % 5 == 4 {
         let frame = crate::candles::Timeframe::ALL
             .iter()
@@ -1230,13 +1245,14 @@ pub fn candidate_at(index: u64, seed: u64) -> Result<(strategies::Family, Strate
             } else {
                 Rule::BelowMean { window: 20 }
             };
-            s.rule = Rule::All(vec![
-                s.rule,
+            s.long_rule = Rule::All(vec![
+                s.long_rule.clone(),
                 Rule::HigherTimeframe {
                     timeframe,
                     rule: Box::new(condition),
                 },
             ]);
+            s.short_rule = s.long_rule.clone();
         }
     }
     if region % 7 == 6 {
@@ -1267,7 +1283,8 @@ pub fn candidate_at(index: u64, seed: u64) -> Result<(strategies::Family, Strate
             _ => None,
         };
         if let Some(extra) = extra {
-            s.rule = Rule::All(vec![s.rule, extra]);
+            s.long_rule = Rule::All(vec![s.long_rule.clone(), extra]);
+            s.short_rule = s.long_rule.clone();
         }
     }
     if region % 11 == 10 {
@@ -1282,7 +1299,7 @@ pub fn candidate_at(index: u64, seed: u64) -> Result<(strategies::Family, Strate
     // share session_hour=0, etc.).
     if candidate.family == strategies::Family::OpeningRangeBreakout {
         s.stop_ticks += region as i64;
-        if let Some(session_hour) = s.rule.orb_session_mut() {
+        if let Some(session_hour) = s.long_rule.orb_session_mut() {
             *session_hour = match region % 3 {
                 0 => 0u8,  // Asian
                 1 => 8u8,  // London

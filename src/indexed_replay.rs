@@ -5,7 +5,7 @@ use crate::{
     candles::Candle,
     contracts::{self, Conversion, Side},
     data::Dataset,
-    indicators::Mask,
+    indicators::DirectionMask,
     strategies::Strategy,
     tick_engine::{self, Costs, ExitReason, OpenPosition, Rejection, Replay, Trade},
 };
@@ -147,15 +147,15 @@ pub struct Index<'a> {
 fn reference(
     data: &Dataset,
     candles: &[Candle],
-    mask: &Mask,
+    direction_mask: &DirectionMask,
     strategy: &Strategy,
     costs: &Costs,
     conversions: &[Conversion],
     window: Option<&crate::validation::Interval>,
 ) -> Result<Replay> {
     match window {
-        Some(w) => tick_engine::replay_window(data, candles, mask, strategy, costs, conversions, w),
-        None => tick_engine::replay(data, candles, mask, strategy, costs, conversions),
+        Some(w) => tick_engine::replay_window(data, candles, direction_mask, strategy, costs, conversions, w),
+        None => tick_engine::replay(data, candles, direction_mask, strategy, costs, conversions),
     }
 }
 /// Build+replay convenience path. Any unsupported/failed index attempt falls back
@@ -164,18 +164,18 @@ fn reference(
 pub fn replay(
     data: &Dataset,
     candles: &[Candle],
-    mask: &Mask,
+    direction_mask: &DirectionMask,
     strategy: &Strategy,
     costs: &Costs,
     conversions: &[Conversion],
     window: Option<&crate::validation::Interval>,
 ) -> Result<Execution> {
     match Index::build(data, costs, conversions, window)
-        .and_then(|index| index.replay(candles, mask, strategy))
+        .and_then(|index| index.replay(candles, direction_mask, strategy))
     {
         Ok(result) => Ok(result),
         Err(reason) => Ok(Execution {
-            replay: reference(data, candles, mask, strategy, costs, conversions, window)?,
+            replay: reference(data, candles, direction_mask, strategy, costs, conversions, window)?,
             used_index: false,
             fallback_reason: Some(reason),
             work: Work::default(),
@@ -330,7 +330,7 @@ impl<'a> Index<'a> {
     pub fn replay(
         &self,
         candles: &[Candle],
-        mask: &Mask,
+        direction_mask: &DirectionMask,
         strategy: &Strategy,
     ) -> Result<Execution> {
         if strategy.entry.is_some() {
@@ -338,7 +338,7 @@ impl<'a> Index<'a> {
                 replay: reference(
                     self.data,
                     candles,
-                    mask,
+                    direction_mask,
                     strategy,
                     self.costs,
                     self.conversions,
@@ -352,7 +352,7 @@ impl<'a> Index<'a> {
         let prepared = tick_engine::prepare_replay(
             self.data,
             candles,
-            mask,
+            direction_mask,
             strategy,
             self.costs,
             self.conversions,
@@ -371,7 +371,23 @@ impl<'a> Index<'a> {
         let mut unresolved = None;
         let mut blocked_through = None;
         let mut work = Work::default();
-        for i in mask.set_indices_prefix(prepared.visible)? {
+        for i in 0..prepared.visible {
+            let side = match strategy.side {
+                Side::Long => {
+                    if direction_mask.has_long(i) {
+                        Side::Long
+                    } else {
+                        continue;
+                    }
+                }
+                Side::Short => {
+                    if direction_mask.has_short(i) {
+                        Side::Short
+                    } else {
+                        continue;
+                    }
+                }
+            };
             if self
                 .window
                 .as_ref()
@@ -401,19 +417,19 @@ impl<'a> Index<'a> {
             };
             let (bid, ask) = self.quote(event_i)?;
             let entry =
-                crate::orders::market_from_effective(p, self.costs, bid, ask, strategy.side)?;
+                crate::orders::market_from_effective(p, self.costs, bid, ask, side)?;
             let reservation = crate::risk::size(
                 p,
                 self.costs,
                 crate::risk::Request {
                     equity: account.balance,
                     entry,
-                    mark: if strategy.side == Side::Long {
+                    mark: if side == Side::Long {
                         bid
                     } else {
                         ask
                     },
-                    side: strategy.side,
+                    side,
                     stop_with_exit_slip: distance
                         .checked_add(prepared.slip)
                         .ok_or("risk overflow")?,
@@ -421,7 +437,7 @@ impl<'a> Index<'a> {
                 },
             );
             let (reservation, (stop, target)) = match reservation
-                .and_then(|r| Ok((r, tick_engine::protective(entry, strategy.side, distance)?)))
+                .and_then(|r| Ok((r, tick_engine::protective(entry, side, distance)?)))
             {
                 Ok(v) => v,
                 Err(reason) => {
@@ -440,7 +456,7 @@ impl<'a> Index<'a> {
                     .timestamp_ms
                     .checked_add(contracts::MAX_HOLD_MS)
                     .ok_or("deadline overflow")?,
-                side: strategy.side,
+                side,
                 entry,
                 stop,
                 target,

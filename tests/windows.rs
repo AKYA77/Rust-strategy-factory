@@ -7,6 +7,7 @@ use rust_strategy_factory::{
     strategies::{EntryPlan, Features, Rule, Strategy},
     tick_engine::{self, Costs},
     validation::Interval,
+    indicators::DirectionMask,
 };
 fn input(extra: bool) -> Input {
     let mut ticks = vec![
@@ -75,16 +76,15 @@ fn strategy() -> Strategy {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 50,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
         entry: None,
     }
 }
 fn run(input: &Input, s: &Strategy, w: &Interval) -> tick_engine::Replay {
     let c = candles::build(input.dataset.as_ref().unwrap(), s.timeframe).unwrap();
-    let m = Features::new(&c, c.len() * 40)
-        .unwrap()
-        .signal(&s.rule)
-        .unwrap();
+    let mut features = Features::new(&c, c.len() * 40).unwrap();
+    let m = s.direction_mask(&mut features).unwrap();
     tick_engine::replay_window(
         input.dataset.as_ref().unwrap(),
         &c,
@@ -331,7 +331,7 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
     future.dataset.as_ref().unwrap().verify().unwrap();
     let mut s = strategy();
     s.stop_ticks = 100;
-    s.rule = Rule::BollingerCross {
+    s.long_rule = Rule::BollingerCross {
         window: 20,
         multiple_bps: 20000,
         upper: true,
@@ -345,7 +345,11 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
             Timeframe::M1
         )
         .unwrap()
-        .signal(&s.rule)
+        .signal(&Rule::BollingerCross {
+            window: 20,
+            multiple_bps: 20000,
+            upper: true,
+        })
         .unwrap_err()
         .contains("overflow")
     );
@@ -439,7 +443,7 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
 
 #[test]
 fn malformed_serialized_masks_fail_validation_without_index_panics() {
-    use rust_strategy_factory::indicators::Mask;
+    use rust_strategy_factory::indicators::DirectionMask;
     let input = input(false);
     let s = strategy();
     let c = candles::build(input.dataset.as_ref().unwrap(), Timeframe::M1).unwrap();
@@ -451,7 +455,7 @@ fn malformed_serialized_masks_fail_validation_without_index_panics() {
         serde_json::json!({"words":[],"len":c.len()}),
         serde_json::json!({"words":[u64::MAX],"len":c.len()}),
     ] {
-        let malformed: Mask = serde_json::from_value(value).unwrap();
+        let malformed: DirectionMask = serde_json::from_value(value).unwrap();
         assert!(malformed.validate().is_err());
         assert!(
             tick_engine::replay_window(

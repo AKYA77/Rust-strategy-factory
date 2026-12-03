@@ -33,11 +33,13 @@ fn run(tail: Vec<Tick>, side: Side, entry: EntryPlan) -> tick_engine::Replay {
         timeframe: Timeframe::M1,
         side,
         stop_ticks: 50,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
         entry: Some(entry),
     };
     let c = candles::build(&d, s.timeframe).unwrap();
-    let m = Features::new(&c, 1000).unwrap().signal(&s.rule).unwrap();
+    let mut features = Features::new(&c, 1000).unwrap();
+    let m = s.direction_mask(&mut features).unwrap();
     tick_engine::replay(
         &d,
         &c,
@@ -157,7 +159,7 @@ fn legacy_market_identity_is_unchanged_and_entry_policy_is_not_deduplicated() {
         timeframe: s.timeframe,
         side: s.side,
         stop_ticks: s.stop_ticks,
-        rule: s.rule.clone(),
+        rule: s.long_rule.clone(),
     };
     assert_eq!(
         s.identity().unwrap(),

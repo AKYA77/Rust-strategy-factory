@@ -11,7 +11,8 @@ fn strategy(stop_ticks: i64) -> Strategy {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks,
-        rule: Rule::Rising { lookback: 2 },
+        long_rule: Rule::Rising { lookback: 2 },
+        short_rule: Rule::Falling { lookback: 2 },
         entry: None,
     }
 }

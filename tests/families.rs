@@ -3,6 +3,7 @@ use rust_strategy_factory::{
     indicators,
     strategies::{self, Family, Features, Rule},
 };
+use indicators::DirectionMask;
 use std::collections::{BTreeMap, BTreeSet};
 fn fixture() -> Vec<Candle> {
     // Deterministic multi-regime fixture with known truth: every typed family
@@ -65,7 +66,8 @@ fn every_family_has_valid_unique_templates_and_actual_nonzero_signal_cohorts() {
     let mut f = Features::new(&c, c.len() * 40).unwrap();
     for candidate in &candidates {
         candidate.strategy.canonical().unwrap();
-        let n = f.signal(&candidate.strategy.rule).unwrap().count();
+        let dm = candidate.strategy.direction_mask(&mut f).unwrap();
+        let n = dm.count_actions();
         *counts.entry(candidate.family).or_insert(0) += n;
         assert!(
             ids.insert(candidate.strategy.identity().unwrap()),
@@ -96,17 +98,17 @@ fn all_family_signals_are_prefix_causal_and_reusable() {
         .into_iter()
         .filter(|c| c.strategy.timeframe == Timeframe::M1)
     {
-        let a = f.signal(&candidate.strategy.rule).unwrap();
-        let b = p.signal(&candidate.strategy.rule).unwrap();
+        let dm_a = candidate.strategy.direction_mask(&mut f).unwrap();
+        let dm_b = candidate.strategy.direction_mask(&mut p).unwrap();
         for i in 0..prefix.len() {
             assert_eq!(
-                a.get(i),
-                b.get(i),
+                dm_a.has_long(i),
+                dm_b.has_long(i),
                 "future leakage in {:?}",
                 candidate.family
             );
         }
-        assert_eq!(a, f.signal(&candidate.strategy.rule).unwrap());
+        assert_eq!(dm_a, candidate.strategy.direction_mask(&mut f).unwrap());
     }
 }
 #[test]
@@ -282,8 +284,13 @@ fn every_family_reaches_nonzero_closed_tick_trades_on_actual_synthetic_events() 
                 session_hour: 7,
             };
             let mask = f.signal(&rule).unwrap();
+            let direction_mask = DirectionMask::from_bools(
+                (0..c.len()).map(|i| mask.get(i)),
+                std::iter::repeat(false),
+            )
+            .unwrap();
             assert!(
-                mask.count() > 0,
+                direction_mask.count_actions() > 0,
                 "ORB must produce at least one causal signal on a known completed range"
             );
             let strategy = candidates
@@ -300,7 +307,7 @@ fn every_family_reaches_nonzero_closed_tick_trades_on_actual_synthetic_events() 
             let replay = tick_engine::replay(
                 &d,
                 &c,
-                &mask,
+                &direction_mask,
                 &strategy,
                 &Costs::default(),
                 &vec![Conversion::usd(); d.ticks.len()],
@@ -319,18 +326,23 @@ fn every_family_reaches_nonzero_closed_tick_trades_on_actual_synthetic_events() 
                     && candidate.strategy.timeframe == Timeframe::M1
                     && candidate.strategy.side == rust_strategy_factory::contracts::Side::Long
                     && candidate.strategy.stop_ticks == 150
-                    && f.signal(&candidate.strategy.rule).unwrap().count() > 0
+                    && f.signal(&candidate.strategy.long_rule).unwrap().count() > 0
             })
             .unwrap_or_else(|| {
                 panic!("no signal-producing checkpoint for family {family:?} with stop_ticks 150")
             })
             .strategy
             .clone();
-        let mask = f.signal(&strategy.rule).unwrap();
+        let mask = f.signal(&strategy.long_rule).unwrap();
+        let direction_mask = DirectionMask::from_bools(
+            (0..c.len()).map(|i| mask.get(i)),
+            std::iter::repeat(false),
+        )
+        .unwrap();
         let r = tick_engine::replay(
             &d,
             &c,
-            &mask,
+            &direction_mask,
             &strategy,
             &Costs::default(),
             &vec![Conversion::usd(); d.ticks.len()],

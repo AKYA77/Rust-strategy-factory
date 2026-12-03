@@ -58,7 +58,8 @@ fn plan() -> Plan {
             timeframe: Timeframe::M1,
             side: Side::Long,
             stop_ticks: 100,
-            rule: Rule::Rising { lookback: 2 },
+            long_rule: Rule::Rising { lookback: 2 },
+            short_rule: Rule::Falling { lookback: 2 },
             entry: None,
         }],
         costs: Default::default(),
@@ -479,13 +480,15 @@ fn frozen_protocol_replays_actual_higher_timeframe_candidates() {
     let mut registry = Registry::open(&dir.join("state.sqlite")).unwrap();
     let mut input = input();
     let mut plan = plan();
-    plan.candidates[0].rule = Rule::All(vec![
+    let higher_rule = Rule::All(vec![
         Rule::Rising { lookback: 1 },
         Rule::HigherTimeframe {
             timeframe: Timeframe::M5,
             rule: Box::new(Rule::Rising { lookback: 1 }),
         },
     ]);
+    plan.candidates[0].long_rule = higher_rule.clone();
+    plan.candidates[0].short_rule = higher_rule;
     let result = science::execute(
         &mut registry,
         &mut input,

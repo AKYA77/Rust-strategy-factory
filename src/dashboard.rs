@@ -2911,7 +2911,8 @@ mod training_lineage_tests {
             entry: None,
             stop_ticks: 100,
             stop_policy: None,
-            rule: crate::strategies::Rule::AboveMean { window: 100000 },
+            long_rule: crate::strategies::Rule::AboveMean { window: 100000 },
+            short_rule: crate::strategies::Rule::AboveMean { window: 100000 },
         };
         let parent = research::evaluate(
             &mut registry,

@@ -676,17 +676,18 @@ pub fn study(
         let facts = crate::corpus::source_facts(dir, &corpus_spec)?;
         let candles_vec =
             crate::corpus::candle_context(dir, &corpus_spec, strategy.timeframe, max_candles)?;
-        let mask = crate::corpus::signals(dir, &corpus_spec, strategy, max_candles, feature_cells)?;
+        let direction_mask =
+            crate::corpus::signals(dir, &corpus_spec, strategy, max_candles, feature_cells)?;
         events += facts.events();
         candles += candles_vec.len();
-        signals += mask.count();
+        signals += direction_mask.count_actions();
         months.push(MonthStudy {
             year: month.year,
             month: month.month,
             corpus_identity: corpus_spec.identity()?,
             events: facts.events(),
             candles: candles_vec.len(),
-            signals: mask.count(),
+            signals: direction_mask.count_actions(),
             first_ms: facts.first().timestamp_ms,
             last_ms: facts.latest().timestamp_ms,
         });
@@ -842,7 +843,10 @@ pub fn diversity(
             let canonical = strategy.canonical()?;
             let len = mask.len();
             let mut dense = vec![false; len];
-            for index in mask.set_indices()? {
+            for index in mask.set_indices_long_prefix(len)? {
+                dense[index] = true;
+            }
+            for index in mask.set_indices_short_prefix(len)? {
                 dense[index] = true;
             }
             let timeframe = canonical.timeframe;
@@ -2524,7 +2528,8 @@ mod tests {
             timeframe: crate::candles::Timeframe::M1,
             side: crate::contracts::Side::Long,
             stop_ticks: 100,
-            rule: crate::strategies::Rule::AboveMean { window: 2 },
+            long_rule: crate::strategies::Rule::AboveMean { window: 2 },
+            short_rule: crate::strategies::Rule::AboveMean { window: 2 },
             entry: None,
             stop_policy: None,
         }

@@ -97,7 +97,8 @@ fn strategies() -> Vec<Strategy> {
         timeframe: Timeframe::M1,
         side: if i % 2 == 0 { Side::Long } else { Side::Short },
         stop_ticks: 100,
-        rule,
+        long_rule: rule.clone(),
+        short_rule: rule,
         entry: None,
         stop_policy: None,
     })
@@ -1370,7 +1371,8 @@ fn parent_to_child_improvement_cycle_is_evaluated() {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
-        rule: parent_rule,
+        long_rule: parent_rule.clone(),
+        short_rule: parent_rule,
         entry: None,
         stop_policy: None,
     };
@@ -1415,7 +1417,8 @@ fn parent_to_child_improvement_cycle_is_evaluated() {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
-        rule: child_rule,
+        long_rule: child_rule.clone(),
+        short_rule: child_rule,
         entry: None,
         stop_policy: None,
     };

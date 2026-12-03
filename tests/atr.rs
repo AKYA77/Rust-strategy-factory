@@ -12,7 +12,8 @@ fn strategy() -> Strategy {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 30,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
         entry: None,
         stop_policy: Some(Policy::Atr {
             window: 2,
@@ -66,14 +67,12 @@ fn market() -> Dataset {
 }
 fn run(input: &Dataset, s: &Strategy) -> tick_engine::Replay {
     let c = candles::build(input, s.timeframe).unwrap();
-    let mask = Features::with_context(&c, 100000, input, s.timeframe)
-        .unwrap()
-        .signal(&s.rule)
-        .unwrap();
+    let mut features = Features::with_context(&c, 100000, input, s.timeframe).unwrap();
+    let direction_mask = s.direction_mask(&mut features).unwrap();
     tick_engine::replay(
         input,
         &c,
-        &mask,
+        &direction_mask,
         s,
         &Costs::default(),
         &vec![Conversion::usd(); input.ticks.len()],
@@ -178,10 +177,9 @@ fn atr_market_stop_has_independently_calculated_risk_volume_and_three_r_target()
     let future = dataset(future);
     let s = strategy();
     let c = candles::build(&future, Timeframe::M1).unwrap();
-    let mask = Features::with_context(&c, 100000, &future, Timeframe::M1)
-        .unwrap()
-        .signal(&s.rule)
+    let mut features = Features::with_context(&c, 100000, &future, Timeframe::M1)
         .unwrap();
+    let mask = s.direction_mask(&mut features).unwrap();
     let scoped = tick_engine::replay_window(
         &future,
         &c,

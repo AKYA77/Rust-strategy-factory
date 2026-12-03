@@ -23,11 +23,12 @@ pub fn crossover(parent: &Strategy, donor: &Strategy, conjunction: bool) -> Resu
         return Err("crossover requires matching direction and primary timeframe".into());
     }
     let mut child = parent.clone();
-    child.rule = if conjunction {
-        Rule::All(vec![parent.rule, donor.rule])
+    child.long_rule = if conjunction {
+        Rule::All(vec![parent.long_rule.clone(), donor.long_rule.clone()])
     } else {
-        Rule::Any(vec![parent.rule, donor.rule])
+        Rule::Any(vec![parent.long_rule.clone(), donor.long_rule.clone()])
     };
+    child.short_rule = child.long_rule.clone();
     // Revalidate the normalized tree: Boolean flattening can expose arity limits.
     child.canonical()?.canonical()
 }
@@ -37,16 +38,17 @@ pub fn cases(parent: &Strategy, costs: &Costs, seed: u64) -> Result<Vec<Case>> {
     costs.validate()?;
     let mut raw = Vec::new();
     // Relax one direct Boolean term, bounded by the existing grammar's arity.
-    if let Rule::All(terms) | Rule::Any(terms) = &parent.rule {
+    if let Rule::All(terms) | Rule::Any(terms) = &parent.long_rule {
         for index in 0..terms.len() {
             let mut terms = terms.clone();
             terms.remove(index);
             let mut child = parent.clone();
-            child.rule = if matches!(parent.rule, Rule::All(_)) {
+            child.long_rule = if matches!(parent.long_rule, Rule::All(_)) {
                 Rule::All(terms)
             } else {
                 Rule::Any(terms)
             };
+            child.short_rule = child.long_rule.clone();
             raw.push((format!("structural-drop-term-{index}"), child));
         }
     }
@@ -59,8 +61,8 @@ pub fn cases(parent: &Strategy, costs: &Costs, seed: u64) -> Result<Vec<Case>> {
     {
         for window in [20, 10] {
             let mut child = parent.clone();
-            child.rule = Rule::All(vec![
-                parent.rule.clone(),
+            child.long_rule = Rule::All(vec![
+                parent.long_rule.clone(),
                 Rule::HigherTimeframe {
                     timeframe,
                     rule: Box::new(if parent.side == Side::Long {
@@ -70,6 +72,7 @@ pub fn cases(parent: &Strategy, costs: &Costs, seed: u64) -> Result<Vec<Case>> {
                     }),
                 },
             ]);
+            child.short_rule = child.long_rule.clone();
             raw.push((
                 format!("structural-add-prior-higher-mean{window}-{timeframe:?}"),
                 child,
@@ -78,13 +81,13 @@ pub fn cases(parent: &Strategy, costs: &Costs, seed: u64) -> Result<Vec<Case>> {
     }
     static TEMPLATES: std::sync::OnceLock<Vec<strategies::Candidate>> = std::sync::OnceLock::new();
     let templates = TEMPLATES.get_or_init(strategies::family_checkpoints);
-    let mut seen_rules = BTreeSet::from([data::hash(&parent.rule)?]);
+    let mut seen_rules = BTreeSet::from([data::hash(&parent.long_rule)?]);
     let mut donors = Vec::new();
     for donor in templates
         .iter()
         .filter(|c| c.strategy.side == parent.side && c.strategy.timeframe == parent.timeframe)
     {
-        let rule_id = data::hash(&donor.strategy.rule.canonical()?)?;
+        let rule_id = data::hash(&donor.strategy.long_rule.canonical()?)?;
         if seen_rules.insert(rule_id.clone()) {
             donors.push((
                 data::hash(&(VERSION, seed, &rule_id))?,

@@ -29,7 +29,8 @@ fn real_historical_structural_pipeline() {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
         entry: None,
         stop_policy: None,
     };
@@ -55,12 +56,13 @@ fn real_historical_structural_pipeline() {
 
         let candles = corpus::candle_context(output, &spec, Timeframe::M1, 1_000_000).unwrap();
         assert!(!candles.is_empty());
-        let mask = corpus::signals(output, &spec, &strategy, 1_000_000, 1_000_000).unwrap();
-        assert!(mask.count() > 0, "{instrument} produced no signals");
+        let direction_mask =
+            corpus::signals(output, &spec, &strategy, 1_000_000, 1_000_000).unwrap();
+        assert!(direction_mask.count_actions() > 0, "{instrument} produced no signals");
 
         total_events += facts.events();
         total_candles += candles.len();
-        total_signals += mask.count();
+        total_signals += direction_mask.count_actions();
     }
     assert!(total_events > 0 && total_candles > 0 && total_signals > 0);
 }
@@ -84,7 +86,8 @@ fn real_historical_study_report() {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
         entry: None,
         stop_policy: None,
     };
@@ -130,7 +133,8 @@ fn real_historical_diagnostic_execution() {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
         entry: None,
         stop_policy: None,
     };

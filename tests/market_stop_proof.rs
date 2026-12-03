@@ -24,7 +24,8 @@ fn independent_necessary_condition_matches_reserve_for_all_profiles_sides_and_co
                     timeframe: Timeframe::M1,
                     side,
                     stop_ticks: required_ticks - 1,
-                    rule: Rule::Rising { lookback: 1 },
+                    long_rule: Rule::Rising { lookback: 1 },
+                    short_rule: Rule::Rising { lookback: 1 },
                     entry: None,
                     stop_policy: None,
                 };
@@ -78,7 +79,8 @@ fn proof_refuses_pending_adaptive_and_tampered_contexts() {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 30,
-        rule: Rule::Rising { lookback: 1 },
+        long_rule: Rule::Rising { lookback: 1 },
+        short_rule: Rule::Rising { lookback: 1 },
         entry: None,
         stop_policy: None,
     };

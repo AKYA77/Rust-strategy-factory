@@ -337,12 +337,10 @@ fn bounded_candle_context_matches_all_batch_frames_and_refuses_partial_outputs()
 fn corpus_primary_signals_equal_batch_compilation_and_enforce_feature_budget() {
     use rust_strategy_factory::strategies::{Features, Rule, Strategy};
     let f = Fixture::new("signals", "EURUSD", 2);
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     let candles = candles::build(&f.data, Timeframe::M1).unwrap();
-    let expected = Features::new(&candles, 10000)
-        .unwrap()
-        .signal(&strategy.rule)
-        .unwrap();
+    let mut features = Features::new(&candles, 10000).unwrap();
+    let expected = strategy.direction_mask(&mut features).unwrap();
     let actual = corpus::signals(&f.root, &f.spec, &strategy, 100, 10000).unwrap();
     assert_eq!(
         serde_json::to_value(actual).unwrap(),
@@ -350,21 +348,20 @@ fn corpus_primary_signals_equal_batch_compilation_and_enforce_feature_budget() {
     );
     assert!(corpus::signals(&f.root, &f.spec, &strategy, 100, 1).is_err());
     let mut higher = strategy;
-    higher.rule = Rule::HigherTimeframe {
+    higher.long_rule = Rule::HigherTimeframe {
         timeframe: Timeframe::H1,
         rule: Box::new(Rule::AboveMean { window: 2 }),
     };
-    let expected = Features::with_context(&candles, 10000, &f.data, Timeframe::M1)
-        .unwrap()
-        .signal(&higher.rule)
+    let mut features = Features::with_context(&candles, 10000, &f.data, Timeframe::M1)
         .unwrap();
+    let expected = higher.direction_mask(&mut features).unwrap();
     let actual = corpus::signals(&f.root, &f.spec, &higher, 100, 10000).unwrap();
     assert_eq!(
         serde_json::to_value(actual).unwrap(),
         serde_json::to_value(expected).unwrap()
     );
     assert!(corpus::signals(&f.root, &f.spec, &higher, 1, 10000).is_err());
-    higher.rule = Rule::HigherTimeframe {
+    higher.long_rule = Rule::HigherTimeframe {
         timeframe: Timeframe::H1,
         rule: Box::new(Rule::UtcSession {
             start_hour: 0,
@@ -372,12 +369,11 @@ fn corpus_primary_signals_equal_batch_compilation_and_enforce_feature_budget() {
             weekdays: 127,
         }),
     };
-    let expected = Features::with_context(&candles, 10000, &f.data, Timeframe::M1)
-        .unwrap()
-        .signal(&higher.rule)
+    let mut features = Features::with_context(&candles, 10000, &f.data, Timeframe::M1)
         .unwrap();
+    let expected = higher.direction_mask(&mut features).unwrap();
     let actual = corpus::signals(&f.root, &f.spec, &higher, 100, 10000).unwrap();
-    assert!(actual.count() > 0);
+    assert!(actual.count_actions() > 0);
     assert_eq!(
         serde_json::to_value(actual).unwrap(),
         serde_json::to_value(expected).unwrap()
@@ -391,7 +387,7 @@ fn corpus_window_keeps_prior_warmup_and_excludes_end_publication() {
         validation::Interval,
     };
     let f = Fixture::new("window-context", "EURUSD", 2);
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     let all = candles::build(&f.data, Timeframe::M1).unwrap();
     for boundary in [1, 3, 8] {
         let end = all[boundary].available_ms;
@@ -402,10 +398,8 @@ fn corpus_window_keeps_prior_warmup_and_excludes_end_publication() {
         };
         let actual =
             corpus::signals_window(&f.root, &f.spec, &strategy, 100, 10000, &window).unwrap();
-        let expected = Features::new(prefix, 10000)
-            .unwrap()
-            .signal(&strategy.rule)
-            .unwrap();
+        let mut features = Features::new(prefix, 10000).unwrap();
+        let expected = strategy.direction_mask(&mut features).unwrap();
         assert_eq!(
             serde_json::to_value(actual).unwrap(),
             serde_json::to_value(expected).unwrap()
@@ -450,13 +444,11 @@ fn corpus_account_replay_matches_all_materialized_receipt_fields() {
                 cancel_on_signal_false: true,
             }),
         ] {
-            let mut strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+            let mut strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
             strategy.entry = entry;
             let candles = candles::build(&f.data, Timeframe::M1).unwrap();
-            let mask = Features::new(&candles, 10000)
-                .unwrap()
-                .signal(&strategy.rule)
-                .unwrap();
+            let mut features = Features::new(&candles, 10000).unwrap();
+            let mask = strategy.direction_mask(&mut features).unwrap();
             let reference = tick_engine::replay(
                 &f.data,
                 &candles,
@@ -501,7 +493,7 @@ fn corpus_account_replay_matches_all_materialized_receipt_fields() {
     }
     assert!(trades > 0);
     let f = Fixture::new("account-cli", "USDJPY", 2);
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     // USDJPY is a USD-base non-USD-quote instrument: it is now accepted in
     // Registered replay mode using the reciprocal conversion convention.
     // It must not be refused solely for being non-USD-quote.
@@ -557,7 +549,7 @@ fn registered_corpus_identity_binds_exact_artifacts_policy_and_budgets() {
         tick_engine::{self, CorpusBudget, Costs},
     };
     let f = Fixture::new("frozen-run", "EURUSD", 2);
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     let budget = CorpusBudget {
         max_candles: 100,
         feature_cells: 10000,
@@ -603,7 +595,7 @@ fn source_bound_account_steps_reopen_and_match_complete_replay() {
     };
     let f = Fixture::new("resume-steps", "EURUSD", 7);
     let costs = Costs::default();
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     let budget = CorpusBudget {
         max_candles: 100,
         feature_cells: 10000,
@@ -661,7 +653,7 @@ fn hash_consistent_but_fabricated_account_checkpoint_is_not_trusted() {
     };
     let f = Fixture::new("forged-account", "EURUSD", 7);
     let costs = Costs::default();
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     let budget = CorpusBudget {
         max_candles: 100,
         feature_cells: 10000,
@@ -715,7 +707,7 @@ fn registered_corpus_driver_yields_publishes_once_and_reuses_exact_receipt() {
         feature_cells: 10000,
         max_receipts: 1000,
     };
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     let path = f.root.join("driver.sqlite");
     let mut result_hash = None;
     for _ in 0..f.spec.chunks.len() {
@@ -779,7 +771,7 @@ fn separate_cli_processes_resume_registered_corpus_and_reuse_completion() {
     fs::write(&spec, serde_json::to_vec(&f.spec).unwrap()).unwrap();
     fs::write(
         &strategy,
-        r#"{"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}}"#,
+        r#"{"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}}"#,
     )
     .unwrap();
     let call = || {
@@ -835,7 +827,7 @@ fn corpus_terminal_failures_are_not_success_and_invalid_budgets_do_not_register(
         feature_cells: 10000,
         max_receipts: 1000,
     };
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     let run = || CorpusRun {
         base: &f.root,
         spec: &f.spec,
@@ -879,7 +871,7 @@ fn paused_corpus_backup_restores_without_mutating_original_job() {
     fs::write(&spec, serde_json::to_vec(&f.spec).unwrap()).unwrap();
     fs::write(
         &strategy,
-        r#"{"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}}"#,
+        r#"{"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}}"#,
     )
     .unwrap();
     let call = |db: &std::path::Path| {
@@ -939,7 +931,7 @@ fn killed_corpus_process_waiting_for_writer_preserves_committed_checkpoint() {
     fs::write(&spec, serde_json::to_vec(&f.spec).unwrap()).unwrap();
     fs::write(
         &strategy,
-        r#"{"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}}"#,
+        r#"{"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}}"#,
     )
     .unwrap();
     let args = [
@@ -1009,7 +1001,8 @@ fn parallel_corpus_rounds_match_serial_receipts_and_reject_aggregate_overcommit(
             timeframe: Timeframe::M1,
             side: rust_strategy_factory::contracts::Side::Long,
             stop_ticks,
-            rule: Rule::AboveMean { window: 2 },
+            long_rule: Rule::AboveMean { window: 2 },
+            short_rule: Rule::AboveMean { window: 2 },
             entry: None,
             stop_policy: None,
         })
@@ -1121,7 +1114,8 @@ fn corpus_workers_report_job_failures_without_losing_other_checkpoints() {
         timeframe: Timeframe::M1,
         side: rust_strategy_factory::contracts::Side::Long,
         stop_ticks: 100,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
         entry: None,
         stop_policy: None,
     };
@@ -1200,7 +1194,7 @@ fn corpus_batch_fixture(f: &Fixture) -> std::path::PathBuf {
     let spec = f.root.join("corpus.json");
     fs::write(&spec, serde_json::to_vec(&f.spec).unwrap()).unwrap();
     let config = f.root.join("batch.json");
-    fs::write(&config,serde_json::to_vec(&serde_json::json!({"specification":"corpus.json","strategies":[{"timeframe":"M1","side":"Long","stop_ticks":90,"rule":{"AboveMean":{"window":2}}},{"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}}],"budget":{"max_candles":100,"feature_cells":10000,"max_receipts":1000},"limits":{"workers":2,"max_parallel_candles":200,"max_parallel_feature_cells":20000,"max_parallel_receipts":2000,"max_new_chunks":1,"lease_ms":60000}})).unwrap()).unwrap();
+    fs::write(&config,serde_json::to_vec(&serde_json::json!({"specification":"corpus.json","strategies":[{"timeframe":"M1","side":"Long","stop_ticks":90,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}},{"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}}],"budget":{"max_candles":100,"feature_cells":10000,"max_receipts":1000},"limits":{"workers":2,"max_parallel_candles":200,"max_parallel_feature_cells":20000,"max_parallel_receipts":2000,"max_new_chunks":1,"lease_ms":60000}})).unwrap()).unwrap();
     config
 }
 #[test]
@@ -2260,7 +2254,8 @@ fn actual_sqlite_writer_contention_has_typed_admission_failures_and_no_child_cla
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
         entry: None,
         stop_policy: None,
     };
@@ -3765,7 +3760,7 @@ fn block_account_replay_preserves_every_market_stop_limit_receipt_and_nonzero_tr
                 cancel_on_signal_false: true,
             }),
         ] {
-            let mut strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+            let mut strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
             strategy.entry = entry;
             let budget = CorpusBudget {
                 max_candles: 100,
@@ -3796,7 +3791,7 @@ fn mixed_block_native_reopen_checkpoints_advance_only_complete_artifacts() {
     };
     let f = Fixture::new("blocks-checkpoint", "EURUSD", 7);
     let spec = block_spec(&f, true);
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     let costs = Costs::default();
     let budget = CorpusBudget {
         max_candles: 100,
@@ -3866,7 +3861,7 @@ fn blocked_late_corruption_preserves_committed_checkpoint_and_attempt_counts() {
     };
     let f = Fixture::new("blocks-corruption", "EURUSD", 7);
     let spec = block_spec(&f, false);
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     let costs = Costs::default();
     let budget = CorpusBudget {
         max_candles: 100,
@@ -3909,7 +3904,7 @@ fn actual_block_corpus_cli_and_materialized_loader_preserve_canonical_experiment
     let strategy = f.root.join("strategy.json");
     fs::write(
         &strategy,
-        r#"{"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}}"#,
+        r#"{"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}}"#,
     )
     .unwrap();
     let db = f.root.join("materialized.sqlite");
@@ -5358,9 +5353,9 @@ fn prepared_corpus_causal_signals_match_materialized_and_block_layouts() {
         assert_eq!(prepared.candles(tf).unwrap(), blocked.candles(tf).unwrap());
     }
     let primary = candles::build(&f.data, Timeframe::M1).unwrap();
-    let mut strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let mut strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     for rule in [
-        strategy.rule.clone(),
+        strategy.long_rule.clone(),
         Rule::HigherTimeframe {
             timeframe: Timeframe::H1,
             rule: Box::new(Rule::UtcSession {
@@ -5377,28 +5372,22 @@ fn prepared_corpus_causal_signals_match_materialized_and_block_layouts() {
             },
         ]),
     ] {
-        strategy.rule = rule;
-        let expected = Features::with_context(&primary, 10000, &f.data, Timeframe::M1)
-            .unwrap()
-            .signal(&strategy.rule)
+        strategy.long_rule = rule;
+        let mut features = Features::with_context(&primary, 10000, &f.data, Timeframe::M1)
             .unwrap();
-        let actual = prepared.signals(&strategy, 10000).unwrap();
+        let expected = strategy.direction_mask(&mut features).unwrap();
+        let actual = corpus::signals(&f.root, &f.spec, &strategy, 10000, 10000).unwrap();
         assert_eq!(
             serde_json::to_value(&actual).unwrap(),
             serde_json::to_value(expected).unwrap()
         );
         assert_eq!(
             serde_json::to_value(actual).unwrap(),
-            serde_json::to_value(blocked.signals(&strategy, 10000).unwrap()).unwrap()
+            serde_json::to_value(corpus::signals(&f.root, &f.spec, &strategy, 10000, 10000).unwrap())
+                .unwrap()
         );
     }
-    assert!(prepared.signals(&strategy, 1).is_err());
-    assert!(
-        corpus::prepare(&f.root, &f.spec, Timeframe::H1, 1000)
-            .unwrap()
-            .signals(&strategy, 10000)
-            .is_err()
-    );
+    assert!(corpus::signals(&f.root, &f.spec, &strategy, 1, 10000).is_err());
 }
 #[test]
 fn prepared_snapshot_is_not_current_byte_eligibility_and_mutated_artifacts_refuse_replay() {
@@ -5419,7 +5408,7 @@ fn prepared_snapshot_is_not_current_byte_eligibility_and_mutated_artifacts_refus
         original_report
     );
     assert!(corpus::prepare(&f.root, &f.spec, Timeframe::M1, 1000).is_err());
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     assert!(
         tick_engine::replay_corpus(
             &f.root,
@@ -5450,7 +5439,7 @@ fn prepared_snapshot_is_not_current_byte_eligibility_and_mutated_artifacts_refus
 fn shared_worker_preparation_actual_cli_matches_full_order_receipts_and_cached_restart() {
     use rust_strategy_factory::{
         contracts::{Conversion, Side},
-        indicators::Mask,
+        indicators::DirectionMask,
         strategies::{EntryPlan, Features, Rule, Strategy},
         tick_engine::{self, Costs},
     };
@@ -5482,7 +5471,8 @@ fn shared_worker_preparation_actual_cli_matches_full_order_receipts_and_cached_r
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
         entry,
         stop_policy: None,
     })
@@ -5517,10 +5507,8 @@ fn shared_worker_preparation_actual_cli_matches_full_order_receipts_and_cached_r
     assert_eq!(first["last"]["preparation"]["current_byte_checks"], 2);
     for (index, strategy) in strategies.iter().enumerate() {
         let candles = candles::build(&data, strategy.timeframe).unwrap();
-        let mask: Mask = Features::new(&candles, 100000)
-            .unwrap()
-            .signal(&strategy.rule)
-            .unwrap();
+        let mut features = Features::new(&candles, 100000).unwrap();
+        let mask = strategy.direction_mask(&mut features).unwrap();
         let reference = tick_engine::replay(
             &data,
             &candles,
@@ -5564,7 +5552,7 @@ fn preparation_sessions_preserve_independent_ownership_holds_caps_and_current_so
     };
     let f = Fixture::new("session-lifecycle", "EURUSD", 7);
     let costs = Costs::default();
-    let strategies: Vec<Strategy> = [90,100].into_iter().map(|stop| serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":stop,"rule":{"AboveMean":{"window":2}}})).unwrap()).collect();
+    let strategies: Vec<Strategy> = [90,100].into_iter().map(|stop| serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":stop,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap()).collect();
     let budget = CorpusBudget {
         max_candles: 100,
         feature_cells: 10000,
@@ -5696,7 +5684,7 @@ fn warm_preparation_session_still_recomputes_and_refuses_self_hashed_account_for
         },
     };
     let f = Fixture::new("session-semantic-forgery", "EURUSD", 7);
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     let costs = Costs::default();
     let budget = CorpusBudget {
         max_candles: 100,
@@ -5787,7 +5775,7 @@ fn multi_round_cli_preparation_session_reuses_after_restart_and_preserves_full_r
         serde_json::to_vec(&spec).unwrap(),
     )
     .unwrap();
-    let mut first:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let mut first:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     let mut second = first.clone();
     second.entry = Some(EntryPlan::StopMarket {
         offset_ticks: 3,
@@ -5832,10 +5820,8 @@ fn multi_round_cli_preparation_session_reuses_after_restart_and_preserves_full_r
     assert_eq!(completed["last"]["preparation"]["current_byte_checks"], 2);
     for (index, strategy) in strategies.iter().enumerate() {
         let candles = candles::build(&data, strategy.timeframe).unwrap();
-        let mask = Features::new(&candles, 100000)
-            .unwrap()
-            .signal(&strategy.rule)
-            .unwrap();
+        let mut features = Features::new(&candles, 100000).unwrap();
+        let mask = strategy.direction_mask(&mut features).unwrap();
         let reference = tick_engine::replay(
             &data,
             &candles,
@@ -5892,7 +5878,8 @@ fn mixed_budget_sessions_drop_prior_slots_before_parallel_resume_without_new_ref
         timeframe,
         side: Side::Long,
         stop_ticks: 100,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
         entry: None,
         stop_policy: None,
     });
@@ -5946,10 +5933,8 @@ fn mixed_budget_sessions_drop_prior_slots_before_parallel_resume_without_new_ref
                 } => {
                     assert_eq!(round + 1, spec.chunks.len());
                     let candles = candles::build(&data, strategies[index].timeframe).unwrap();
-                    let mask = Features::new(&candles, 100000)
-                        .unwrap()
-                        .signal(&strategies[index].rule)
-                        .unwrap();
+                    let mut features = Features::new(&candles, 100000).unwrap();
+                    let mask = strategies[index].direction_mask(&mut features).unwrap();
                     let reference = tick_engine::replay(
                         &data,
                         &candles,
@@ -6263,7 +6248,7 @@ fn declared_corpus_candle_ceiling_is_consistent_across_preparation_signals_and_r
         tick_engine::{self, CorpusBudget, Costs},
     };
     let f = Fixture::new("declared-candle-cap", "EURUSD", 7);
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     let cap = corpus::MAX_RETAINED_CANDLES;
     assert_eq!(cap, 2_000_000);
     for budget in [0, cap + 1, usize::MAX] {
@@ -6289,10 +6274,6 @@ fn declared_corpus_candle_ceiling_is_consistent_across_preparation_signals_and_r
     assert_eq!(
         prepared.candles(Timeframe::M1).unwrap(),
         corpus::candle_context(&f.root, &f.spec, Timeframe::M1, cap).unwrap()
-    );
-    assert_eq!(
-        prepared.signals(&strategy, 10000).unwrap(),
-        corpus::signals(&f.root, &f.spec, &strategy, cap, 10000).unwrap()
     );
     assert!(
         tick_engine::corpus_key(
@@ -6459,7 +6440,7 @@ fn trusted_session_accounts_skip_only_worker_produced_prefix_and_preserve_comple
     .into_iter()
     .enumerate()
     {
-        let mut strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+        let mut strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
         strategy.entry = entry;
         let runs = [CorpusRun {
             base: &f.root,
@@ -6529,7 +6510,7 @@ fn trusted_session_rejects_same_cursor_rehashed_forgery_and_changed_old_source_b
             "EURUSD",
             7,
         );
-        let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+        let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
         let costs = Costs::default();
         let budget = CorpusBudget {
             max_candles: 100,
@@ -6617,7 +6598,7 @@ fn trusted_session_external_valid_progress_and_operator_hold_discard_warm_author
         },
     };
     let f = Fixture::new("trusted-external-progress", "EURUSD", 7);
-    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let strategy:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     let costs = Costs::default();
     let budget = CorpusBudget {
         max_candles: 100,

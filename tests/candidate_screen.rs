@@ -3,7 +3,7 @@ use rust_strategy_factory::{
     candles::{self, Timeframe},
     contracts::{Profile, Side},
     data::{self, Dataset, Tick},
-    indicators::Mask,
+    indicators::DirectionMask,
     strategies::{EntryPlan, Rule, Strategy},
     tick_engine::Costs,
 };
@@ -12,7 +12,8 @@ fn strategy() -> Strategy {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
-        rule: Rule::Rising { lookback: 1 },
+        long_rule: Rule::Rising { lookback: 1 },
+        short_rule: Rule::Rising { lookback: 1 },
         entry: None,
         stop_policy: None,
     }
@@ -45,7 +46,11 @@ fn dataset(hit: i64) -> Dataset {
 }
 fn estimate(d: &Dataset, s: &Strategy, costs: &Costs) -> candidate_screen::Estimate {
     let bars = candles::build(d, Timeframe::M1).unwrap();
-    let mask = Mask::from_bools((0..bars.len()).map(|i| i == 0));
+    let mask = DirectionMask::from_bools(
+        (0..bars.len()).map(|i| i == 0),
+        std::iter::repeat(false).take(bars.len()),
+    )
+    .unwrap();
     candidate_screen::estimate(d, &bars, &mask, s, costs, None).unwrap()
 }
 #[test]
@@ -144,7 +149,11 @@ fn unsupported_and_unclosed_models_escalate_without_fabricating_trades() {
 fn exclusive_window_does_not_consume_future_bar_or_exit() {
     let d = dataset(100350);
     let bars = candles::build(&d, Timeframe::M1).unwrap();
-    let mask = Mask::from_bools([true, false]);
+    let mask = DirectionMask::from_bools(
+        [true, false].into_iter().chain(std::iter::repeat(false).take(bars.len() - 2)),
+        std::iter::repeat(false).take(bars.len()),
+    )
+    .unwrap();
     let w = rust_strategy_factory::validation::Interval {
         start_ms: 60000,
         end_exclusive_ms: 120000,
@@ -211,7 +220,11 @@ fn model_budget_exhaustion_remains_a_partial_promoted_result() {
     )
     .unwrap();
     let bars = candles::build(&d, Timeframe::M1).unwrap();
-    let mask = Mask::from_bools((0..bars.len()).map(|_| true));
+    let mask = DirectionMask::from_bools(
+        (0..bars.len()).map(|_| true),
+        std::iter::repeat(false).take(bars.len()),
+    )
+    .unwrap();
     let e =
         candidate_screen::estimate(&d, &bars, &mask, &strategy(), &Costs::default(), None).unwrap();
     assert_eq!(e.bar_visits, candidate_screen::MAX_BAR_VISITS);
@@ -291,7 +304,7 @@ fn real_tick_target_before_same_bar_stop_is_a_detected_shadow_false_negative() {
     let s = strategy();
     let costs = Costs::default();
     let mut features = Features::with_context(&bars, 10000, &d, Timeframe::M1).unwrap();
-    let mask = features.signal(&s.rule).unwrap();
+    let mask = s.direction_mask(&mut features).unwrap();
     let e = candidate_screen::estimate(&d, &bars, &mask, &s, &costs, None).unwrap();
     let replay = tick_engine::replay(
         &d,

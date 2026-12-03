@@ -111,7 +111,8 @@ fn single_candidate() -> Vec<Strategy> {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
-        rule: Rule::Rising { lookback: 2 },
+        long_rule: Rule::Rising { lookback: 2 },
+        short_rule: Rule::Rising { lookback: 2 },
         entry: None,
     }]
 }

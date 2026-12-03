@@ -29,7 +29,7 @@ impl Fixture {
         let path = root.join("source.rsf");
         native::write(&path, &data::synthetic_fixture("EURUSD").unwrap()).unwrap();
         let spec = corpus::describe(std::slice::from_ref(&path), 100000).unwrap();
-        let strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+        let strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
         Self {
             root,
             path,

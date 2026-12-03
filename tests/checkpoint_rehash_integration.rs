@@ -84,7 +84,7 @@ impl Drop for Fixture {
     }
 }
 fn strategy(entry: Option<EntryPlan>) -> Strategy {
-    let mut s:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}})).unwrap();
+    let mut s:Strategy=serde_json::from_value(serde_json::json!({"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}})).unwrap();
     s.entry = entry;
     s
 }

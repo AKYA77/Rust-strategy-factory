@@ -612,7 +612,7 @@ fn leaf_primitives(rule: &Rule, out: &mut Vec<&'static str>) {
 /// broker/scientific fact; labels bind timeframe, side and the sorted leaf primitive set.
 pub fn diversity_class(strategy: &Strategy) -> String {
     let mut leaves = Vec::new();
-    leaf_primitives(&strategy.rule, &mut leaves);
+    leaf_primitives(&strategy.long_rule, &mut leaves);
     leaves.sort_unstable();
     leaves.dedup();
     format!(

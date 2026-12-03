@@ -21,7 +21,11 @@ fn parent() -> Strategy {
             window: 14,
             multiple_bps: 20000,
         }),
-        rule: Rule::All(vec![
+        long_rule: Rule::All(vec![
+            Rule::AboveMean { window: 2 },
+            Rule::Rising { lookback: 2 },
+        ]),
+        short_rule: Rule::All(vec![
             Rule::AboveMean { window: 2 },
             Rule::Rising { lookback: 2 },
         ]),
@@ -42,7 +46,7 @@ fn seeded_structure_is_bounded_canonical_distinct_and_preserves_execution() {
         serde_json::to_string(&exploration::cases(&s, &costs, 42).unwrap()).unwrap()
     );
     let mut equivalent = s.clone();
-    if let Rule::All(items) = &mut equivalent.rule {
+    if let Rule::All(items) = &mut equivalent.long_rule {
         items.reverse();
     }
     assert_eq!(
@@ -67,7 +71,7 @@ fn seeded_structure_is_bounded_canonical_distinct_and_preserves_execution() {
         assert!(seen.insert(case.strategy.identity().unwrap()));
         assert_eq!(case.strategy, case.strategy.canonical().unwrap());
         let mut expected = s.clone();
-        expected.rule = case.strategy.rule.clone();
+        expected.long_rule = case.strategy.long_rule.clone();
         assert_eq!(case.strategy, expected.canonical().unwrap());
         assert_eq!(
             serde_json::to_string(&case.costs).unwrap(),
@@ -85,14 +89,14 @@ fn crossover_refuses_mismatched_scope_contradiction_and_excess_complexity() {
     b.side = Side::Short;
     assert!(exploration::crossover(&a, &b, false).is_err());
     b = a.clone();
-    b.rule = Rule::BelowMean { window: 2 };
+    b.long_rule = Rule::BelowMean { window: 2 };
     assert!(exploration::crossover(&a, &b, true).is_err());
     let child = exploration::crossover(&a, &b, false).unwrap();
-    assert!(matches!(child.rule, Rule::Any(_)));
+    assert!(matches!(child.long_rule, Rule::Any(_)));
     let mut large = a.clone();
-    large.rule = Rule::Any((1..=8).map(|lookback| Rule::Rising { lookback }).collect());
+    large.long_rule = Rule::Any((1..=8).map(|lookback| Rule::Rising { lookback }).collect());
     let mut donor = a.clone();
-    donor.rule = Rule::Any((9..=16).map(|lookback| Rule::Rising { lookback }).collect());
+    donor.long_rule = Rule::Any((9..=16).map(|lookback| Rule::Rising { lookback }).collect());
     assert!(exploration::crossover(&large, &donor, false).is_err());
     assert!(
         exploration::cases(&large, &Costs::default(), 42)
@@ -101,7 +105,7 @@ fn crossover_refuses_mismatched_scope_contradiction_and_excess_complexity() {
             <= exploration::MAX_CASES
     );
     let mut invalid = a.clone();
-    invalid.rule = Rule::All(vec![]);
+    invalid.long_rule = Rule::All(vec![]);
     assert!(exploration::cases(&invalid, &Costs::default(), 0).is_err());
     let mut daily = a.clone();
     daily.timeframe = Timeframe::D1;

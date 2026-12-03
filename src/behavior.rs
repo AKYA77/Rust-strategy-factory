@@ -71,13 +71,16 @@ pub fn decisions(
         dataset,
         strategy.timeframe,
     )?;
-    let mask = features.signal(&strategy.rule)?;
-    mask.validate()?;
-    if mask.len() != visible {
+    let direction_mask = strategy.direction_mask(&mut features)?;
+    direction_mask.validate()?;
+    if direction_mask.len() != visible {
         return Err("behavioral decision vector length mismatch".into());
     }
     let mut vector = vec![false; visible];
-    for index in mask.set_indices()? {
+    for index in direction_mask.set_indices_long_prefix(visible)? {
+        vector[index] = true;
+    }
+    for index in direction_mask.set_indices_short_prefix(visible)? {
         vector[index] = true;
     }
     Ok((strategy.identity()?, strategy.timeframe, vector))

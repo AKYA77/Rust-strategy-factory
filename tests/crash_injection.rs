@@ -309,7 +309,7 @@ fn sigkill_during_checkpoint_write_preserves_chain_and_resumes() {
     fs::write(&spec_path, serde_json::to_vec(&spec).unwrap()).unwrap();
     fs::write(
         &strategy,
-        r#"{"timeframe":"M1","side":"Long","stop_ticks":100,"rule":{"AboveMean":{"window":2}}}"#,
+        r#"{"timeframe":"M1","side":"Long","stop_ticks":100,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}}"#,
     )
     .unwrap();
     let args = [

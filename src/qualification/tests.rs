@@ -22,7 +22,11 @@ fn strategy(window: usize) -> Strategy {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
-        rule: Rule::Donchian {
+        long_rule: Rule::Donchian {
+            window,
+            above: true,
+        },
+        short_rule: Rule::Donchian {
             window,
             above: true,
         },
@@ -412,7 +416,7 @@ fn diversity_class_groups_parameter_tweaks_and_ranking_is_exact() {
     let b = strategy(30);
     assert_eq!(diversity_class(&a), diversity_class(&b));
     let c = Strategy {
-        rule: Rule::RsiCross {
+        long_rule: Rule::RsiCross {
             window: 14,
             basis_points: 5000,
             above: true,
@@ -1118,7 +1122,8 @@ fn boards_enforce_capacity_diversity_and_never_fill_with_unqualified() {
     for (i, rule) in rules.into_iter().enumerate() {
         let mut b = f.bundle.clone();
         b.strategy = Strategy {
-            rule,
+            long_rule: rule.clone(),
+        short_rule: rule,
             ..b.strategy.clone()
         };
         b.concept_id = b.strategy.identity().unwrap();
@@ -1182,7 +1187,8 @@ fn boards_enforce_capacity_diversity_and_never_fill_with_unqualified() {
     // Rejected candidates never enter the board and stay in the archive.
     let mut rejected = f.bundle.clone();
     rejected.strategy = Strategy {
-        rule: Rule::Rising { lookback: 5 },
+        long_rule: Rule::Rising { lookback: 5 },
+        short_rule: Rule::Rising { lookback: 5 },
         ..rejected.strategy.clone()
     };
     rejected.concept_id = rejected.strategy.identity().unwrap();

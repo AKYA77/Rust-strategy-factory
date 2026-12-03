@@ -120,6 +120,9 @@ impl Order {
     pub fn state(&self) -> &State {
         &self.state
     }
+    pub fn side(&self) -> Side {
+        self.side
+    }
     pub fn cancel(&mut self, now_ms: i64) -> Result<bool> {
         if now_ms < self.last_ms {
             return Err("cancellation predates observed events".into());

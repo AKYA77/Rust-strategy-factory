@@ -100,12 +100,13 @@ pub fn strategy_cases(strategy: &Strategy, costs: &Costs) -> Result<Vec<Case>> {
             }
         }
     }
-    for (i, rule) in crate::neighborhood::rules(&strategy.rule)?
+    for (i, rule) in crate::neighborhood::rules(&strategy.long_rule)?
         .into_iter()
         .enumerate()
     {
         let mut neighbor = strategy.clone();
-        neighbor.rule = rule;
+        neighbor.long_rule = rule.clone();
+        neighbor.short_rule = rule;
         cases.push(Case {
             name: format!("rule-neighbor-{i}"),
             strategy: neighbor.canonical()?,

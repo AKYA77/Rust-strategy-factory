@@ -35,7 +35,8 @@ fn strategy(rule: Rule) -> Strategy {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 80,
-        rule,
+        long_rule: rule.clone(),
+        short_rule: rule,
         entry: None,
         stop_policy: None,
     }

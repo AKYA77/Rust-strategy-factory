@@ -305,8 +305,8 @@ fn bounds_reject_invalid_configuration_and_new_regions_are_not_repeats() {
                 dups += 1;
                 if dups <= 20 {
                     eprintln!(
-                        "DUP region={region} slot={slot} family={family:?} stop_ticks={} tf={:?} side={:?} rule={:?}",
-                        s.stop_ticks, s.timeframe, s.side, s.rule
+                        "DUP region={region} slot={slot} family={family:?} stop_ticks={} tf={:?} side={:?} long_rule={:?}",
+                        s.stop_ticks, s.timeframe, s.side, s.long_rule
                     );
                 }
             }

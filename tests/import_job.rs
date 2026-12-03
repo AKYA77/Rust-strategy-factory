@@ -422,18 +422,19 @@ fn assembled_source_preserves_nonzero_authoritative_replay_across_chunks_and_gap
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 50,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
         entry: None,
         stop_policy: None,
     };
     let replay = |d: &data::Dataset| {
         let c = candles::build(d, Timeframe::M1).unwrap();
         let mut features = Features::with_context(&c, 1_000_000, d, Timeframe::M1).unwrap();
-        let mask = features.signal(&strategy.rule).unwrap();
+        let direction_mask = strategy.direction_mask(&mut features).unwrap();
         tick_engine::replay(
             d,
             &c,
-            &mask,
+            &direction_mask,
             &strategy,
             &Costs::default(),
             &vec![Conversion::usd(); d.ticks.len()],

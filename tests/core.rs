@@ -39,13 +39,15 @@ fn strategy(side: Side) -> Strategy {
         side,
         entry: None,
         stop_ticks: 50,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
     }
 }
 fn run(d: &data::Dataset, side: Side) -> tick_engine::Replay {
     let s = strategy(side);
     let c = candles::build(d, s.timeframe).unwrap();
-    let m = Features::new(&c, 10000).unwrap().signal(&s.rule).unwrap();
+    let mut features = Features::new(&c, 10000).unwrap();
+    let m = s.direction_mask(&mut features).unwrap();
     tick_engine::replay(
         d,
         &c,
@@ -218,9 +220,9 @@ fn canonical_identity_and_bounded_shared_features() {
     let a = Rule::AboveMean { window: 5 };
     let b = Rule::Rising { lookback: 2 };
     let mut s = strategy(Side::Long);
-    s.rule = Rule::All(vec![a.clone(), b.clone(), a.clone()]);
+    s.long_rule = Rule::All(vec![a.clone(), b.clone(), a.clone()]);
     let id = s.identity().unwrap();
-    s.rule = Rule::All(vec![b, a]);
+    s.long_rule = Rule::All(vec![b, a]);
     assert_eq!(id, s.identity().unwrap());
     s.stop_ticks += 1;
     assert_ne!(id, s.identity().unwrap());
@@ -306,7 +308,8 @@ fn replay_rejects_candle_and_signal_tampering() {
     let d = sample(100300, 100310, 121000);
     let s = strategy(Side::Long);
     let mut c = candles::build(&d, s.timeframe).unwrap();
-    let m = Features::new(&c, 100).unwrap().signal(&s.rule).unwrap();
+    let mut features = Features::new(&c, 100).unwrap();
+    let m = s.direction_mask(&mut features).unwrap();
     c[0].bid.close += 1;
     assert!(
         tick_engine::replay(
@@ -361,7 +364,8 @@ fn an_already_crossed_initial_stop_cannot_later_be_counted_as_a_target() {
     let mut s = strategy(Side::Long);
     s.stop_ticks = 30;
     let c = candles::build(&d, s.timeframe).unwrap();
-    let mask = Features::new(&c, 1000).unwrap().signal(&s.rule).unwrap();
+    let mut features = Features::new(&c, 1000).unwrap();
+    let mask = s.direction_mask(&mut features).unwrap();
     let r = tick_engine::replay(
         &d,
         &c,

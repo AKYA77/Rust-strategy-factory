@@ -402,8 +402,212 @@ pub fn atr_outward(candles: &[crate::candles::Candle], window: usize) -> Result<
             state
                 .map(i64::try_from)
                 .transpose()
-                .map_err(|_| "ATR exceeds price representation")?,
+                .map_err(|_| "ATR exceeds price representation".to_string())?,
         );
     }
     Ok(out)
 }
+
+/// Per-bar direction decision for a single strategy identity.
+///
+/// Unlike [`Mask`] (one boolean meaning "entry active"), a direction mask
+/// answers: on this candle, does the strategy want LONG, SHORT, or SKIP?
+///
+/// This is the core of the bidirectional strategy contract: one strategy
+/// identity carries two rule sets (long_rule, short_rule) and selects a
+/// direction per completed candle. The same identity can trade LONG on
+/// session A, SHORT on session B, and SKIP on session C — all within one
+/// continuous backtest, never two separate strategies combined.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Direction {
+    /// Long entry: signal active on a bullish condition.
+    Long,
+    /// Short entry: signal active on a bearish condition.
+    Short,
+    /// Skip: neither direction has a valid signal, or signals conflict
+    /// (both rules fire on the same candle). No trade, no entry.
+    Skip,
+}
+
+impl Direction {
+    /// Direction sign for pricing / sizing arithmetic: Long = +1, Short = -1,
+    /// Skip = 0. Returns 0 for Skip so direction-sensitive arithmetic is safe.
+    pub fn sign(self) -> i8 {
+        match self {
+            Direction::Long => 1,
+            Direction::Short => -1,
+            Direction::Skip => 0,
+        }
+    }
+}
+
+/// A per-candle direction decision.
+///
+/// Backed by two dense masks (long, short) so both directions are inspectable
+/// per candle without expanding to a full Boolean vector. Validation ensures
+/// lengths match and no per-candle both-active edge is silently dropped: a
+/// candle where both rules fire is reported as Skip (conflict), not silently
+/// resolved to one side.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DirectionMask {
+    pub long: Mask,
+    pub short: Mask,
+    pub len: usize,
+}
+
+impl DirectionMask {
+    /// Build from long and short boolean vectors. Panics on length mismatch.
+    pub fn from_bools(
+        long_values: impl IntoIterator<Item = bool>,
+        short_values: impl IntoIterator<Item = bool>,
+    ) -> Result<Self> {
+        let mut long_words = Vec::new();
+        let mut short_words = Vec::new();
+        let mut len = 0usize;
+        let mut long_it = long_values.into_iter();
+        let mut short_it = short_values.into_iter();
+        let mut l = long_it.next();
+        let mut s = short_it.next();
+        while l.is_some() || s.is_some() {
+            let ll = l.take();
+            let ss = s.take();
+            l = long_it.next();
+            s = short_it.next();
+            match (ll, ss) {
+                (Some(l), Some(s)) => {
+                    if len % 64 == 0 {
+                        long_words.push(0);
+                        short_words.push(0);
+                    }
+                    if l {
+                        long_words[len / 64] |= 1 << (len % 64);
+                    }
+                    if s {
+                        short_words[len / 64] |= 1 << (len % 64);
+                    }
+                    len += 1;
+                }
+                (Some(_), None) => return Err("short mask shorter than long".into()),
+                (None, Some(_s)) => return Err("long mask shorter than short".into()),
+                (None, None) => {}
+            }
+        }
+        Ok(Self {
+            long: Mask::from_words(len, long_words)?,
+            short: Mask::from_words(len, short_words)?,
+            len,
+        })
+    }
+
+    /// Per-candle direction decision: Long if long-only, Short if short-only,
+    /// Skip if both or neither active on this candle.
+    pub fn decision(&self, i: usize) -> Direction {
+        if i >= self.len {
+            return Direction::Skip;
+        }
+        let long = self.long.get(i);
+        let short = self.short.get(i);
+        match (long, short) {
+            (true, false) => Direction::Long,
+            (false, true) => Direction::Short,
+            _ => Direction::Skip,
+        }
+    }
+
+    /// True on candles where the long rule fires alone.
+    pub fn has_long(&self, i: usize) -> bool {
+        i < self.len && self.long.get(i)
+    }
+
+    /// True on candles where the short rule fires alone.
+    pub fn has_short(&self, i: usize) -> bool {
+        i < self.len && self.short.get(i)
+    }
+
+    /// Long rule fires (may coincide with short — caller resolves conflict).
+    pub fn long_fires(&self, i: usize) -> bool {
+        i < self.len && self.long.get(i)
+    }
+
+    /// Short rule fires (may coincide with short — caller resolves conflict).
+    pub fn short_fires(&self, i: usize) -> bool {
+        i < self.len && self.short.get(i)
+    }
+
+    /// Number of completed candles.
+    pub fn len(&self) -> usize {
+        self.len
+    }
+
+    /// Number of candles where long fires.
+    pub fn count_long(&self) -> usize {
+        self.long.count()
+    }
+
+    /// Number of candles where short fires.
+    pub fn count_short(&self) -> usize {
+        self.short.count()
+    }
+
+    /// True when no candle fires either direction.
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+
+    /// Validate long signal prefix against expected long signals.
+    pub fn matches_long_prefix(&self, expected: &Mask, count: usize) -> Result<bool> {
+        self.long.matches_prefix(expected, count)
+    }
+
+    /// Validate short signal prefix against expected short signals.
+    pub fn matches_short_prefix(&self, expected: &Mask, count: usize) -> Result<bool> {
+        self.short.matches_prefix(expected, count)
+    }
+
+    /// Directional trade count: candles where exactly one side fires.
+    pub fn count_actions(&self) -> usize {
+        self.long
+            .words
+            .iter()
+            .zip(self.short.words.iter())
+            .map(|(&l, &s)| (l ^ s).count_ones() as usize)
+            .sum()
+    }
+
+    /// Validation: lengths match, no overflow.
+    pub fn validate(&self) -> Result<()> {
+        if self.long.len() != self.len || self.short.len() != self.len {
+            return Err("direction mask length mismatch".into());
+        }
+        Ok(())
+    }
+
+    /// Iterate over long signal indices within prefix.
+    pub fn set_indices_long_prefix(&self, count: usize) -> Result<impl Iterator<Item = usize> + '_> {
+        self.long.set_indices_prefix(count)
+    }
+
+    /// Iterate over short signal indices within prefix.
+    pub fn set_indices_short_prefix(&self, count: usize) -> Result<impl Iterator<Item = usize> + '_> {
+        self.short.set_indices_prefix(count)
+    }
+}
+
+impl From<DirectionMask> for Mask {
+    fn from(dm: DirectionMask) -> Mask {
+        // Long-only intent: an entry mask where a candle is active only if
+        // it fires LONG. This is a lossy conversion (drops Short) used only
+        // for callers that still need a boolean entry mask; new code should
+        // consume DirectionMask directly.
+        let mut words = vec![0u64; dm.len.div_ceil(64)];
+        for i in 0..dm.len {
+            if dm.long.get(i) && !dm.short.get(i) {
+                let word = i / 64;
+                let bit = i % 64;
+                words[word] |= 1 << bit;
+            }
+        }
+        Mask { words, len: dm.len }
+    }
+}
+

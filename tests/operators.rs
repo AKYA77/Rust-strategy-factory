@@ -128,15 +128,16 @@ fn new_crosses_produce_actual_subsequent_quote_trades_with_independent_accountin
             timeframe: Timeframe::M1,
             side: Side::Long,
             stop_ticks: 100,
-            rule,
+            long_rule: rule.clone(),
+            short_rule: rule.clone(),
             entry: None,
         };
-        let mask = f.signal(&s.rule).unwrap();
-        assert!(mask.count() > 0);
+        let direction_mask = s.direction_mask(&mut f).unwrap();
+        assert!(direction_mask.count_actions() > 0);
         let replay = tick_engine::replay(
             &input,
             &c,
-            &mask,
+            &direction_mask,
             &s,
             &Costs::default(),
             &vec![Conversion::usd(); input.ticks.len()],
@@ -169,7 +170,7 @@ fn expanded_regions_include_typed_macd_and_band_variants() {
     let mut found = (false, false);
     for slot in 0..count {
         let (_, s) = research::candidate_at(6 * count + slot, 42).unwrap();
-        let k = kinds(&s.rule);
+        let k = kinds(&s.long_rule);
         found = (found.0 || k.0, found.1 || k.1);
     }
     assert_eq!(found, (true, true));

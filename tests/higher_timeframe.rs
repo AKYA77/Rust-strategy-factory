@@ -41,7 +41,14 @@ fn strategy() -> Strategy {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
-        rule: Rule::All(vec![
+        long_rule: Rule::All(vec![
+            Rule::Rising { lookback: 1 },
+            Rule::HigherTimeframe {
+                timeframe: Timeframe::M5,
+                rule: Box::new(Rule::Rising { lookback: 1 }),
+            },
+        ]),
+        short_rule: Rule::All(vec![
             Rule::Rising { lookback: 1 },
             Rule::HigherTimeframe {
                 timeframe: Timeframe::M5,
@@ -57,7 +64,7 @@ fn higher_confirmation_matches_closed_candle_join_and_actual_tick_replay() {
     let s = strategy();
     let candles = candles::build(&input, Timeframe::M1).unwrap();
     let mut features = Features::with_context(&candles, 20000, &input, Timeframe::M1).unwrap();
-    let signal = features.signal(&s.rule).unwrap();
+    let signal = s.direction_mask(&mut features).unwrap();
     let higher = candles::build(&input, Timeframe::M5).unwrap();
     let hmask = Features::new(&higher, 20000)
         .unwrap()
@@ -73,15 +80,16 @@ fn higher_confirmation_matches_closed_candle_join_and_actual_tick_replay() {
                 <= (candle.available_ms, candle.publication_sequence)
         });
         assert_eq!(
-            signal.get(i),
+            signal.has_long(i),
             base.get(i) && last.is_some_and(|(i, _)| hmask.get(i))
         );
         if candle.available_ms < 10 * 60000 {
-            assert!(!signal.get(i));
+            assert!(!signal.has_long(i));
         }
     }
     let before = features.cache_hits;
-    assert_eq!(signal, features.signal(&s.rule).unwrap());
+    let signal2 = s.direction_mask(&mut features).unwrap();
+    assert_eq!(signal, signal2);
     assert!(features.cache_hits > before);
     let replay = tick_engine::replay(
         &input,
@@ -95,7 +103,11 @@ fn higher_confirmation_matches_closed_candle_join_and_actual_tick_replay() {
     assert!(!replay.trades.is_empty());
     assert_eq!(replay.trades[0].entry_event, 21);
     let false_mask =
-        rust_strategy_factory::indicators::Mask::from_bools(vec![false; candles.len()]);
+        rust_strategy_factory::indicators::DirectionMask::from_bools(
+            std::iter::repeat(false).take(candles.len()),
+            std::iter::repeat(false).take(candles.len()),
+        )
+        .unwrap();
     assert!(
         tick_engine::replay(
             &input,
@@ -114,31 +126,29 @@ fn future_quotes_do_not_change_higher_masks_and_warmup_does_not_guess() {
     let full = dataset(all.clone());
     let s = strategy();
     let full_c = candles::build(&full, Timeframe::M1).unwrap();
-    let full_m = Features::with_context(&full_c, 20000, &full, Timeframe::M1)
-        .unwrap()
-        .signal(&s.rule)
+    let mut full_m = Features::with_context(&full_c, 20000, &full, Timeframe::M1)
         .unwrap();
+    let full_m = s.direction_mask(&mut full_m).unwrap();
     for length in [7, 31, 64, 121, 250] {
         let prefix = dataset(all[..length].to_vec());
         let c = candles::build(&prefix, Timeframe::M1).unwrap();
-        let m = Features::with_context(&c, 20000, &prefix, Timeframe::M1)
-            .unwrap()
-            .signal(&s.rule)
+        let mut m = Features::with_context(&c, 20000, &prefix, Timeframe::M1)
             .unwrap();
+        let m = s.direction_mask(&mut m).unwrap();
         for i in 0..c.len() {
-            assert_eq!(m.get(i), full_m.get(i));
+            assert_eq!(m.has_long(i), full_m.has_long(i));
         }
     }
     assert!(
         Features::new(&full_c, 20000)
             .unwrap()
-            .signal(&s.rule)
+            .signal(&Rule::Rising { lookback: 1 })
             .is_err()
     );
     assert!(
         Features::with_context(&full_c, full_c.len(), &full, Timeframe::M1)
             .unwrap()
-            .signal(&s.rule)
+            .signal(&Rule::Rising { lookback: 1 })
             .is_err()
     );
 }
@@ -151,7 +161,7 @@ fn timeframe_hierarchy_and_nested_complexity_are_validated() {
     ] {
         let mut s = strategy();
         s.timeframe = base;
-        s.rule = Rule::HigherTimeframe {
+        s.long_rule = Rule::HigherTimeframe {
             timeframe: frame,
             rule: Box::new(Rule::Rising { lookback: 1 }),
         };
@@ -161,7 +171,7 @@ fn timeframe_hierarchy_and_nested_complexity_are_validated() {
     s.timeframe = Timeframe::H1;
     assert!(s.canonical().is_err());
     let mut s = strategy();
-    s.rule = Rule::HigherTimeframe {
+    s.long_rule = Rule::HigherTimeframe {
         timeframe: Timeframe::M5,
         rule: Box::new(Rule::HigherTimeframe {
             timeframe: Timeframe::H1,
@@ -171,18 +181,15 @@ fn timeframe_hierarchy_and_nested_complexity_are_validated() {
     s.canonical().unwrap();
     let input = dataset(ticks());
     let c = candles::build(&input, Timeframe::M1).unwrap();
-    let mask = Features::with_context(&c, 20000, &input, Timeframe::M1)
-        .unwrap()
-        .signal(&s.rule)
-        .unwrap();
-    assert!(mask.count() > 0);
+    let mask = s.direction_mask(&mut Features::with_context(&c, 20000, &input, Timeframe::M1).unwrap()).unwrap();
+    assert!(mask.count_actions() > 0);
     for (i, candle) in c.iter().enumerate() {
         if candle.available_ms < 120 * 60000 {
-            assert!(!mask.get(i));
+            assert!(!mask.has_long(i));
         }
     }
     let mut invalid = s.clone();
-    if let Rule::HigherTimeframe { rule, .. } = &mut invalid.rule {
+    if let Rule::HigherTimeframe { rule, .. } = &mut invalid.long_rule {
         **rule = Rule::HigherTimeframe {
             timeframe: Timeframe::M1,
             rule: Box::new(Rule::Rising { lookback: 1 }),
@@ -221,10 +228,10 @@ fn autonomous_regions_include_bounded_higher_confirmations() {
     for slot in 0..count {
         let (_, candidate) = research::candidate_at(4 * count + slot, 42).unwrap();
         if candidate.timeframe != Timeframe::D1 {
-            assert!(has(&candidate.rule));
+            assert!(has(&candidate.long_rule));
             confirmations += 1;
         } else {
-            assert!(!has(&candidate.rule));
+            assert!(!has(&candidate.long_rule));
         }
     }
     assert!(confirmations > 0);
@@ -244,13 +251,12 @@ fn authoritative_mask_verification_accepts_valid_complex_bounded_graphs() {
         .collect::<Vec<_>>();
     groups.push(leaf(21));
     let mut s = strategy();
-    s.rule = Rule::Any(groups);
+    s.long_rule = Rule::Any(groups);
     s.canonical().unwrap();
-    let mask = Features::with_context(&candles, 20000, &input, Timeframe::M1)
-        .unwrap()
-        .signal(&s.rule)
+    let mut mask = Features::with_context(&candles, 20000, &input, Timeframe::M1)
         .unwrap();
-    assert!(mask.count() > 0);
+    let mask = s.direction_mask(&mut mask).unwrap();
+    assert!(mask.count_actions() > 0);
     let result = tick_engine::replay(
         &input,
         &candles,

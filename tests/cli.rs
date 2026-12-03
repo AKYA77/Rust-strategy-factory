@@ -17,7 +17,7 @@ fn import_inspect_evaluate_and_overwrite_protection() {
     .unwrap();
     fs::write(
         &strategy,
-        r#"{"timeframe":"M1","side":"Long","stop_ticks":50,"rule":{"AboveMean":{"window":2}}}"#,
+        r#"{"timeframe":"M1","side":"Long","stop_ticks":50,"long_rule":{"AboveMean":{"window":2}},"short_rule":{"AboveMean":{"window":2}}}"#,
     )
     .unwrap();
     let binary = env!("CARGO_BIN_EXE_rust-strategy-factory");

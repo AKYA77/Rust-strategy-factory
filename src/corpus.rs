@@ -392,20 +392,20 @@ impl Prepared {
         // Publish no account state unless the final full-byte check succeeds.
         self.verify_current(base, spec)
     }
-    pub fn signals(
+    pub fn signals_direction_mask(
         &self,
         strategy: &crate::strategies::Strategy,
         feature_cells: usize,
-    ) -> Result<crate::indicators::Mask> {
+    ) -> Result<crate::indicators::DirectionMask> {
         let strategy = strategy.canonical()?;
         let primary = self.candles(strategy.timeframe)?;
-        crate::strategies::Features::with_frames(
+        let mut features = crate::strategies::Features::with_frames(
             primary,
             feature_cells,
             &self.frames,
             strategy.timeframe,
-        )?
-        .signal(&strategy.rule)
+        )?;
+        strategy.direction_mask(&mut features)
     }
 }
 pub fn prepare(
@@ -692,7 +692,7 @@ pub fn signals(
     strategy: &crate::strategies::Strategy,
     max_candles: usize,
     feature_cells: usize,
-) -> Result<crate::indicators::Mask> {
+) -> Result<crate::indicators::DirectionMask> {
     signals_internal(base, spec, strategy, max_candles, feature_cells, None)
 }
 /// Compile the prior-only prefix needed for a window. Signals before its start
@@ -704,7 +704,7 @@ pub fn signals_window(
     max_candles: usize,
     feature_cells: usize,
     window: &crate::validation::Interval,
-) -> Result<crate::indicators::Mask> {
+) -> Result<crate::indicators::DirectionMask> {
     window.validate()?;
     signals_internal(
         base,
@@ -756,12 +756,12 @@ fn signal_frames(
     frames: &BTreeMap<Timeframe, Vec<candles::Candle>>,
     strategy: &crate::strategies::Strategy,
     feature_cells: usize,
-) -> Result<crate::indicators::Mask> {
+) -> Result<crate::indicators::DirectionMask> {
     let candles = frames
         .get(&strategy.timeframe)
         .ok_or("primary frame missing")?;
-    crate::strategies::Features::with_frames(candles, feature_cells, frames, strategy.timeframe)?
-        .signal(&strategy.rule)
+    let mut features = crate::strategies::Features::with_frames(candles, feature_cells, frames, strategy.timeframe)?;
+    strategy.direction_mask(&mut features)
 }
 fn signals_internal(
     base: &Path,
@@ -770,7 +770,7 @@ fn signals_internal(
     max_candles: usize,
     feature_cells: usize,
     window: Option<&crate::validation::Interval>,
-) -> Result<crate::indicators::Mask> {
+) -> Result<crate::indicators::DirectionMask> {
     let strategy = strategy.canonical()?;
     if max_candles == 0 || max_candles > MAX_RETAINED_CANDLES {
         return Err("invalid aggregate corpus candle budget".into());
@@ -787,7 +787,7 @@ pub fn signals_many(
     strategies: &[crate::strategies::Strategy],
     max_candles: usize,
     feature_cells: usize,
-) -> Result<Vec<crate::indicators::Mask>> {
+) -> Result<Vec<crate::indicators::DirectionMask>> {
     if strategies.is_empty() {
         return Err("no strategies supplied".into());
     }

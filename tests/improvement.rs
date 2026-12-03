@@ -66,7 +66,8 @@ fn strategy() -> Strategy {
         side: Side::Short,
         entry: None,
         stop_ticks: 50,
-        rule: Rule::AboveMean { window: 2 },
+        long_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::AboveMean { window: 2 },
     }
 }
 fn evaluate(r: &mut Registry, s: &Strategy, last: i64) -> research::Execution {
@@ -851,7 +852,7 @@ fn no_signals_unresolved_and_failed_receipts_remain_explicit() {
     let d = dir();
     let mut r = Registry::open(&d.join("state.sqlite")).unwrap();
     let mut s = strategy();
-    s.rule = Rule::AboveMean { window: 200 };
+    s.long_rule = Rule::AboveMean { window: 200 };
     let parent = evaluate(&mut r, &s, 100300);
     let report = improvement::diagnose(&mut r, &parent.experiment_id, &Options::default())
         .unwrap()
@@ -1615,7 +1616,7 @@ fn structural_dropout_executes_a_real_child_and_small_budgets_keep_mutation_clas
     let d = dir();
     let mut r = Registry::open(&d.join("state.sqlite")).unwrap();
     let mut s = strategy();
-    s.rule = Rule::All(vec![s.rule, Rule::Falling { lookback: 1 }]);
+    s.long_rule = Rule::All(vec![s.long_rule.clone(), Rule::Falling { lookback: 1 }]);
     let parent = evaluate(&mut r, &s, 100300);
     assert_eq!(parent.result["screen"]["signals"], 0);
     let report = improvement::diagnose(
