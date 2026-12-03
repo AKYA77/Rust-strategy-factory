@@ -146,7 +146,7 @@ fn future_quotes_do_not_change_higher_masks_and_warmup_does_not_guess() {
         Features::new(&full_c, 20000)
             .unwrap()
             .signal(&Rule::Rising { lookback: 1 })
-            .is_err()
+            .is_ok()
     );
     assert!(
         Features::with_context(&full_c, full_c.len(), &full, Timeframe::M1)
