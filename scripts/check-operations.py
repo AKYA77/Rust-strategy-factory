@@ -53,7 +53,8 @@ with tempfile.TemporaryDirectory(prefix='factory-operations-') as directory:
     database = prefix / 'state/research.sqlite'
     command(binary, 'fixture', 'EURUSD', dataset)
     strategy.write_text(json.dumps({'timeframe': 'M1', 'side': 'Long', 'stop_ticks': 100,
-                                   'rule': {'AboveMean': {'window': 100000}}}))
+                                   'long_rule': {'AboveMean': {'window': 100000}},
+                                   'short_rule': {'AboveMean': {'window': 100000}}}))
     experiment = json.loads(command(binary, 'experiment', dataset, strategy, database).stdout)
     command(binary, 'diagnose', database, experiment['experiment_id'])
     # Actual replay, not injected metrics: enough synthetic resolved trades to externalize receipts.
@@ -66,7 +67,7 @@ with tempfile.TemporaryDirectory(prefix='factory-operations-') as directory:
             rows.append(f'{1735689600000 + cycle * 180000 + offset},{cycle * 5 + index},{bid},{ask}')
     quotes.write_text('\n'.join(rows) + '\n')
     command(binary, 'import', quotes, profile_file, 'SYNTHETIC_TEST_ONLY artifact operations', large_dataset, 'synthetic')
-    strategy.write_text(json.dumps({'timeframe':'M1','side':'Long','stop_ticks':50,'rule':{'AboveMean':{'window':2}}}))
+    strategy.write_text(json.dumps({'timeframe':'M1','side':'Long','stop_ticks':50,'long_rule':{'AboveMean':{'window':2}},'short_rule':{'AboveMean':{'window':2}}}))
     large = json.loads(command(binary, 'experiment', large_dataset, strategy, database).stdout)
     inventory = json.loads(command(binary, 'registry-artifacts', database).stdout)
     assert int(inventory['referenced_receipts']) >= 1

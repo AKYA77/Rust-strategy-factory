@@ -117,7 +117,7 @@ with tempfile.TemporaryDirectory(prefix='factory-full-horizon-') as temp:
         chunks.append(native)
     assert len(chunks) == 33
     run(binary, 'corpus-create', base / 'corpus.json', *chunks)
-    strategy = {'timeframe': 'M1', 'side': 'Long', 'stop_ticks': 100, 'rule': {'AboveMean': {'window': 2}}}
+    strategy = {'timeframe': 'M1', 'side': 'Long', 'stop_ticks': 100, 'long_rule': {'AboveMean': {'window': 2}}, 'short_rule': {'AboveMean': {'window': 2}}}
     (base / 'strategy.json').write_text(json.dumps(strategy))
     (base / 'batch.json').write_text(json.dumps({'specification': 'corpus.json', 'strategies': [strategy], 'budget': {'max_candles': CAP, 'feature_cells': 8000000, 'max_receipts': 1}, 'limits': {'workers': 1, 'max_parallel_candles': CAP, 'max_parallel_feature_cells': 8000000, 'max_parallel_receipts': 1, 'max_new_chunks': 8, 'lease_ms': 600000}}))
     records = []
