@@ -15,20 +15,22 @@ fn candidates() -> Vec<Strategy> {
     for window in [5, 10, 20] {
         for stop_ticks in [50, 100] {
             for side in [Side::Long, Side::Short] {
+                let rule = Rule::All(vec![
+                    Rule::AboveMean { window },
+                    Rule::RsiThreshold {
+                        window,
+                        basis_points: 6000,
+                        above: true,
+                    },
+                ]);
                 out.push(Strategy {
                     timeframe: Timeframe::M1,
                     side,
                     stop_ticks,
                     entry: None,
                     stop_policy: None,
-                    rule: Rule::All(vec![
-                        Rule::AboveMean { window },
-                        Rule::RsiThreshold {
-                            window,
-                            basis_points: 6000,
-                            above: true,
-                        },
-                    ]),
+                    long_rule: rule.clone(),
+                    short_rule: rule,
                 });
             }
         }
@@ -128,7 +130,7 @@ fn main() {
                 Timeframe::M1,
             )
             .unwrap();
-            masks.push(data::hash(&f.signal(&strategy.rule).unwrap()).unwrap());
+            masks.push(data::hash(&f.signal(&strategy.long_rule).unwrap()).unwrap());
             scalar_builds += f.feature_builds;
         }
         let scalar_ns = start.elapsed().as_nanos();
@@ -142,7 +144,7 @@ fn main() {
         .unwrap();
         for (i, s) in candidates.iter().enumerate() {
             assert_eq!(
-                data::hash(&shared.signal(&s.rule).unwrap()).unwrap(),
+                data::hash(&shared.signal(&s.long_rule).unwrap()).unwrap(),
                 masks[i]
             );
         }

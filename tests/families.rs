@@ -1,9 +1,9 @@
+use indicators::DirectionMask;
 use rust_strategy_factory::{
     candles::{Candle, Ohlc, Timeframe},
     indicators,
     strategies::{self, Family, Features, Rule},
 };
-use indicators::DirectionMask;
 use std::collections::{BTreeMap, BTreeSet};
 fn fixture() -> Vec<Candle> {
     // Deterministic multi-regime fixture with known truth: every typed family

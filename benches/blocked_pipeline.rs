@@ -65,7 +65,8 @@ fn strategies() -> Vec<Strategy> {
         side: Side::Long,
         entry: None,
         stop_ticks: 100,
-        rule,
+        long_rule: rule.clone(),
+        short_rule: rule,
     })
     .collect()
 }

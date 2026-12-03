@@ -177,8 +177,7 @@ fn atr_market_stop_has_independently_calculated_risk_volume_and_three_r_target()
     let future = dataset(future);
     let s = strategy();
     let c = candles::build(&future, Timeframe::M1).unwrap();
-    let mut features = Features::with_context(&c, 100000, &future, Timeframe::M1)
-        .unwrap();
+    let mut features = Features::with_context(&c, 100000, &future, Timeframe::M1).unwrap();
     let mask = s.direction_mask(&mut features).unwrap();
     let scoped = tick_engine::replay_window(
         &future,

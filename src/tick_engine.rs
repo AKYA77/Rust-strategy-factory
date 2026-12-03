@@ -4,7 +4,7 @@ use crate::{
     candles::Candle,
     contracts::{self, Conversion, MAX_HOLD_MS, Profile, Side},
     data::{Dataset, Tick},
-    indicators::{Direction, DirectionMask, Mask},
+    indicators::{Direction, DirectionMask},
     strategies::Strategy,
 };
 use serde::{Deserialize, Serialize};
@@ -203,7 +203,15 @@ pub fn replay(
     costs: &Costs,
     conversions: &[Conversion],
 ) -> Result<Replay> {
-    replay_internal(data, candles, direction_mask, strategy, costs, conversions, None)
+    replay_internal(
+        data,
+        candles,
+        direction_mask,
+        strategy,
+        costs,
+        conversions,
+        None,
+    )
 }
 
 /// Warmup is causal and read-only. All positions start flat; no events at/after end are consumed.
@@ -468,7 +476,9 @@ impl AccountState {
                         conversion: fx,
                     };
                     let accepted = crate::risk::reserve(p, costs, request, fill.volume_micro_lots)
-                        .and_then(|r| Ok((r, protective(fill.price, intent.order.side(), distance)?)));
+                        .and_then(|r| {
+                            Ok((r, protective(fill.price, intent.order.side(), distance)?))
+                        });
                     match accepted {
                         Ok((reservation, (stop, target))) => {
                             // Genuine daily entry gate: zero or one entry per UTC session-day.
@@ -554,24 +564,22 @@ impl AccountState {
                 && self.candle_i < candles.len()
                 && candles[self.candle_i].publication_sequence == t.sequence
                 && !signal_active
+                && let Some(mut intent) = self.pending.take()
             {
-                if let Some(mut intent) = self.pending.take()
+                intent.order.cancel(t.timestamp_ms)?;
+                let status = if matches!(intent.order.state(), crate::orders::State::Expired { .. })
                 {
-                    intent.order.cancel(t.timestamp_ms)?;
-                    let status = if matches!(intent.order.state(), crate::orders::State::Expired { .. })
-                    {
-                        EntryStatus::Expired
-                    } else {
-                        EntryStatus::Cancelled
-                    };
-                    self.entry_receipts.push(receipt(
-                        *t,
-                        &intent,
-                        status,
-                        None,
-                        "closed signal invalidated self.pending entry",
-                    ));
-                }
+                    EntryStatus::Expired
+                } else {
+                    EntryStatus::Cancelled
+                };
+                self.entry_receipts.push(receipt(
+                    *t,
+                    &intent,
+                    status,
+                    None,
+                    "closed signal invalidated self.pending entry",
+                ));
             }
             // New orders are placed after existing order processing; they cannot fill on publication.
             while self.candle_i < candles.len()
@@ -644,11 +652,7 @@ impl AccountState {
                         .and_then(|s| s.checked_add(slip))
                         .ok_or("friction overflow")?;
                     let mark = entry
-                        .checked_sub(
-                            side.sign()
-                                .checked_mul(friction)
-                                .ok_or("mark overflow")?,
-                        )
+                        .checked_sub(side.sign().checked_mul(friction).ok_or("mark overflow")?)
                         .ok_or("mark overflow")?;
                     let reservation = crate::risk::size(
                         p,
@@ -733,19 +737,14 @@ impl AccountState {
                     Direction::Short => Side::Short,
                     Direction::Skip => continue,
                 };
-                let entry =
-                    crate::orders::market_from_effective(p, costs, bid, ask, side)?;
+                let entry = crate::orders::market_from_effective(p, costs, bid, ask, side)?;
                 let sizing = crate::risk::size(
                     p,
                     costs,
                     crate::risk::Request {
                         equity: self.balance,
                         entry,
-                        mark: if side == Side::Long {
-                            bid
-                        } else {
-                            ask
-                        },
+                        mark: if side == Side::Long { bid } else { ask },
                         side,
                         stop_with_exit_slip: distance.checked_add(slip).ok_or("risk overflow")?,
                         conversion: fx,
@@ -801,9 +800,9 @@ impl AccountState {
 }
 
 fn replay_internal(
-data: &Dataset,
-candles: &[Candle],
-direction_mask: &DirectionMask,
+    data: &Dataset,
+    candles: &[Candle],
+    direction_mask: &DirectionMask,
     strategy: &Strategy,
     costs: &Costs,
     conversions: &[Conversion],
@@ -814,7 +813,15 @@ direction_mask: &DirectionMask,
         distances,
         slip,
         ..
-    } = prepare_replay(data, candles, direction_mask, strategy, costs, conversions, window)?;
+    } = prepare_replay(
+        data,
+        candles,
+        direction_mask,
+        strategy,
+        costs,
+        conversions,
+        window,
+    )?;
     let mut state = AccountState::initial();
     let context = EventContext {
         p: &data.profile,
@@ -1425,32 +1432,32 @@ impl WorkerPreparation {
     }
     fn key(&mut self, run: &CorpusRun<'_>) -> Result<crate::storage::ExperimentKey> {
         let binding = Self::binding(run)?;
-        if let Some((stored, prepared)) = &self.slot {
-            if stored == &binding {
-                self.stats.current_byte_checks += 1;
-                if let Err(error) = prepared.verify_current(run.base, run.spec) {
-                    self.slot = None;
-                    self.key_inventory = None;
-                    return Err(error);
-                }
-                return corpus_key_from_facts(
-                    run.spec,
-                    run.strategy,
-                    run.costs,
-                    run.budget,
-                    &prepared.source_facts(),
-                );
+        if let Some((stored, prepared)) = &self.slot
+            && stored == &binding
+        {
+            self.stats.current_byte_checks += 1;
+            if let Err(error) = prepared.verify_current(run.base, run.spec) {
+                self.slot = None;
+                self.key_inventory = None;
+                return Err(error);
             }
+            return corpus_key_from_facts(
+                run.spec,
+                run.strategy,
+                run.costs,
+                run.budget,
+                &prepared.source_facts(),
+            );
         }
-        if let Some((stored, inventory)) = &self.key_inventory {
-            if stored == &corpus_source_binding(run)? {
-                self.stats.inventory_byte_checks += 1;
-                if let Err(error) = inventory.verify_current(run.base, run.spec) {
-                    self.key_inventory = None;
-                    return Err(error);
-                }
-                return corpus_key_from_facts(run.spec, run.strategy, run.costs, run.budget, inventory);
+        if let Some((stored, inventory)) = &self.key_inventory
+            && stored == &corpus_source_binding(run)?
+        {
+            self.stats.inventory_byte_checks += 1;
+            if let Err(error) = inventory.verify_current(run.base, run.spec) {
+                self.key_inventory = None;
+                return Err(error);
             }
+            return corpus_key_from_facts(run.spec, run.strategy, run.costs, run.budget, inventory);
         }
         corpus_key(run.base, run.spec, run.strategy, run.costs, run.budget)
     }
@@ -1648,7 +1655,7 @@ mod account_checkpoint_tests {
                 ] {
                     let strategy = Strategy {
                         timeframe: crate::candles::Timeframe::M1,
-                        side: Side::Long,
+                        side,
                         stop_ticks: 100,
                         long_rule: Rule::AboveMean { window: 2 },
                         short_rule: Rule::AboveMean { window: 2 },
@@ -2236,7 +2243,7 @@ mod worker_preparation_tests {
     fn diagnostic_replay_executes_usd_base_non_usd_quote_with_exact_reciprocal_conversions() {
         for side in [Side::Long, Side::Short] {
             let source = RealSource::new("usdjpy-conversion", "USDJPY");
-            let mut direction = strategy();
+            let direction = strategy();
             let costs = Costs::default();
             let budget = budget();
             let replay_report =

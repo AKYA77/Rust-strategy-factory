@@ -7,7 +7,6 @@ use rust_strategy_factory::{
     strategies::{EntryPlan, Features, Rule, Strategy},
     tick_engine::{self, Costs},
     validation::Interval,
-    indicators::DirectionMask,
 };
 fn input(extra: bool) -> Input {
     let mut ticks = vec![

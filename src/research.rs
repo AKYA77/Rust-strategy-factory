@@ -657,11 +657,10 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
         let mut screen = strategies::screen(features, strategy)?;
         let prefix_long = features.signal(&strategy.long_rule)?;
         let prefix_short = features.signal(&strategy.short_rule)?;
-        let direction_mask =
-            crate::indicators::DirectionMask::from_bools(
-                (0..c.len()).map(|i| i < visible && prefix_long.get(i)),
-                (0..c.len()).map(|i| i < visible && prefix_short.get(i)),
-            )?;
+        let direction_mask = crate::indicators::DirectionMask::from_bools(
+            (0..c.len()).map(|i| i < visible && prefix_long.get(i)),
+            (0..c.len()).map(|i| i < visible && prefix_short.get(i)),
+        )?;
         if let Some(e) = evaluation {
             screen.signals = c
                 .iter()
@@ -711,7 +710,7 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
                 .fixed_stop_price_units
                 .checked_add(slip)
                 .ok_or("risk overflow")?;
-            for i in 0..visible {
+            for (i, candle) in c.iter().enumerate().take(visible) {
                 let side = if direction_mask.has_long(i) {
                     Side::Long
                 } else if direction_mask.has_short(i) {
@@ -719,25 +718,19 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
                 } else {
                     continue;
                 };
-                if evaluation.is_some_and(|e| !e.window.contains(c[i].available_ms)) {
+                if evaluation.is_some_and(|e| !e.window.contains(candle.available_ms)) {
                     continue;
                 }
                 let n = d
                     .ticks
-                    .partition_point(|t| t.sequence <= c[i].publication_sequence);
+                    .partition_point(|t| t.sequence <= candle.publication_sequence);
                 if let Some(t) = d
                     .ticks
                     .get(n)
                     .filter(|t| evaluation.is_none_or(|e| e.window.contains(t.timestamp_ms)))
                 {
                     let (bid, ask) = costs.effective(&d.profile, *t)?;
-                    crate::orders::market_from_effective(
-                        &d.profile,
-                        costs,
-                        bid,
-                        ask,
-                        side,
-                    )?;
+                    crate::orders::market_from_effective(&d.profile, costs, bid, ask, side)?;
                 }
             }
             screen.status = strategies::ScreenStatus::ProvenNoMarketEntry;

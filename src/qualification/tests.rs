@@ -1123,7 +1123,7 @@ fn boards_enforce_capacity_diversity_and_never_fill_with_unqualified() {
         let mut b = f.bundle.clone();
         b.strategy = Strategy {
             long_rule: rule.clone(),
-        short_rule: rule,
+            short_rule: rule,
             ..b.strategy.clone()
         };
         b.concept_id = b.strategy.identity().unwrap();

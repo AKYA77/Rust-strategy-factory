@@ -68,7 +68,11 @@ fn strategy(side: Side, stop_ticks: i64) -> Strategy {
         stop_policy: None,
     }
 }
-fn mask(d: &data::Dataset, s: &Strategy, w: Option<&Interval>) -> (Vec<candles::Candle>, DirectionMask) {
+fn mask(
+    d: &data::Dataset,
+    s: &Strategy,
+    w: Option<&Interval>,
+) -> (Vec<candles::Candle>, DirectionMask) {
     let c = candles::build(d, s.timeframe).unwrap();
     let visible = w.map_or(c.len(), |w| {
         c.partition_point(|c| c.available_ms < w.end_exclusive_ms)

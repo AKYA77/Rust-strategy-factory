@@ -46,10 +46,12 @@ fn execute(d: &Dataset) -> usize {
         side: Side::Long,
         entry: None,
         stop_ticks: 100,
-        rule: Rule::AboveMean { window: 5 },
+        long_rule: Rule::AboveMean { window: 5 },
+        short_rule: Rule::AboveMean { window: 5 },
     };
     let c = candles::build(d, s.timeframe).unwrap();
-    let m = Features::new(&c, 100000).unwrap().signal(&s.rule).unwrap();
+    let mut features = Features::new(&c, 100000).unwrap();
+    let m = s.direction_mask(&mut features).unwrap();
     let denominator = if d.profile.symbol == "USDJPY" { 150 } else { 1 };
     let fx = if d.profile.quote == "USD" {
         vec![Conversion::usd(); d.ticks.len()]

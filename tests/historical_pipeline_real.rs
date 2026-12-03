@@ -58,7 +58,10 @@ fn real_historical_structural_pipeline() {
         assert!(!candles.is_empty());
         let direction_mask =
             corpus::signals(output, &spec, &strategy, 1_000_000, 1_000_000).unwrap();
-        assert!(direction_mask.count_actions() > 0, "{instrument} produced no signals");
+        assert!(
+            direction_mask.count_actions() > 0,
+            "{instrument} produced no signals"
+        );
 
         total_events += facts.events();
         total_candles += candles.len();

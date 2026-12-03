@@ -760,7 +760,12 @@ fn signal_frames(
     let candles = frames
         .get(&strategy.timeframe)
         .ok_or("primary frame missing")?;
-    let mut features = crate::strategies::Features::with_frames(candles, feature_cells, frames, strategy.timeframe)?;
+    let mut features = crate::strategies::Features::with_frames(
+        candles,
+        feature_cells,
+        frames,
+        strategy.timeframe,
+    )?;
     strategy.direction_mask(&mut features)
 }
 fn signals_internal(

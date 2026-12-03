@@ -48,7 +48,7 @@ fn estimate(d: &Dataset, s: &Strategy, costs: &Costs) -> candidate_screen::Estim
     let bars = candles::build(d, Timeframe::M1).unwrap();
     let mask = DirectionMask::from_bools(
         (0..bars.len()).map(|i| i == 0),
-        std::iter::repeat(false).take(bars.len()),
+        std::iter::repeat_n(false, bars.len()),
     )
     .unwrap();
     candidate_screen::estimate(d, &bars, &mask, s, costs, None).unwrap()
@@ -150,8 +150,10 @@ fn exclusive_window_does_not_consume_future_bar_or_exit() {
     let d = dataset(100350);
     let bars = candles::build(&d, Timeframe::M1).unwrap();
     let mask = DirectionMask::from_bools(
-        [true, false].into_iter().chain(std::iter::repeat(false).take(bars.len() - 2)),
-        std::iter::repeat(false).take(bars.len()),
+        [true, false]
+            .into_iter()
+            .chain(std::iter::repeat_n(false, bars.len() - 2)),
+        std::iter::repeat_n(false, bars.len()),
     )
     .unwrap();
     let w = rust_strategy_factory::validation::Interval {
@@ -222,7 +224,7 @@ fn model_budget_exhaustion_remains_a_partial_promoted_result() {
     let bars = candles::build(&d, Timeframe::M1).unwrap();
     let mask = DirectionMask::from_bools(
         (0..bars.len()).map(|_| true),
-        std::iter::repeat(false).take(bars.len()),
+        std::iter::repeat_n(false, bars.len()),
     )
     .unwrap();
     let e =

@@ -72,7 +72,16 @@ fn main() {
         let c = candles::build(&d, Timeframe::M1).unwrap();
         let mut f = Features::with_context(&c, 1_000_000, &d, Timeframe::M1).unwrap();
         let rule = Rule::AboveMean { window: 5 };
-        let mask = f.signal(&rule).unwrap();
+        let probe = Strategy {
+            timeframe: Timeframe::M1,
+            side: Side::Long,
+            stop_ticks: 100,
+            entry: None,
+            stop_policy: None,
+            long_rule: rule.clone(),
+            short_rule: rule.clone(),
+        };
+        let mask = probe.direction_mask(&mut f).unwrap();
         corpus.push((d, fx, c, mask, rule));
     }
     let mut measurements = Vec::new();
@@ -106,7 +115,8 @@ fn main() {
                             timeframe: Timeframe::M1,
                             side,
                             stop_ticks,
-                            rule: rule.clone(),
+                            long_rule: rule.clone(),
+                            short_rule: rule.clone(),
                             entry: None,
                             stop_policy: None,
                         };

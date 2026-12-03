@@ -154,7 +154,15 @@ fn reference(
     window: Option<&crate::validation::Interval>,
 ) -> Result<Replay> {
     match window {
-        Some(w) => tick_engine::replay_window(data, candles, direction_mask, strategy, costs, conversions, w),
+        Some(w) => tick_engine::replay_window(
+            data,
+            candles,
+            direction_mask,
+            strategy,
+            costs,
+            conversions,
+            w,
+        ),
         None => tick_engine::replay(data, candles, direction_mask, strategy, costs, conversions),
     }
 }
@@ -175,7 +183,15 @@ pub fn replay(
     {
         Ok(result) => Ok(result),
         Err(reason) => Ok(Execution {
-            replay: reference(data, candles, direction_mask, strategy, costs, conversions, window)?,
+            replay: reference(
+                data,
+                candles,
+                direction_mask,
+                strategy,
+                costs,
+                conversions,
+                window,
+            )?,
             used_index: false,
             fallback_reason: Some(reason),
             work: Work::default(),
@@ -371,7 +387,7 @@ impl<'a> Index<'a> {
         let mut unresolved = None;
         let mut blocked_through = None;
         let mut work = Work::default();
-        for i in 0..prepared.visible {
+        for (i, candle) in candles.iter().enumerate().take(prepared.visible) {
             let side = match strategy.side {
                 Side::Long => {
                     if direction_mask.has_long(i) {
@@ -391,14 +407,14 @@ impl<'a> Index<'a> {
             if self
                 .window
                 .as_ref()
-                .is_some_and(|w| !w.contains(candles[i].available_ms))
+                .is_some_and(|w| !w.contains(candle.available_ms))
             {
                 continue;
             }
             let event_i = self
                 .data
                 .ticks
-                .partition_point(|t| t.sequence <= candles[i].publication_sequence)
+                .partition_point(|t| t.sequence <= candle.publication_sequence)
                 .max(self.start);
             if event_i >= self.end {
                 break;
@@ -416,19 +432,14 @@ impl<'a> Index<'a> {
                 continue;
             };
             let (bid, ask) = self.quote(event_i)?;
-            let entry =
-                crate::orders::market_from_effective(p, self.costs, bid, ask, side)?;
+            let entry = crate::orders::market_from_effective(p, self.costs, bid, ask, side)?;
             let reservation = crate::risk::size(
                 p,
                 self.costs,
                 crate::risk::Request {
                     equity: account.balance,
                     entry,
-                    mark: if side == Side::Long {
-                        bid
-                    } else {
-                        ask
-                    },
+                    mark: if side == Side::Long { bid } else { ask },
                     side,
                     stop_with_exit_slip: distance
                         .checked_add(prepared.slip)

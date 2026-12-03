@@ -244,7 +244,11 @@ pub fn estimate(
         .ok_or("estimate slippage overflow")?;
     let mut equity = contracts::INITIAL_EQUITY;
     let mut busy_through: Option<u64> = None;
-    for i in 0..direction_mask.len().min(visible) {
+    for (i, candle) in primary
+        .iter()
+        .enumerate()
+        .take(direction_mask.len().min(visible))
+    {
         let side = if direction_mask.has_long(i) {
             Side::Long
         } else if direction_mask.has_short(i) {
@@ -252,13 +256,12 @@ pub fn estimate(
         } else {
             continue;
         };
-        let signal = &primary[i];
-        if window.is_some_and(|w| !w.contains(signal.available_ms)) {
+        if window.is_some_and(|w| !w.contains(candle.available_ms)) {
             continue;
         }
         let entry_i = data
             .ticks
-            .partition_point(|t| t.sequence <= signal.publication_sequence);
+            .partition_point(|t| t.sequence <= candle.publication_sequence);
         let Some(t) = data
             .ticks
             .get(entry_i)
@@ -280,11 +283,7 @@ pub fn estimate(
         let request = crate::risk::Request {
             equity,
             entry,
-            mark: if side == Side::Long {
-                bid
-            } else {
-                ask
-            },
+            mark: if side == Side::Long { bid } else { ask },
             side,
             stop_with_exit_slip: distance.checked_add(slip).ok_or("estimate risk overflow")?,
             conversion: Conversion::usd(),

@@ -1,7 +1,7 @@
 use crate::{
     Result,
     candles::{Candle, Timeframe},
-    contracts::{self, Side},
+    contracts::Side,
     data::hash,
     indicators::{Mask, sma},
     sparse_mask::SparseMask,
@@ -332,6 +332,8 @@ impl Strategy {
     }
 
     pub fn canonical(&self) -> Result<Self> {
+        self.long_rule.validate_timeframes(self.timeframe)?;
+        self.short_rule.validate_timeframes(self.timeframe)?;
         if let Some(plan) = &self.entry {
             plan.validate()?;
         }
@@ -358,7 +360,10 @@ impl Strategy {
     }
 
     /// Build a per-candle direction mask from this strategy's two rule sets.
-    pub fn direction_mask(&self, features: &mut Features) -> Result<crate::indicators::DirectionMask> {
+    pub fn direction_mask(
+        &self,
+        features: &mut Features,
+    ) -> Result<crate::indicators::DirectionMask> {
         let long = features.signal(&self.long_rule)?;
         let short = features.signal(&self.short_rule)?;
         if long.len() != short.len() {
@@ -1013,15 +1018,6 @@ pub struct Candidate {
 /// enumerator (timeframes × sides × windows × stop_ticks × families) that
 /// generated unbounded parameter sweeps. Each checkpoint is a fixed reference
 /// point, not a search dimension.
-/// Struct used temporarily inside the match; holds the long and short rule
-/// plus shared entry parameters, then builds the Strategy directly.
-struct Fam {
-    long: Rule,
-    short: Rule,
-    stop_ticks: i64,
-    timeframe: Timeframe,
-}
-
 /// One checkpoint per family: a bidirectional strategy identity whose two
 /// rule sets can independently select LONG, SHORT, or SKIP at every
 /// completed candle. Short variants flip direction-specific rule fields:
@@ -1033,14 +1029,26 @@ struct Fam {
 fn checkpoint(family: Family) -> Candidate {
     let (long, short, stop_ticks, timeframe) = match family {
         Family::OpeningRangeBreakout => (
-            Rule::OrbLongBreakout { window_minutes: 30, session_hour: 7 },
-            Rule::OrbShortBreakout { window_minutes: 30, session_hour: 7 },
+            Rule::OrbLongBreakout {
+                window_minutes: 30,
+                session_hour: 7,
+            },
+            Rule::OrbShortBreakout {
+                window_minutes: 30,
+                session_hour: 7,
+            },
             150,
             Timeframe::M1,
         ),
         Family::PreviousDayHighLowBreakout => (
-            Rule::Donchian { window: 20, above: true },
-            Rule::Donchian { window: 20, above: false },
+            Rule::Donchian {
+                window: 20,
+                above: true,
+            },
+            Rule::Donchian {
+                window: 20,
+                above: false,
+            },
             150,
             Timeframe::M1,
         ),
@@ -1103,11 +1111,17 @@ fn checkpoint(family: Family) -> Candidate {
         Family::EmaPullbackContinuation => (
             Rule::All(vec![
                 Rule::AboveMean { window: 50 },
-                Rule::CrossMean { window: 20, above: true },
+                Rule::CrossMean {
+                    window: 20,
+                    above: true,
+                },
             ]),
             Rule::All(vec![
                 Rule::BelowMean { window: 50 },
-                Rule::CrossMean { window: 20, above: false },
+                Rule::CrossMean {
+                    window: 20,
+                    above: false,
+                },
             ]),
             150,
             Timeframe::M1,
@@ -1239,7 +1253,7 @@ pub struct Screen {
 /// Initial conservative policy: never reject any candidate with signals.
 /// Candle outcome estimation and audited failure bounds are pending.
 pub fn screen(features: &mut Features, strategy: &Strategy) -> Result<Screen> {
-    let signals = features.signal(&strategy.rule())?.count();
+    let signals = features.signal(strategy.rule())?.count();
     Ok(Screen {
         version: "conservative-signals-v1".into(),
         status: if signals == 0 {

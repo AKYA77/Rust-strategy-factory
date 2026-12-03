@@ -352,8 +352,7 @@ fn corpus_primary_signals_equal_batch_compilation_and_enforce_feature_budget() {
         timeframe: Timeframe::H1,
         rule: Box::new(Rule::AboveMean { window: 2 }),
     };
-    let mut features = Features::with_context(&candles, 10000, &f.data, Timeframe::M1)
-        .unwrap();
+    let mut features = Features::with_context(&candles, 10000, &f.data, Timeframe::M1).unwrap();
     let expected = higher.direction_mask(&mut features).unwrap();
     let actual = corpus::signals(&f.root, &f.spec, &higher, 100, 10000).unwrap();
     assert_eq!(
@@ -369,8 +368,7 @@ fn corpus_primary_signals_equal_batch_compilation_and_enforce_feature_budget() {
             weekdays: 127,
         }),
     };
-    let mut features = Features::with_context(&candles, 10000, &f.data, Timeframe::M1)
-        .unwrap();
+    let mut features = Features::with_context(&candles, 10000, &f.data, Timeframe::M1).unwrap();
     let expected = higher.direction_mask(&mut features).unwrap();
     let actual = corpus::signals(&f.root, &f.spec, &higher, 100, 10000).unwrap();
     assert!(actual.count_actions() > 0);
@@ -5373,8 +5371,7 @@ fn prepared_corpus_causal_signals_match_materialized_and_block_layouts() {
         ]),
     ] {
         strategy.long_rule = rule;
-        let mut features = Features::with_context(&primary, 10000, &f.data, Timeframe::M1)
-            .unwrap();
+        let mut features = Features::with_context(&primary, 10000, &f.data, Timeframe::M1).unwrap();
         let expected = strategy.direction_mask(&mut features).unwrap();
         let actual = corpus::signals(&f.root, &f.spec, &strategy, 10000, 10000).unwrap();
         assert_eq!(
@@ -5383,8 +5380,10 @@ fn prepared_corpus_causal_signals_match_materialized_and_block_layouts() {
         );
         assert_eq!(
             serde_json::to_value(actual).unwrap(),
-            serde_json::to_value(corpus::signals(&f.root, &f.spec, &strategy, 10000, 10000).unwrap())
-                .unwrap()
+            serde_json::to_value(
+                corpus::signals(&f.root, &f.spec, &strategy, 10000, 10000).unwrap()
+            )
+            .unwrap()
         );
     }
     assert!(corpus::signals(&f.root, &f.spec, &strategy, 1, 10000).is_err());
@@ -5439,7 +5438,6 @@ fn prepared_snapshot_is_not_current_byte_eligibility_and_mutated_artifacts_refus
 fn shared_worker_preparation_actual_cli_matches_full_order_receipts_and_cached_restart() {
     use rust_strategy_factory::{
         contracts::{Conversion, Side},
-        indicators::DirectionMask,
         strategies::{EntryPlan, Features, Rule, Strategy},
         tick_engine::{self, Costs},
     };

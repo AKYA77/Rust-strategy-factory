@@ -14,7 +14,11 @@ fn main() {
         entry: None,
         stop_ticks: 100,
         stop_policy: None,
-        rule: Rule::All(vec![
+        long_rule: Rule::All(vec![
+            Rule::AboveMean { window: 20 },
+            Rule::Rising { lookback: 5 },
+        ]),
+        short_rule: Rule::All(vec![
             Rule::AboveMean { window: 20 },
             Rule::Rising { lookback: 5 },
         ]),

@@ -88,7 +88,8 @@ fn main() {
                 timeframe: Timeframe::M1,
                 side,
                 stop_ticks,
-                rule: Rule::AboveMean { window: 5 },
+                long_rule: Rule::AboveMean { window: 5 },
+                short_rule: Rule::AboveMean { window: 5 },
                 entry: None,
                 stop_policy: None,
             });

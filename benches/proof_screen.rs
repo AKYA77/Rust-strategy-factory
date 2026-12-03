@@ -98,7 +98,8 @@ fn main() {
                         timeframe: Timeframe::M1,
                         side,
                         stop_ticks: p.min_stop_ticks + 4 * p.pip / p.tick - 1,
-                        rule: Rule::AboveMean { window: 5 },
+                        long_rule: Rule::AboveMean { window: 5 },
+                        short_rule: Rule::AboveMean { window: 5 },
                         entry: None,
                         stop_policy: None,
                     };

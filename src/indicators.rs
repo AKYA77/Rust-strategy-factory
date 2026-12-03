@@ -73,9 +73,9 @@ pub struct Mask {
 impl Mask {
     pub fn from_bools(values: impl IntoIterator<Item = bool>) -> Self {
         let mut words = Vec::new();
-        let mut len = 0;
+        let mut len: usize = 0;
         for b in values {
-            if len % 64 == 0 {
+            if len.is_multiple_of(64) {
                 words.push(0);
             }
             if b {
@@ -475,7 +475,7 @@ impl DirectionMask {
             s = short_it.next();
             match (ll, ss) {
                 (Some(l), Some(s)) => {
-                    if len % 64 == 0 {
+                    if len.is_multiple_of(64) {
                         long_words.push(0);
                         short_words.push(0);
                     }
@@ -583,12 +583,18 @@ impl DirectionMask {
     }
 
     /// Iterate over long signal indices within prefix.
-    pub fn set_indices_long_prefix(&self, count: usize) -> Result<impl Iterator<Item = usize> + '_> {
+    pub fn set_indices_long_prefix(
+        &self,
+        count: usize,
+    ) -> Result<impl Iterator<Item = usize> + '_> {
         self.long.set_indices_prefix(count)
     }
 
     /// Iterate over short signal indices within prefix.
-    pub fn set_indices_short_prefix(&self, count: usize) -> Result<impl Iterator<Item = usize> + '_> {
+    pub fn set_indices_short_prefix(
+        &self,
+        count: usize,
+    ) -> Result<impl Iterator<Item = usize> + '_> {
         self.short.set_indices_prefix(count)
     }
 }
@@ -610,4 +616,3 @@ impl From<DirectionMask> for Mask {
         Mask { words, len: dm.len }
     }
 }
-
