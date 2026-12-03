@@ -279,14 +279,19 @@ fn every_family_reaches_nonzero_closed_tick_trades_on_actual_synthetic_events() 
             .unwrap();
             let c = candles::build(&d, Timeframe::M1).unwrap();
             let mut f = Features::new(&c, c.len() * 40).unwrap();
-            let rule = Rule::OrbLongBreakout {
+            let long_rule = Rule::OrbLongBreakout {
                 window_minutes: 30,
                 session_hour: 7,
             };
-            let mask = f.signal(&rule).unwrap();
+            let short_rule = Rule::OrbShortBreakout {
+                window_minutes: 30,
+                session_hour: 7,
+            };
+            let long_mask = f.signal(&long_rule).unwrap();
+            let short_mask = f.signal(&short_rule).unwrap();
             let direction_mask = DirectionMask::from_bools(
-                (0..c.len()).map(|i| mask.get(i)),
-                std::iter::repeat(false),
+                (0..c.len()).map(|i| long_mask.get(i)),
+                (0..c.len()).map(|i| short_mask.get(i)),
             )
             .unwrap();
             assert!(
@@ -333,10 +338,11 @@ fn every_family_reaches_nonzero_closed_tick_trades_on_actual_synthetic_events() 
             })
             .strategy
             .clone();
-        let mask = f.signal(&strategy.long_rule).unwrap();
+        let long_mask = f.signal(&strategy.long_rule).unwrap();
+        let short_mask = f.signal(&strategy.short_rule).unwrap();
         let direction_mask = DirectionMask::from_bools(
-            (0..c.len()).map(|i| mask.get(i)),
-            std::iter::repeat(false),
+            (0..c.len()).map(|i| long_mask.get(i)),
+            (0..c.len()).map(|i| short_mask.get(i)),
         )
         .unwrap();
         let r = tick_engine::replay(

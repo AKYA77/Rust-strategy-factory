@@ -72,6 +72,7 @@ fn seeded_structure_is_bounded_canonical_distinct_and_preserves_execution() {
         assert_eq!(case.strategy, case.strategy.canonical().unwrap());
         let mut expected = s.clone();
         expected.long_rule = case.strategy.long_rule.clone();
+        expected.short_rule = case.strategy.short_rule.clone();
         assert_eq!(case.strategy, expected.canonical().unwrap());
         assert_eq!(
             serde_json::to_string(&case.costs).unwrap(),
