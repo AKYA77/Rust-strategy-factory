@@ -30,7 +30,7 @@ fn real_historical_structural_pipeline() {
         side: Side::Long,
         stop_ticks: 100,
         long_rule: Rule::AboveMean { window: 2 },
-        short_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::BelowMean { window: 2 },
         entry: None,
         stop_policy: None,
     };
@@ -90,7 +90,7 @@ fn real_historical_study_report() {
         side: Side::Long,
         stop_ticks: 100,
         long_rule: Rule::AboveMean { window: 2 },
-        short_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::BelowMean { window: 2 },
         entry: None,
         stop_policy: None,
     };
@@ -137,7 +137,7 @@ fn real_historical_diagnostic_execution() {
         side: Side::Long,
         stop_ticks: 100,
         long_rule: Rule::AboveMean { window: 2 },
-        short_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::BelowMean { window: 2 },
         entry: None,
         stop_policy: None,
     };
