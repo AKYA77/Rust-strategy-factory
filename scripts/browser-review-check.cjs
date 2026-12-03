@@ -20,7 +20,7 @@ async function stop(){if(!server||server.exitCode!==null)return;const p=server;s
  const archive=JSON.parse(command(['archive-evidence',file('source.csv'),file('data.json'),file('catalog.sqlite'),id]));const calendar=JSON.parse(command(['calendar-evidence',file('data.json'),file('catalog.sqlite'),id,file('calendar.json')]));
  json('claim.json',{catalog_hash:entry.hash,archive_report_hash:archive.hash,calendar_report_hash:calendar.hash});
  const admission=JSON.parse(command(['machine-admit',file('source.csv'),file('data.json'),file('catalog.sqlite'),id,file('calendar.json'),file('claim.json')]));
- json('strategy.json',{timeframe:'M1',side:'Long',stop_ticks:100,rule:{AboveMean:{window:100000}}});command(['experiment',file('data.json'),file('strategy.json'),file('registry.sqlite')]);
+ json('strategy.json',{timeframe:'M1',side:'Long',stop_ticks:100,long_rule:{AboveMean:{window:100000}},short_rule:{AboveMean:{window:100000}}});command(['experiment',file('data.json'),file('strategy.json'),file('registry.sqlite')]);
  command(['auth-init',file('owner.secret')],password);command(['auth-init',file('reviewer.secret')],reviewerPassword);
  json('reviewers.secret',[{name:'independent-fixture-reviewer',password_hash:JSON.parse(fs.readFileSync(file('reviewer.secret'),'utf8')).password_hash,grants:[{symbol:'EURUSD',source:entry.receipt.facts.source,submitter:'fixture-importer',areas:['Source','Profile','Calendar','Quality','Coverage'],expires_ms:Date.now()+86400000}]}]);
  command(['review-authority-init',file('reviewers.secret'),file('authority.secret')]);

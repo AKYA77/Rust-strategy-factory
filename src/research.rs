@@ -316,7 +316,6 @@ fn evaluate_prepared<'a>(
     prepared: Option<Prepared<'a>>,
     indexed_cell: Option<&std::cell::OnceCell<()>>,
 ) -> Result<Execution> {
-    let _indexed_cell = indexed_cell;
     let EvaluationOptions {
         feature_cells,
         evaluation,
@@ -551,6 +550,7 @@ fn evaluate_prepared<'a>(
                     shadow_policy,
                     proof_policy,
                     indexed_policy,
+                    indexed_cell,
                     registry,
                     lease: &lease,
                     id: &id,
@@ -636,6 +636,7 @@ struct ComputeContext<'a, 'b> {
     shadow_policy: Option<&'a crate::candidate_screen::ShadowPolicy>,
     proof_policy: Option<&'a crate::proof_screen::Policy>,
     indexed_policy: Option<&'a crate::indexed_policy::Policy>,
+    indexed_cell: Option<&'a std::cell::OnceCell<()>>,
     registry: &'b mut Registry,
     lease: &'b crate::storage::Lease,
     id: &'b str,
@@ -766,6 +767,9 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
                 work,
             } = self.indexed(c, &direction_mask)?;
             let audited = used_index && policy.audit(self.id)?;
+            if used_index {
+                let _ = self.indexed_cell.map(|cell| cell.set(()));
+            }
             let hashes = if audited {
                 let reference = match self.reference(c, &direction_mask) {
                     Ok(reference) => reference,

@@ -24,7 +24,7 @@ async function stop(){if(!server||server.exitCode!==null)return;const child=serv
  const completeStatus=JSON.parse(command(['import-status',completeDir]));assert.equal(completeStatus.complete,true);assert.equal(completeStatus.events,8);
  const partialStatus=JSON.parse(command(['import-status',partialDir]));assert.equal(partialStatus.complete,false);assert.equal(partialStatus.events,4);
  command(['fixture','EURUSD',path.join(dir,'input.json')]);command(['pack-native',path.join(dir,'input.json'),path.join(dir,'coverage.rsf')]);
- fs.writeFileSync(path.join(dir,'strategy.json'),JSON.stringify({timeframe:'M1',side:'Long',stop_ticks:50,rule:{AboveMean:{window:2}}}));
+ fs.writeFileSync(path.join(dir,'strategy.json'),JSON.stringify({timeframe:'M1',side:'Long',stop_ticks:50,long_rule:{AboveMean:{window:2}},short_rule:{AboveMean:{window:2}}}));
  const experiment=JSON.parse(command(['experiment',path.join(dir,'input.json'),path.join(dir,'strategy.json'),db]));
  command(['catalog-record',path.join(dir,'input.json'),catalog]);
  fs.writeFileSync(operations,JSON.stringify({imports:[{name:'import-complete',directory:'import-complete'},{name:'import-partial',directory:'import-partial'},{name:'import-empty',directory:'import-empty'}],coverage:[{name:'month-window',dataset:'coverage.rsf',start_ms:epoch,end_exclusive_ms:1738368000000,gap_threshold_ms:60000},{name:'full-span',dataset:'coverage.rsf',start_ms:epoch,end_exclusive_ms:1769904000000,gap_threshold_ms:60000}]}));

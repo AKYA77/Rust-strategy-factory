@@ -19,7 +19,7 @@ async function stop(){if(!server||server.exitCode!==null)return;const child=serv
   fs.writeFileSync(path.join(dir,chunk+'.csv'),'timestamp_ms,sequence,bid,ask\n'+rows.join('\n')+'\n');
   command(['import',path.join(dir,chunk+'.csv'),path.join(dir,'profile.json'),'SYNTHETIC_TEST_ONLY corpus browser',path.join(dir,chunk+'.json'),'synthetic']);command(['pack-native',path.join(dir,chunk+'.json'),path.join(dir,chunk+'.rsf')]);
  }
- const spec=path.join(dir,'corpus.json'),strategy=path.join(dir,'strategy.json');command(['corpus-create',spec,path.join(dir,'0.rsf'),path.join(dir,'1.rsf')]);fs.writeFileSync(strategy,JSON.stringify({timeframe:'M1',side:'Long',stop_ticks:100,rule:{AboveMean:{window:2}}}));
+ const spec=path.join(dir,'corpus.json'),strategy=path.join(dir,'strategy.json');command(['corpus-create',spec,path.join(dir,'0.rsf'),path.join(dir,'1.rsf')]);fs.writeFileSync(strategy,JSON.stringify({timeframe:'M1',side:'Long',stop_ticks:100,long_rule:{AboveMean:{window:2}},short_rule:{AboveMean:{window:2}}}));
  const pending=JSON.parse(command(['corpus-step',spec,strategy,db,'100','10000','1000','1','60000']));const id=pending.Pending.experiment_id;assert.equal(pending.Pending.cursor,1);
  command(['auth-init',auth],password+'\n');let base=await start();browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:fs.existsSync('/usr/bin/chromium')?{executablePath:'/usr/bin/chromium'}:{})});const context=await browser.newContext({acceptDownloads:true});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  assert.equal((await context.request.get(base+'/api/resources')).status(),401);
