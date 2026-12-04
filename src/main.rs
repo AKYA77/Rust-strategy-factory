@@ -601,7 +601,7 @@ fn run(args: &[String]) -> Result<()> {
         ),
         ["generate"] => print(&strategies::generate()),
         ["generate-variants"] => {
-            let variants = strategies::generate_variants();
+            let variants = strategies::generate_variant_strategies();
             print(&serde_json::json!({
                 "count": variants.len(),
                 "variants": variants,

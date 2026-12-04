@@ -1258,16 +1258,24 @@ pub fn generate() -> Vec<Strategy> {
 ///   • Parameter windows: base, 0.5x, 2x (where the rule has a window)
 ///
 /// Total: 10 × 5 × 4 × 3 × 3 = 1,800 variants.
-pub fn generate_variants() -> Vec<Strategy> {
-    let mut out: Vec<Strategy> = Vec::new();
+pub fn generate_variants() -> Vec<Candidate> {
+    let mut out: Vec<Candidate> = Vec::new();
     for base in family_checkpoints() {
         out.extend(variants_from_base(&base));
     }
     out
 }
 
-/// Expand one base Candidate into a grid of variant Strategies.
-fn variants_from_base(base: &Candidate) -> Vec<Strategy> {
+/// Return just the strategies from generate_variants() (for CLI / research).
+pub fn generate_variant_strategies() -> Vec<Strategy> {
+    generate_variants()
+        .into_iter()
+        .map(|c| c.strategy)
+        .collect()
+}
+
+/// Expand one base Candidate into a grid of variant Candidates.
+fn variants_from_base(base: &Candidate) -> Vec<Candidate> {
     let timeframes = [
         crate::candles::Timeframe::M1,
         crate::candles::Timeframe::M5,
@@ -1282,7 +1290,7 @@ fn variants_from_base(base: &Candidate) -> Vec<Strategy> {
         Some(Rule::BollingerCross { window: 20, multiple_bps: 2000, upper: false }),
     ];
 
-    let mut variants: Vec<Strategy> = Vec::new();
+    let mut variants: Vec<Candidate> = Vec::new();
 
     for &tf in &timeframes {
         for &st in &stop_ticks_list {
@@ -1305,7 +1313,10 @@ fn variants_from_base(base: &Candidate) -> Vec<Strategy> {
                     scale_windows(&mut v.long_rule, window_scale);
                     scale_windows(&mut v.short_rule, window_scale);
                     if v.canonical().is_ok() {
-                        variants.push(v);
+                        variants.push(Candidate {
+                            family: base.family,
+                            strategy: v,
+                        });
                     }
                 }
             }

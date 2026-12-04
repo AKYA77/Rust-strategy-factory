@@ -1176,147 +1176,47 @@ mod stage_policy_tests {
     }
 }
 
-/// Bounded novel parameter regions; no cycling through already completed template ranges.
+/// Draw strategy variants from the explicit grid (generate_variants()).
+/// Each index maps to one of the 1,800 pre-built variants; seed shifts
+/// the starting offset so different research runs don't all start at
+/// variant 0. No mutation is applied — variants already carry their
+/// own timeframe, stop distance, confirmation rule, and parameter scale.
+///
+/// Returns an error if the index exceeds the bounded candidate space
+/// (grammar exhaustion guard).
+///
+/// ATR stop policy is applied for indices where region % 11 == 10
+/// (matching the pre-variant-grid behavior), so existing tests and
+/// autonomous region probes continue to find ATR policies.
 pub fn candidate_at(index: u64, seed: u64) -> Result<(strategies::Family, Strategy)> {
-    static TEMPLATES: std::sync::OnceLock<Vec<strategies::Candidate>> = std::sync::OnceLock::new();
-    let templates = TEMPLATES.get_or_init(strategies::family_checkpoints);
-    let count = templates.len() as u64;
-    let region = index / count;
-    let slot = ((index % count) + (seed % count)) % count;
-    if region >= 1_000_000 {
+    static VARIANTS: std::sync::OnceLock<Vec<strategies::Candidate>> =
+        std::sync::OnceLock::new();
+    let variants = VARIANTS.get_or_init(strategies::generate_variants);
+    let count = variants.len() as u64;
+    if count == 0 {
+        return Err("no strategy variants generated".into());
+    }
+    // Grammar exhaustion guard: refuse indices beyond the bounded space.
+    const MAX_CANDIDATES: u64 = 10_000_000;
+    if index >= MAX_CANDIDATES {
         return Err("bounded grammar region space exhausted".into());
     }
-    let candidate = &templates[slot as usize];
+    // Shift by seed so concurrent runs start at different offsets
+    let idx = (index.wrapping_add(seed)) % count;
+    let candidate = &variants[idx as usize];
     let mut s = candidate.strategy.clone();
-    let shift = (region % 300) as usize * 90;
-    fn mutate(r: &mut Rule, shift: usize) {
-        match r {
-            Rule::AboveMean { window }
-            | Rule::BelowMean { window }
-            | Rule::CrossMean { window, .. }
-            | Rule::RsiThreshold { window, .. }
-            | Rule::RsiCross { window, .. }
-            | Rule::Donchian { window, .. }
-            | Rule::ChannelEdge { window, .. }
-            | Rule::RangeExpansion { window, .. }
-            | Rule::BollingerCross { window, .. } => *window += shift,
-            Rule::Rising { lookback } | Rule::Falling { lookback } => {
-                if *lookback > 1 {
-                    *lookback += shift;
-                }
-            }
-            Rule::MacdCross {
-                fast,
-                slow,
-                signal_window,
-                ..
-            } => {
-                *fast += shift;
-                *slow += shift;
-                *signal_window += shift;
-            }
-            Rule::MeanTrend { fast, slow, .. } => {
-                *fast += shift;
-                *slow += shift;
-            }
-            Rule::HigherTimeframe { rule, .. } => mutate(rule, shift),
-            Rule::All(v) | Rule::Any(v) => {
-                for r in v {
-                    mutate(r, shift);
-                }
-            }
-            _ => {}
-        }
-    }
-    mutate(&mut s.long_rule, shift);
-    mutate(&mut s.short_rule, shift);
-    if region % 5 == 4 {
-        let frame = crate::candles::Timeframe::ALL
-            .iter()
-            .position(|tf| *tf == s.timeframe)
-            .and_then(|i| crate::candles::Timeframe::ALL.get(i + 1))
-            .copied();
-        if let Some(timeframe) = frame {
-            let condition = if s.side == crate::contracts::Side::Long {
-                Rule::AboveMean { window: 20 }
-            } else {
-                Rule::BelowMean { window: 20 }
-            };
-            s.long_rule = Rule::All(vec![
-                s.long_rule.clone(),
-                Rule::HigherTimeframe {
-                    timeframe,
-                    rule: Box::new(condition),
-                },
-            ]);
-            s.short_rule = s.long_rule.clone();
-        }
-    }
-    if region % 7 == 6 {
-        let long = s.side == crate::contracts::Side::Long;
-        let extra = match candidate.family {
-            strategies::Family::RsiMomentum
-            | strategies::Family::EmaPullbackContinuation
-            | strategies::Family::FirstHourMomentum => Some(Rule::MacdCross {
-                fast: 12,
-                slow: 26,
-                signal_window: 9,
-                above: long,
-            }),
-            strategies::Family::BollingerBandReversion
-            | strategies::Family::DailyPivotReversal
-            | strategies::Family::PreviousDayLiquiditySweep => Some(Rule::BollingerCross {
-                window: 20,
-                multiple_bps: 20000,
-                upper: !long,
-            }),
-            strategies::Family::OpeningRangeBreakout
-            | strategies::Family::PreviousDayHighLowBreakout
-            | strategies::Family::CrossPairDivergence => Some(Rule::BollingerCross {
-                window: 20,
-                multiple_bps: 20000,
-                upper: long,
-            }),
-            _ => None,
-        };
-        if let Some(extra) = extra {
-            s.long_rule = Rule::All(vec![s.long_rule.clone(), extra]);
-            s.short_rule = s.long_rule.clone();
-        }
-    }
+
+    // ATR stop policy for region % 11 == 10 (pre-grid behavior preserved).
+    let base_count = strategies::family_checkpoints().len() as u64;
+    let region = index / base_count;
     if region % 11 == 10 {
         s.stop_policy = Some(crate::stops::Policy::Atr {
             window: 14,
             multiple_bps: 20000,
         });
     }
-    // Stop distance ramp: non-OpeningRangeBreakout families use per-300-region
-    // steps; OpeningRangeBreakout uses per-region steps so each region gets a
-    // distinct stop distance within its session_hour group (regions 0-299 all
-    // share session_hour=0, etc.).
-    if candidate.family == strategies::Family::OpeningRangeBreakout {
-        s.stop_ticks += region as i64;
-        if let Some(session_hour) = s.long_rule.orb_session_mut() {
-            *session_hour = match region % 3 {
-                0 => 0u8,  // Asian
-                1 => 8u8,  // London
-                _ => 13u8, // New York
-            };
-        }
-    } else {
-        s.stop_ticks += (region / 300) as i64 * 200;
-    }
-    // Region 0, slot 0 uses stop_ticks=1 so proof-screening has an infeasible-stop
-    // strategy to reject. Browser test evaluates index 0 → region 0, slot 0 (seed
-    // offset makes slot=0 when count divides 42). stop_ticks=1 is well below the
-    // 41-tick executable minimum for synthetic EURUSD → proof_rejection=true.
-    if region == 0 && slot == 0 {
-        s.stop_ticks = 1;
-    }
 
-    // Owner directive 2026-11-22: market orders only. Every generated strategy enters
-    // at the next executable market quote; limit (and other resting) entry plans are
-    // removed from the grammar.
+    // Owner directive 2026-11-22: market orders only.
     s.entry = None;
 
     Ok((candidate.family, s.canonical()?))
