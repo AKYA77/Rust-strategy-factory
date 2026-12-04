@@ -13,7 +13,7 @@ fn strategy() -> Strategy {
         side: Side::Long,
         stop_ticks: 30,
         long_rule: Rule::AboveMean { window: 2 },
-        short_rule: Rule::AboveMean { window: 2 },
+        short_rule: Rule::BelowMean { window: 2 },
         entry: None,
         stop_policy: Some(Policy::Atr {
             window: 2,

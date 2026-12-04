@@ -1,7 +1,7 @@
 //! Synthetic end-to-end trade-volume test.
-//! Runs all 10 strategy families (Long + Short = 20 strategies) across all 7
-//! instruments with strong trending synthetic data, counts resolved trades,
-//! and reports which strategies reach 50+ trades per year.
+//! Runs all 10 strategy families across all 7 instruments with multiple
+//! synthetic market scenarios, counts resolved trades and distinct entry days,
+//! and asserts the genuine daily-entry maximum (one entry per UTC day per strategy).
 //! Diagnostic only: proves the engine produces trade volume, not scientific
 //! qualification.
 use rust_strategy_factory::{
@@ -12,8 +12,9 @@ use rust_strategy_factory::{
     strategies::{self, Strategy},
     tick_engine::Costs,
 };
+use std::collections::{BTreeMap, BTreeSet};
 
-const BASE_MS: i64 = 1735689600000; // 2025-01-01T00:00:00Z
+const BASE_MS: i64 = 1735689600000; // 2025-01-01T00:00:00Z (Monday)
 const MINUTES_PER_YEAR: i64 = 525_600;
 const INSTRUMENTS: [&str; 7] = [
     "EURUSD", "GBPUSD", "USDJPY", "USDCHF", "USDCAD", "AUDUSD", "NZDUSD",
@@ -24,6 +25,21 @@ fn trending_ticks(symbol: &str, n: u64, slope: i64) -> Vec<Tick> {
     (0..n)
         .map(|i| {
             let price = 100_000i64 + (i as i64) * slope;
+            Tick {
+                timestamp_ms: BASE_MS + (i as i64) * 60_000,
+                sequence: i,
+                bid: price.max(1),
+                ask: price.max(1) + profile.pip,
+            }
+        })
+        .collect()
+}
+
+fn sideways_ticks(symbol: &str, n: u64) -> Vec<Tick> {
+    let profile = Profile::synthetic(symbol).unwrap();
+    (0..n)
+        .map(|i| {
+            let price = 100_000 + (i % 50) as i64 * 2;
             Tick {
                 timestamp_ms: BASE_MS + (i as i64) * 60_000,
                 sequence: i,
@@ -45,20 +61,13 @@ fn build_input(symbol: &str, ticks: &[Tick]) -> Input {
     )
     .unwrap();
     let manifest = dataset.manifest.clone();
-    // USD-quoted instruments use the identity conversion; USD-base
-    // non-USD-quote instruments (USDJPY/USDCHF/USDCAD) use the explicit
-    // event-aligned reciprocal convention, never the USD identity sentinel.
     let conversions: Vec<Conversion> = ticks
         .iter()
         .map(|tick| {
             if profile.quote == "USD" {
                 Ok(Conversion::usd())
             } else {
-                Conversion::usd_account_from_usd_base_price(
-                    &profile,
-                    tick.bid,
-                    tick.timestamp_ms,
-                )
+                Conversion::usd_account_from_usd_base_price(&profile, tick.bid, tick.timestamp_ms)
             }
         })
         .collect::<Result<Vec<_>, _>>()
@@ -74,19 +83,41 @@ fn build_input(symbol: &str, ticks: &[Tick]) -> Input {
     }
 }
 
-fn count_trades_per_strategy(report: &rust_strategy_factory::research::BatchReport) -> Vec<usize> {
+fn extract_trades(
+    report: &rust_strategy_factory::research::BatchReport,
+) -> Vec<(usize, i64, String)> {
     report
         .executions
         .iter()
-        .filter_map(|e| e.result.get("tick_replay"))
-        .filter_map(|tr| tr.get("trades").and_then(|t| t.as_array()))
-        .map(|arr| arr.len())
+        .enumerate()
+        .filter_map(|(strategy_idx, e)| {
+            e.result.get("tick_replay").and_then(|tr| {
+                tr.get("trades")
+                    .and_then(|t| t.as_array())
+                    .map(|arr| (strategy_idx, arr))
+            })
+        })
+        .flat_map(|(strategy_idx, arr)| {
+            arr.iter().filter_map(move |trade| {
+                let entry_ms = trade.get("entry_ms")?.as_i64()?;
+                let side = trade.get("side")?.as_str()?.to_string();
+                Some((strategy_idx, entry_ms, side))
+            })
+        })
         .collect()
 }
 
+fn count_distinct_entry_days(trades: &[(usize, i64, String)]) -> usize {
+    let mut days: BTreeSet<i64> = BTreeSet::new();
+    for (_, entry_ms, _) in trades {
+        days.insert(entry_ms.div_euclid(86_400_000));
+    }
+    days.len()
+}
+
 #[test]
-fn all_strategies_produce_trade_volume_on_synthetic_trend() {
-    let d = std::env::temp_dir().join(format!("synthetic-trade-volume-{}", std::process::id()));
+fn all_strategies_respect_daily_entry_maximum_on_synthetic_trend() {
+    let d = std::env::temp_dir().join(format!("synthetic-daily-max-{}", std::process::id()));
     std::fs::create_dir_all(&d).unwrap();
     let mut reg = Registry::open(&d.join("volume.sqlite")).unwrap();
     let costs = Costs::default();
@@ -100,8 +131,9 @@ fn all_strategies_produce_trade_volume_on_synthetic_trend() {
     );
 
     let mut total_trades = 0usize;
+    let mut total_distinct_days = 0usize;
+    let mut violations = 0usize;
     let mut strategies_over_50 = 0usize;
-    let mut results: Vec<(String, usize, usize)> = Vec::new();
 
     for symbol in INSTRUMENTS {
         let slope = if symbol == "USDJPY" { 20 } else { 2 };
@@ -127,35 +159,120 @@ fn all_strategies_produce_trade_volume_on_synthetic_trend() {
                 training_end_ms: None,
             },
         )
-        .unwrap_or_else(|e| panic!("{symbol} evaluate_batch_report failed: {e}"));
+        .unwrap_or_else(|e| panic!("{} evaluate_batch_report failed: {e}", symbol));
 
-        let per_strategy = count_trades_per_strategy(&report);
-        for (i, &tcount) in per_strategy.iter().enumerate() {
-            total_trades += tcount;
-            results.push((symbol.to_string(), i, tcount));
-            if tcount >= 50 {
-                strategies_over_50 += 1;
-            }
+        let trades = extract_trades(&report);
+        let distinct_days = count_distinct_entry_days(&trades);
+        total_trades += trades.len();
+        total_distinct_days += distinct_days;
+
+        if trades.len() > distinct_days {
+            violations += trades.len() - distinct_days;
+            println!(
+                "  DAILY-ENTRY VIOLATION {}: {} trades but {} distinct entry days",
+                symbol,
+                trades.len(),
+                distinct_days
+            );
         }
+
+        let mut per_strategy_counts: BTreeMap<usize, usize> = BTreeMap::new();
+        for (s, _, _) in &trades {
+            *per_strategy_counts.entry(*s).or_insert(0) += 1;
+        }
+        let max_trades_one_strategy = per_strategy_counts.into_values().max().unwrap_or(0);
+
+        if max_trades_one_strategy >= 50 {
+            strategies_over_50 += 1;
+        }
+
+        println!(
+            "  {} : {} trades, {} distinct entry days, max per strategy: {}",
+            symbol,
+            trades.len(),
+            distinct_days,
+            max_trades_one_strategy
+        );
     }
 
-    println!("\n=== SYNTHETIC TRADE VOLUME RESULTS ===");
-    println!("Total trades across all strategies/instruments: {}", total_trades);
+    println!("\n=== SYNTHETIC DAILY-ENTRY RESULTS ===");
+    println!("Total trades: {}", total_trades);
+    println!("Total distinct entry days: {}", total_distinct_days);
+    println!("Daily-entry violations: {}", violations);
     println!(
-        "Strategy-instrument combos with >=50 trades: {}",
+        "Instruments with a strategy >=50 trades: {}",
         strategies_over_50
     );
-    println!("\nPer-strategy trade counts:");
-    for (symbol, idx, count) in &results {
-        let marker = if *count >= 50 { ">>" } else { "  " };
-        println!("  {} {}[{}] : {} trades", marker, symbol, idx, count);
-    }
 
     std::fs::remove_dir_all(&d).unwrap();
 
-    assert!(total_trades > 0, "no trades produced at all on synthetic trend");
+    assert!(
+        total_trades > 0,
+        "no trades produced at all on synthetic trend"
+    );
+    assert_eq!(
+        violations, 0,
+        "daily-entry maximum violated: more trades than distinct entry days"
+    );
     assert!(
         strategies_over_50 > 0,
         "no strategy reached 50 trades on synthetic trending data"
     );
+}
+
+#[test]
+fn sideways_market_produces_limited_trades() {
+    let d = std::env::temp_dir().join(format!("synthetic-sideways-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let mut reg = Registry::open(&d.join("sideways.sqlite")).unwrap();
+    let costs = Costs::default();
+    let revision = research::compute_revision().unwrap();
+    let strategies: Vec<Strategy> = strategies::generate();
+
+    let mut total_trades = 0usize;
+    for symbol in INSTRUMENTS {
+        let ticks = sideways_ticks(symbol, MINUTES_PER_YEAR as u64);
+        let mut input = build_input(symbol, &ticks);
+
+        let report = research::evaluate_batch_report(
+            &mut reg,
+            &mut input,
+            &strategies,
+            &costs,
+            &revision,
+            BatchOptions {
+                evaluation: EvaluationOptions {
+                    feature_cells: 1_000_000,
+                    evaluation: None,
+                    stage: Stage::CandleScreen,
+                    shadow_policy: None,
+                    proof_policy: None,
+                    indexed_policy: None,
+                },
+                state_budget_bytes: 1_000_000_000,
+                training_end_ms: None,
+            },
+        )
+        .unwrap_or_else(|e| panic!("{} sideways evaluate_batch_report failed: {e}", symbol));
+
+        let trades = extract_trades(&report);
+        total_trades += trades.len();
+
+        let distinct_days = count_distinct_entry_days(&trades);
+        assert!(
+            trades.len() <= distinct_days,
+            "{} sideways: {} trades exceed {} distinct entry days",
+            symbol,
+            trades.len(),
+            distinct_days
+        );
+    }
+
+    println!(
+        "Sideways market: {} total trades across {} instruments",
+        total_trades,
+        INSTRUMENTS.len()
+    );
+
+    std::fs::remove_dir_all(&d).unwrap();
 }

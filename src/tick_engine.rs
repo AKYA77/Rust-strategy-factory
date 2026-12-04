@@ -556,10 +556,10 @@ impl AccountState {
                 }
             }
             // Existing orders consume the quote first. Newly observed signals cancel only surviving intents.
-            let signal_active = match context.strategy.side {
-                Side::Long => direction_mask.has_long(self.candle_i),
-                Side::Short => direction_mask.has_short(self.candle_i),
-            };
+            let signal_active = context
+                .strategy
+                .direction_at(&direction_mask, self.candle_i)
+                != Direction::Skip;
             if cancel_on_false
                 && self.candle_i < candles.len()
                 && candles[self.candle_i].publication_sequence == t.sequence
@@ -587,22 +587,9 @@ impl AccountState {
             {
                 let distance = distances.at(self.candle_i);
                 self.candle_i += 1;
-                let dir = match context.strategy.side {
-                    Side::Long => {
-                        if direction_mask.has_long(self.candle_i - 1) {
-                            Direction::Long
-                        } else {
-                            Direction::Skip
-                        }
-                    }
-                    Side::Short => {
-                        if direction_mask.has_short(self.candle_i - 1) {
-                            Direction::Short
-                        } else {
-                            Direction::Skip
-                        }
-                    }
-                };
+                let dir = context
+                    .strategy
+                    .direction_at(&direction_mask, self.candle_i - 1);
                 if dir == Direction::Skip
                     || self.pending.is_some()
                     || self.position.is_some()
@@ -716,22 +703,9 @@ impl AccountState {
                     });
                     continue;
                 };
-                let dir = match context.strategy.side {
-                    Side::Long => {
-                        if direction_mask.has_long(self.candle_i - 1) {
-                            Direction::Long
-                        } else {
-                            Direction::Skip
-                        }
-                    }
-                    Side::Short => {
-                        if direction_mask.has_short(self.candle_i - 1) {
-                            Direction::Short
-                        } else {
-                            Direction::Skip
-                        }
-                    }
-                };
+                let dir = context
+                    .strategy
+                    .direction_at(&direction_mask, self.candle_i - 1);
                 let side = match dir {
                     Direction::Long => Side::Long,
                     Direction::Short => Side::Short,
@@ -752,23 +726,33 @@ impl AccountState {
                 );
                 match sizing.and_then(|r| Ok((r, protective(entry, side, distance)?))) {
                     Ok((r, (stop, target))) => {
-                        self.balance -= r.entry_fee_micro_usd;
-                        self.position = Some(OpenPosition {
-                            entry_event: t.sequence,
-                            entry_ms: t.timestamp_ms,
-                            deadline_ms: t
-                                .timestamp_ms
-                                .checked_add(MAX_HOLD_MS)
-                                .ok_or("deadline overflow")?,
-                            side,
-                            entry,
-                            stop,
-                            target,
-                            volume_micro_lots: r.volume,
-                            entry_commission: r.entry_fee_micro_usd,
-                            mfe: 0,
-                            mae: 0,
-                        });
+                        // Genuine daily entry gate: zero or one entry per UTC session-day.
+                        let entry_day = t.timestamp_ms.div_euclid(86_400_000);
+                        if self.entry_day == Some(entry_day) {
+                            self.rejections.push(Rejection {
+                                event: t.sequence,
+                                reason: "same-day entry not allowed: one entry opportunity per eligible day".into(),
+                            });
+                        } else {
+                            self.balance -= r.entry_fee_micro_usd;
+                            self.position = Some(OpenPosition {
+                                entry_event: t.sequence,
+                                entry_ms: t.timestamp_ms,
+                                deadline_ms: t
+                                    .timestamp_ms
+                                    .checked_add(MAX_HOLD_MS)
+                                    .ok_or("deadline overflow")?,
+                                side,
+                                entry,
+                                stop,
+                                target,
+                                volume_micro_lots: r.volume,
+                                entry_commission: r.entry_fee_micro_usd,
+                                mfe: 0,
+                                mae: 0,
+                            });
+                            self.entry_day = Some(entry_day);
+                        }
                     }
                     Err(reason) => self.rejections.push(Rejection {
                         event: t.sequence,
@@ -1658,7 +1642,7 @@ mod account_checkpoint_tests {
                         side,
                         stop_ticks: 100,
                         long_rule: Rule::AboveMean { window: 2 },
-                        short_rule: Rule::AboveMean { window: 2 },
+                        short_rule: Rule::BelowMean { window: 2 },
                         entry,
                         stop_policy: None,
                     };
@@ -2182,7 +2166,7 @@ mod worker_preparation_tests {
             side: Side::Long,
             stop_ticks: 100,
             long_rule: Rule::AboveMean { window: 2 },
-            short_rule: Rule::AboveMean { window: 2 },
+            short_rule: Rule::BelowMean { window: 2 },
             entry: None,
             stop_policy: None,
         }

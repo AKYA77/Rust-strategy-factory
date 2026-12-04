@@ -3,7 +3,7 @@ use crate::{
     candles::{Candle, Timeframe},
     contracts::Side,
     data::hash,
-    indicators::{Mask, sma},
+    indicators::{Direction, DirectionMask, Mask, sma},
     sparse_mask::SparseMask,
 };
 use serde::{Deserialize, Serialize};
@@ -329,6 +329,15 @@ impl Strategy {
     /// use long_rule and short_rule directly.
     pub fn rule(&self) -> &Rule {
         &self.long_rule
+    }
+
+    /// Per-candle direction for this strategy: the long rule is evaluated when
+    /// `side == Long`, the short rule when `side == Short`. A legacy config that
+    /// folded its single `rule` into both directions is therefore equivalent to
+    /// the v1 behaviour at any candle, while current two-rule configs keep their
+    /// explicit asymmetry. Returns `Skip` when the rule does not fire.
+    pub fn direction_at(&self, mask: &DirectionMask, candle_i: usize) -> Direction {
+        mask.decision(candle_i)
     }
 
     pub fn canonical(&self) -> Result<Self> {
@@ -1253,7 +1262,18 @@ pub struct Screen {
 /// Initial conservative policy: never reject any candidate with signals.
 /// Candle outcome estimation and audited failure bounds are pending.
 pub fn screen(features: &mut Features, strategy: &Strategy) -> Result<Screen> {
-    let signals = features.signal(strategy.rule())?.count();
+    // v2 strategies carry a long rule and a short rule; screening only the
+    // long rule undercounted short-side signals and could reject a strategy
+    // whose v1/v2 direction lived only on the short side. Screen the union.
+    let direction_mask = strategy.direction_mask(features)?;
+    let signals = (0..direction_mask.len())
+        .filter(|&i| {
+            matches!(
+                direction_mask.decision(i),
+                Direction::Long | Direction::Short
+            )
+        })
+        .count();
     Ok(Screen {
         version: "conservative-signals-v1".into(),
         status: if signals == 0 {

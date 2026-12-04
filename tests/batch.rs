@@ -93,14 +93,52 @@ fn strategies() -> Vec<Strategy> {
     ]
     .into_iter()
     .enumerate()
-    .map(|(i, rule)| Strategy {
-        timeframe: Timeframe::M1,
-        side: if i % 2 == 0 { Side::Long } else { Side::Short },
-        stop_ticks: 100,
-        long_rule: rule.clone(),
-        short_rule: rule,
-        entry: None,
-        stop_policy: None,
+    .map(|(i, rule)| {
+        let short_rule = match &rule {
+            Rule::AboveMean { window } => Rule::BelowMean { window: *window },
+            Rule::All(rules) => Rule::All(
+                rules
+                    .iter()
+                    .map(|r| match r {
+                        Rule::AboveMean { window } => Rule::BelowMean { window: *window },
+                        Rule::Rising { lookback } => Rule::Falling {
+                            lookback: *lookback,
+                        },
+                        _ => r.clone(),
+                    })
+                    .collect(),
+            ),
+            Rule::HigherTimeframe { timeframe, rule } => Rule::HigherTimeframe {
+                timeframe: *timeframe,
+                rule: Box::new(match rule.as_ref() {
+                    Rule::Rising { lookback } => Rule::Falling {
+                        lookback: *lookback,
+                    },
+                    _ => rule.as_ref().clone(),
+                }),
+            },
+            Rule::MacdCross {
+                fast,
+                slow,
+                signal_window,
+                above,
+            } => Rule::MacdCross {
+                fast: *fast,
+                slow: *slow,
+                signal_window: *signal_window,
+                above: !*above,
+            },
+            _ => rule.clone(),
+        };
+        Strategy {
+            timeframe: Timeframe::M1,
+            side: if i % 2 == 0 { Side::Long } else { Side::Short },
+            stop_ticks: 100,
+            long_rule: rule,
+            short_rule,
+            entry: None,
+            stop_policy: None,
+        }
     })
     .collect()
 }
@@ -1365,14 +1403,15 @@ fn parent_to_child_improvement_cycle_is_evaluated() {
     let manifest = dataset.manifest.clone();
     let conversions: Vec<Conversion> = ticks.iter().map(|_| Conversion::usd()).collect();
 
-    // Parent strategy: AboveMean window:2.
+    // Parent strategy: AboveMean window:2 / BelowMean window:2.
     let parent_rule = Rule::AboveMean { window: 2 };
+    let parent_short = Rule::BelowMean { window: 2 };
     let parent = Strategy {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
         long_rule: parent_rule.clone(),
-        short_rule: parent_rule,
+        short_rule: parent_short.clone(),
         entry: None,
         stop_policy: None,
     };
@@ -1413,12 +1452,13 @@ fn parent_to_child_improvement_cycle_is_evaluated() {
     // Child strategy: mutate window (e.g., window:5 instead of window:2).
     // This is the "diagnosis → generate child" step.
     let child_rule = Rule::AboveMean { window: 5 };
+    let child_short = Rule::BelowMean { window: 5 };
     let child = Strategy {
         timeframe: Timeframe::M1,
         side: Side::Long,
         stop_ticks: 100,
         long_rule: child_rule.clone(),
-        short_rule: child_rule,
+        short_rule: child_short.clone(),
         entry: None,
         stop_policy: None,
     };
