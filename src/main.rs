@@ -600,6 +600,13 @@ fn run(args: &[String]) -> Result<()> {
                 .collect::<Result<Vec<_>>>()?,
         ),
         ["generate"] => print(&strategies::generate()),
+        ["generate-variants"] => {
+            let variants = strategies::generate_variants();
+            print(&serde_json::json!({
+                "count": variants.len(),
+                "variants": variants,
+            }))
+        }
         ["behavior-diversity", dataset, strategies, max_bars] => {
             let dataset = read_dataset(dataset)?;
             let strategies: Vec<Strategy> = read_json(strategies)?;

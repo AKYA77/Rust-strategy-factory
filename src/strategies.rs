@@ -1240,11 +1240,134 @@ pub fn family_checkpoints() -> Vec<Candidate> {
     Family::ALL.iter().copied().map(checkpoint).collect()
 }
 
+/// Return the 10 fixed base strategy templates (one per family).
+/// Backward-compatible: tests and the CLI `generate` command use this.
 pub fn generate() -> Vec<Strategy> {
     family_checkpoints()
         .into_iter()
         .map(|c| c.strategy)
         .collect()
+}
+
+/// Generate a variant grid from each of the 10 base strategy templates.
+///
+/// For every base template we produce variants across:
+///   • Timeframes: M1, M5, M15, M30, H1
+///   • Stop distances: 100, 150, 200, 300 ticks
+///   • Confirmation: none, MACD, BollingerCross
+///   • Parameter windows: base, 0.5x, 2x (where the rule has a window)
+///
+/// Total: 10 × 5 × 4 × 3 × 3 = 1,800 variants.
+pub fn generate_variants() -> Vec<Strategy> {
+    let mut out: Vec<Strategy> = Vec::new();
+    for base in family_checkpoints() {
+        out.extend(variants_from_base(&base));
+    }
+    out
+}
+
+/// Expand one base Candidate into a grid of variant Strategies.
+fn variants_from_base(base: &Candidate) -> Vec<Strategy> {
+    let timeframes = [
+        crate::candles::Timeframe::M1,
+        crate::candles::Timeframe::M5,
+        crate::candles::Timeframe::M15,
+        crate::candles::Timeframe::M30,
+        crate::candles::Timeframe::H1,
+    ];
+    let stop_ticks_list = [100i64, 150, 200, 300];
+    let confirmations: Vec<Option<Rule>> = vec![
+        None,
+        Some(Rule::MacdCross { fast: 12, slow: 26, signal_window: 9, above: true }),
+        Some(Rule::BollingerCross { window: 20, multiple_bps: 2000, upper: false }),
+    ];
+
+    let mut variants: Vec<Strategy> = Vec::new();
+
+    for &tf in &timeframes {
+        for &st in &stop_ticks_list {
+            for conf in &confirmations {
+                let mut s = base.strategy.clone();
+                s.timeframe = tf;
+                s.stop_ticks = st;
+                s.entry = None;
+                s.stop_policy = None;
+
+                // Apply confirmation rule if present
+                if let Some(extra) = conf {
+                    s.long_rule = Rule::All(vec![s.long_rule.clone(), extra.clone()]);
+                    s.short_rule = Rule::All(vec![s.short_rule.clone(), extra.clone()]);
+                }
+
+                // Parameter window variants: try base, half, double
+                for window_scale in [0.5f64, 1.0, 2.0] {
+                    let mut v = s.clone();
+                    scale_windows(&mut v.long_rule, window_scale);
+                    scale_windows(&mut v.short_rule, window_scale);
+                    if v.canonical().is_ok() {
+                        variants.push(v);
+                    }
+                }
+            }
+        }
+    }
+
+    variants
+}
+
+/// Scale window/lookback/basis_points parameters by a factor, clamped to sane bounds.
+fn scale_windows(rule: &mut Rule, scale: f64) {
+    match rule {
+        Rule::AboveMean { window }
+        | Rule::BelowMean { window }
+        | Rule::CrossMean { window, .. }
+        | Rule::RsiThreshold { window, .. }
+        | Rule::RsiCross { window, .. }
+        | Rule::Donchian { window, .. }
+        | Rule::ChannelEdge { window, .. }
+        | Rule::RangeExpansion { window, .. }
+        | Rule::BollingerCross { window, .. } => {
+            *window = ((*window as f64) * scale).round() as usize;
+            *window = (*window).max(2).min(500);
+        }
+        Rule::Rising { lookback } | Rule::Falling { lookback } => {
+            if *lookback > 1 {
+                *lookback = ((*lookback as f64) * scale).round() as usize;
+                *lookback = (*lookback).max(2).min(50);
+            }
+        }
+        Rule::MacdCross { fast, slow, signal_window, .. } => {
+            *fast = ((*fast as f64) * scale).round() as usize;
+            *slow = ((*slow as f64) * scale).round() as usize;
+            *signal_window = ((*signal_window as f64) * scale).round() as usize;
+            *fast = (*fast).max(2).min(200);
+            *slow = (*slow).max(2).min(200);
+            *signal_window = (*signal_window).max(2).min(200);
+        }
+        Rule::MeanTrend { fast, slow, .. } => {
+            *fast = ((*fast as f64) * scale).round() as usize;
+            *slow = ((*slow as f64) * scale).round() as usize;
+            *fast = (*fast).max(2).min(200);
+            *slow = (*slow).max(2).min(200);
+        }
+        Rule::HigherTimeframe { rule, .. } => scale_windows(rule, scale),
+        Rule::All(v) | Rule::Any(v) => {
+            for r in v {
+                scale_windows(r, scale);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Return the count of variants that generate_variants() will produce.
+pub fn variant_count() -> usize {
+    let bases = family_checkpoints().len();
+    let timeframes = 5usize;
+    let stop_ticks = 4usize;
+    let confirmations = 3usize;
+    let window_scales = 3usize;
+    bases * timeframes * stop_ticks * confirmations * window_scales
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ScreenStatus {
