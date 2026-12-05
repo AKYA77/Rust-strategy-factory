@@ -5,11 +5,12 @@
 //! Diagnostic only: proves the engine produces trade volume, not scientific
 //! qualification.
 use rust_strategy_factory::{
-    contracts::{Conversion, Profile},
+    candles::Timeframe,
+    contracts::{Conversion, Profile, Side},
     data::{self, Tick},
     research::{self, BatchOptions, EvaluationOptions, Input},
     storage::{Registry, Stage},
-    strategies::{self, Strategy},
+    strategies::{self, Rule, Strategy},
     tick_engine::Costs,
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -273,6 +274,78 @@ fn sideways_market_produces_limited_trades() {
         total_trades,
         INSTRUMENTS.len()
     );
+
+    std::fs::remove_dir_all(&d).unwrap();
+}
+
+fn oscillating_ticks(symbol: &str, days: i64) -> Vec<Tick> {
+    let profile = Profile::synthetic(symbol).unwrap();
+    let mut ticks = Vec::new();
+    let mut seq = 0u64;
+    for day in 0..days {
+        for minute in 0..390i64 {
+            let phase = (day as f64 / 3.0 + minute as f64 / 390.0) * std::f64::consts::TAU;
+            let price = 100_000 + (12.0 * phase.sin()).round() as i64 * 10;
+            ticks.push(Tick {
+                timestamp_ms: BASE_MS + (day * 390 + minute) * 60_000,
+                sequence: seq,
+                bid: price,
+                ask: price + profile.pip,
+            });
+            seq += 1;
+        }
+    }
+    ticks
+}
+
+#[test]
+fn equal_rules_follow_configured_side_instead_of_conflict() {
+    let d = std::env::temp_dir().join(format!("synthetic-equal-rules-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let costs = Costs::default();
+    let revision = research::compute_revision().unwrap();
+
+    for (side, wanted) in [(Side::Long, "Long"), (Side::Short, "Short")] {
+        let mut reg = Registry::open(&d.join("equal.sqlite")).unwrap();
+        let strategies = vec![Strategy {
+            timeframe: Timeframe::M1,
+            side,
+            long_rule: Rule::AboveMean { window: 2 },
+            short_rule: Rule::AboveMean { window: 2 },
+            stop_ticks: 60,
+            entry: None,
+            stop_policy: None,
+        }];
+        let ticks = oscillating_ticks("EURUSD", 8);
+        let mut input = build_input("EURUSD", &ticks);
+        let report = research::evaluate_batch_report(
+            &mut reg,
+            &mut input,
+            &strategies,
+            &costs,
+            &revision,
+            BatchOptions {
+                evaluation: EvaluationOptions {
+                    feature_cells: 100_000,
+                    evaluation: None,
+                    stage: Stage::CandleScreen,
+                    shadow_policy: None,
+                    proof_policy: None,
+                    indexed_policy: None,
+                },
+                state_budget_bytes: 256 * 1024 * 1024,
+                training_end_ms: None,
+            },
+        )
+        .unwrap();
+
+        let trades = extract_trades(&report);
+        assert!(!trades.is_empty(), "equal-rule {side:?} produced no trades");
+        assert!(
+            trades.iter().all(|(_, _, s)| s == wanted),
+            "equal-rule {side:?} produced unexpected sides: {trades:?}"
+        );
+    }
 
     std::fs::remove_dir_all(&d).unwrap();
 }

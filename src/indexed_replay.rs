@@ -5,7 +5,7 @@ use crate::{
     candles::Candle,
     contracts::{self, Conversion, Side},
     data::Dataset,
-    indicators::DirectionMask,
+    indicators::{Direction, DirectionMask},
     strategies::Strategy,
     tick_engine::{self, Costs, ExitReason, OpenPosition, Rejection, Replay, Trade},
 };
@@ -386,23 +386,17 @@ impl<'a> Index<'a> {
         let mut rejections = Vec::new();
         let mut unresolved = None;
         let mut blocked_through = None;
+        let mut entry_day: Option<i64> = None;
         let mut work = Work::default();
         for (i, candle) in candles.iter().enumerate().take(prepared.visible) {
-            let side = match strategy.side {
-                Side::Long => {
-                    if direction_mask.has_long(i) {
-                        Side::Long
-                    } else {
-                        continue;
-                    }
-                }
-                Side::Short => {
-                    if direction_mask.has_short(i) {
-                        Side::Short
-                    } else {
-                        continue;
-                    }
-                }
+            let direction = direction_mask.decision(i);
+            if direction == Direction::Skip {
+                continue;
+            }
+            let side = match direction {
+                Direction::Long => Side::Long,
+                Direction::Short => Side::Short,
+                Direction::Skip => unreachable!(),
             };
             if self
                 .window
@@ -459,6 +453,16 @@ impl<'a> Index<'a> {
                     continue;
                 }
             };
+            let entry_day_now = t.timestamp_ms.div_euclid(86_400_000);
+            if entry_day == Some(entry_day_now) {
+                rejections.push(Rejection {
+                    event: t.sequence,
+                    reason: "same-day entry not allowed: one entry opportunity per eligible day"
+                        .into(),
+                });
+                continue;
+            }
+            entry_day = Some(entry_day_now);
             account.balance -= reservation.entry_fee_micro_usd;
             let mut position = OpenPosition {
                 entry_event: t.sequence,

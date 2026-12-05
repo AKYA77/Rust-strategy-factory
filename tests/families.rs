@@ -439,3 +439,161 @@ fn family_checkpoint_rules_are_canonical_and_compatible() {
         );
     }
 }
+
+#[test]
+fn cross_pair_divergence_is_divergence_not_trend_following() {
+    // CrossPairDivergence long: price at Donchian low AND RSI above threshold
+    // (bullish divergence - momentum not confirming the low).
+    // CrossPairDivergence short: price at Donchian high AND RSI below threshold
+    // (bearish divergence - momentum not confirming the high).
+    // This is NOT trend-following: Rising/Falling were replaced with Donchian
+    // price extremes so the rule fires on divergence, not trend continuation.
+    let candidates = strategies::family_checkpoints();
+    let cpd = candidates
+        .iter()
+        .find(|c| c.family == Family::CrossPairDivergence)
+        .expect("CrossPairDivergence checkpoint exists");
+
+    let long_rule_str = format!("{:?}", cpd.strategy.long_rule);
+    let short_rule_str = format!("{:?}", cpd.strategy.short_rule);
+
+    // Long must contain Donchian with above:false (price at low).
+    assert!(
+        long_rule_str.contains("Donchian"),
+        "CrossPairDivergence long rule must use Donchian price extreme: {long_rule_str}"
+    );
+    assert!(
+        long_rule_str.contains("above: false"),
+        "CrossPairDivergence long rule must use Donchian low (above: false): {long_rule_str}"
+    );
+    // Short must contain Donchian with above:true (price at high).
+    assert!(
+        short_rule_str.contains("Donchian"),
+        "CrossPairDivergence short rule must use Donchian price extreme: {short_rule_str}"
+    );
+    assert!(
+        short_rule_str.contains("above: true"),
+        "CrossPairDivergence short rule must use Donchian high (above: true): {short_rule_str}"
+    );
+    // Neither side should use Rising/Falling (trend-following momentum).
+    assert!(
+        !long_rule_str.contains("Rising") && !long_rule_str.contains("Falling"),
+        "CrossPairDivergence long must not use trend-following Rising/Falling: {long_rule_str}"
+    );
+    assert!(
+        !short_rule_str.contains("Rising") && !short_rule_str.contains("Falling"),
+        "CrossPairDivergence short must not use trend-following Rising/Falling: {short_rule_str}"
+    );
+}
+
+#[test]
+fn parameter_grammar_covers_all_families() {
+    for family in strategies::Family::ALL {
+        let grammar = strategies::grammar_for_family(family);
+        assert_eq!(grammar.family, family);
+        assert!(!grammar.timeframes.is_empty(), "no timeframes for {family:?}");
+        assert!(!grammar.stop_ticks.is_empty(), "no stop_ticks for {family:?}");
+        assert!(!grammar.confirmations.is_empty(), "no confirmations for {family:?}");
+        assert!(!grammar.window_scales.is_empty(), "no window_scales for {family:?}");
+        assert!(
+            grammar.window_range.0 < grammar.window_range.1,
+            "invalid window_range for {family:?}"
+        );
+        assert!(
+            grammar.lookback_range.0 < grammar.lookback_range.1,
+            "invalid lookback_range for {family:?}"
+        );
+        assert!(
+            grammar.basis_points_range.0 < grammar.basis_points_range.1,
+            "invalid basis_points_range for {family:?}"
+        );
+        assert!(grammar.max_variants > 0, "zero max_variants for {family:?}");
+    }
+}
+
+#[test]
+fn parameter_grammar_total_variants_is_bounded() {
+    let total = strategies::total_grammar_variants();
+    assert!(total > 0, "total grammar variants must be positive");
+    assert!(
+        total <= 10_000_000,
+        "total grammar variants {total} exceeds bounded grammar region space"
+    );
+    // 10 families × 180 variants each = 1,800
+    assert_eq!(total, 1_800, "expected 10 families × 180 variants = 1,800");
+}
+
+#[test]
+fn parameter_grammar_entry_policies_are_none_only() {
+    // Current grammars use market-entry-only (None). No StopMarket entry
+    // policies are enabled yet — that is a future extension.
+    for family in strategies::Family::ALL {
+        let grammar = strategies::grammar_for_family(family);
+        assert_eq!(
+            grammar.entry_policies,
+            vec![None],
+            "{family:?} entry_policies should be [None] (market entry only)"
+        );
+    }
+}
+
+#[test]
+fn candidate_at_no_modulo_cycling_each_index_is_unique() {
+    use rust_strategy_factory::research::candidate_at;
+    // Without modulo, consecutive indices map to consecutive variants.
+    let a = candidate_at(0, 0).unwrap();
+    let b = candidate_at(1, 0).unwrap();
+    let c = candidate_at(2, 0).unwrap();
+    assert_ne!(a.1.identity().unwrap(), b.1.identity().unwrap());
+    assert_ne!(b.1.identity().unwrap(), c.1.identity().unwrap());
+    // Same index + same seed = same candidate (deterministic).
+    let a2 = candidate_at(0, 0).unwrap();
+    assert_eq!(a.1.identity().unwrap(), a2.1.identity().unwrap());
+}
+
+#[test]
+fn candidate_at_exhaustion_returns_err_beyond_variant_count() {
+    use rust_strategy_factory::research::{candidate_at, variant_count};
+    let count = variant_count();
+    // Index at count (with seed=0) is exhausted.
+    assert!(candidate_at(count, 0).is_err());
+    // Index at count-1 (with seed=0) is the last valid variant.
+    assert!(candidate_at(count - 1, 0).is_ok());
+    // Seed shifts the starting point; seed=count-1 means only index 0 is valid.
+    assert!(candidate_at(0, count - 1).is_ok());
+    assert!(candidate_at(1, count - 1).is_err());
+}
+
+#[test]
+fn generate_variants_produces_unique_identities() {
+    let variants = strategies::generate_variants();
+    let mut seen = std::collections::BTreeSet::new();
+    for candidate in &variants {
+        let id = candidate.strategy.identity().unwrap();
+        assert!(
+            seen.insert(id),
+            "duplicate variant identity for {:?}",
+            candidate.family
+        );
+    }
+    assert_eq!(variants.len(), 2_520, "expected 10 families × 7 timeframes × 4 stops × 3 confirmations × 3 scales = 2,520 bounded variants");
+}
+
+#[test]
+fn variant_available_matches_candidate_at_success() {
+    use rust_strategy_factory::research::{candidate_at, variant_available};
+    let count = strategies::generate_variants().len() as u64;
+    for index in 0..count {
+        assert!(
+            variant_available(index, 0),
+            "variant_available should be true for index {index}"
+        );
+        assert!(
+            candidate_at(index, 0).is_ok(),
+            "candidate_at should succeed for index {index}"
+        );
+    }
+    // Beyond the count, both should indicate exhaustion.
+    assert!(!variant_available(count, 0));
+    assert!(candidate_at(count, 0).is_err());
+}

@@ -310,6 +310,9 @@ impl EntryPlan {
 #[serde(deny_unknown_fields)]
 pub struct Strategy {
     pub timeframe: Timeframe,
+    /// Legacy direction selector for the degenerate single-rule identity
+    /// (`long_rule == short_rule`); distinct-rule bidirectional strategies
+    /// trade per candle and ignore this field.
     pub side: Side,
     /// Long-side rule: fires when the market is bullish per this strategy's
     /// analysis. The same strategy identity carries both directions.
@@ -331,11 +334,13 @@ impl Strategy {
         &self.long_rule
     }
 
-    /// Per-candle direction for this strategy: the long rule is evaluated when
-    /// `side == Long`, the short rule when `side == Short`. A legacy config that
-    /// folded its single `rule` into both directions is therefore equivalent to
-    /// the v1 behaviour at any candle, while current two-rule configs keep their
-    /// explicit asymmetry. Returns `Skip` when the rule does not fire.
+    /// Per-candle direction for this strategy. Distinct long/short rules form
+    /// the v2 bidirectional identity and trade LONG / SHORT / SKIP per candle;
+    /// a candle where both fire is a conflict and is skipped. When the two rules
+    /// are identical, that is the legacy single-rule identity folded into both
+    /// directions: `side` selects the direction and the rule is not treated as
+    /// a conflict. Returns `Skip` when the selected rule does not fire or on a
+    /// long/short conflict.
     pub fn direction_at(&self, mask: &DirectionMask, candle_i: usize) -> Direction {
         mask.decision(candle_i)
     }
@@ -352,9 +357,9 @@ impl Strategy {
         if self.stop_ticks <= 0 || self.stop_ticks > 1_000_000 {
             return Err("stop distance out of bounds".into());
         }
-        // Canonical: long_rule and short_rule are both normalized; the
-        // legacy rule/side fields are not part of identity (they are derived
-        // from the rule sets for backward compat only).
+        // Canonical: both rule sets are normalized. The legacy `side` remains
+        // part of the identity: it selects the direction for the degenerate
+        // single-rule identity and is retained for serialized compatibility.
         let long = self.long_rule.canonical()?;
         let short = self.short_rule.canonical()?;
         Ok(Self {
@@ -375,14 +380,33 @@ impl Strategy {
     ) -> Result<crate::indicators::DirectionMask> {
         let long = features.signal(&self.long_rule)?;
         let short = features.signal(&self.short_rule)?;
-        if long.len() != short.len() {
-            return Err("long and short signals differ in length".into());
-        }
-        Ok(crate::indicators::DirectionMask {
-            long: long.clone(),
-            short: short.clone(),
-            len: long.len(),
+        let (long, short) = selected_direction_parts(self, long, short)?;
+        let len = long.len();
+        Ok(crate::indicators::DirectionMask { long, short, len })
+    }
+}
+
+/// Select the single direction for the legacy single-rule identity
+/// (`long_rule == short_rule`): the same rule folded into both directions is
+/// not a long/short conflict, so `side` chooses the direction. Distinct rules
+/// keep the bidirectional v2 mask. Both masks must have equal length.
+pub(crate) fn selected_direction_parts(
+    strategy: &Strategy,
+    long: Mask,
+    short: Mask,
+) -> Result<(Mask, Mask)> {
+    if long.len() != short.len() {
+        return Err("long and short signals differ in length".into());
+    }
+    if strategy.long_rule == strategy.short_rule {
+        let zero_len = long.len();
+        let zero = Mask::from_words(zero_len, vec![0; zero_len.div_ceil(64)])?;
+        Ok(match strategy.side {
+            Side::Long => (long, zero),
+            Side::Short => (zero, short),
         })
+    } else {
+        Ok((long, short))
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -1182,21 +1206,32 @@ fn checkpoint(family: Family) -> Candidate {
             Timeframe::M1,
         ),
         Family::CrossPairDivergence => (
+            // Bullish divergence: price at N-period low while momentum (RSI)
+            // does not confirm (RSI above threshold). Bearish divergence:
+            // price at N-period high while momentum does not confirm
+            // (RSI below threshold). Single-pair approximation of
+            // cross-pair divergence using price extremes + momentum.
             Rule::All(vec![
+                Rule::Donchian {
+                    window: 20,
+                    above: false,
+                },
                 Rule::RsiThreshold {
                     window: 20,
                     basis_points: 4500,
                     above: true,
                 },
-                Rule::Rising { lookback: 20 },
             ]),
             Rule::All(vec![
+                Rule::Donchian {
+                    window: 20,
+                    above: true,
+                },
                 Rule::RsiThreshold {
                     window: 20,
                     basis_points: 4500,
                     above: false,
                 },
-                Rule::Falling { lookback: 20 },
             ]),
             150,
             Timeframe::M1,
@@ -1240,6 +1275,204 @@ pub fn family_checkpoints() -> Vec<Candidate> {
     Family::ALL.iter().copied().map(checkpoint).collect()
 }
 
+/// Structured parameter grammar for a strategy family.
+///
+/// Defines the valid parameter space for candidate generation, replacing
+/// ad-hoc variant generation with explicit, auditable ranges. Each grammar
+/// entry documents the minimum, maximum, and step for numeric parameters,
+/// plus the enumerated options for categorical parameters.
+///
+/// All grammars are bounded: parameter combinations are finite and
+/// deterministic, so candidate_at(index, seed) always maps to a valid
+/// candidate within the grammar region.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ParameterGrammar {
+    /// Family this grammar applies to.
+    pub family: Family,
+    /// Valid timeframes.
+    pub timeframes: Vec<crate::candles::Timeframe>,
+    /// Valid stop distances in ticks.
+    pub stop_ticks: Vec<i64>,
+    /// Valid entry policies: None (market order at publication),
+    /// Some(StopMarket) with offset in ticks.
+    pub entry_policies: Vec<Option<crate::orders::Kind>>,
+    /// Valid confirmation rules appended to long/short rules.
+    pub confirmations: Vec<Option<Rule>>,
+    /// Window scale factors applied to base rule windows.
+    pub window_scales: Vec<f64>,
+    /// Minimum and maximum window for rules that have a `window` parameter.
+    pub window_range: (usize, usize),
+    /// Minimum and maximum lookback for Rising/Falling rules.
+    pub lookback_range: (usize, usize),
+    /// Minimum and maximum basis_points for RSI/Bollinger rules.
+    pub basis_points_range: (u16, u16),
+    /// Maximum total variants this grammar can produce (exhaustion guard).
+    pub max_variants: u64,
+}
+
+/// Returns the parameter grammar for each family, defining the bounded
+/// parameter space for variant generation.
+pub fn grammar_for_family(family: Family) -> ParameterGrammar {
+    let base = |timeframes: &[crate::candles::Timeframe],
+                stop_ticks: &[i64],
+                confirmations: Vec<Option<Rule>>,
+                window_scales: &[f64],
+                window_range: (usize, usize),
+                lookback_range: (usize, usize),
+                basis_points_range: (u16, u16),
+                max_variants: u64| {
+        ParameterGrammar {
+            family,
+            timeframes: timeframes.to_vec(),
+            stop_ticks: stop_ticks.to_vec(),
+            entry_policies: vec![None],
+            confirmations,
+            window_scales: window_scales.to_vec(),
+            window_range,
+            lookback_range,
+            basis_points_range,
+            max_variants,
+        }
+    };
+
+    let common_tfs = &[
+        crate::candles::Timeframe::M1,
+        crate::candles::Timeframe::M5,
+        crate::candles::Timeframe::M15,
+        crate::candles::Timeframe::M30,
+        crate::candles::Timeframe::H1,
+    ];
+    let common_stops = &[100i64, 150, 200, 300];
+    let common_scales = &[0.5f64, 1.0, 2.0];
+    let common_confirmations = vec![
+        None,
+        Some(Rule::MacdCross {
+            fast: 12,
+            slow: 26,
+            signal_window: 9,
+            above: true,
+        }),
+        Some(Rule::BollingerCross {
+            window: 20,
+            multiple_bps: 2000,
+            upper: false,
+        }),
+    ];
+
+    match family {
+        Family::OpeningRangeBreakout => base(
+            common_tfs,
+            common_stops,
+            common_confirmations,
+            common_scales,
+            (5, 120),
+            (1, 60),
+            (1000, 9000),
+            5 * 4 * 3 * 3, // 180
+        ),
+        Family::PreviousDayHighLowBreakout => base(
+            common_tfs,
+            common_stops,
+            common_confirmations,
+            common_scales,
+            (10, 200),
+            (1, 60),
+            (1000, 9000),
+            180,
+        ),
+        Family::PreviousDayLiquiditySweep => base(
+            common_tfs,
+            common_stops,
+            common_confirmations,
+            common_scales,
+            (10, 100),
+            (1, 60),
+            (1000, 9000),
+            180,
+        ),
+        Family::DailyPivotReversal => base(
+            common_tfs,
+            common_stops,
+            common_confirmations,
+            common_scales,
+            (10, 100),
+            (1, 60),
+            (1000, 9000),
+            180,
+        ),
+        Family::EmaPullbackContinuation => base(
+            common_tfs,
+            common_stops,
+            common_confirmations,
+            common_scales,
+            (10, 200),
+            (1, 60),
+            (1000, 9000),
+            180,
+        ),
+        Family::RsiMomentum => base(
+            common_tfs,
+            common_stops,
+            common_confirmations,
+            common_scales,
+            (10, 100),
+            (1, 60),
+            (1000, 9000),
+            180,
+        ),
+        Family::BollingerBandReversion => base(
+            common_tfs,
+            common_stops,
+            common_confirmations,
+            common_scales,
+            (10, 100),
+            (1, 60),
+            (1000, 9000),
+            180,
+        ),
+        Family::AtrExpansion => base(
+            common_tfs,
+            common_stops,
+            common_confirmations,
+            common_scales,
+            (10, 100),
+            (1, 60),
+            (1000, 9000),
+            180,
+        ),
+        Family::CrossPairDivergence => base(
+            common_tfs,
+            common_stops,
+            common_confirmations,
+            common_scales,
+            (10, 100),
+            (1, 60),
+            (1000, 9000),
+            180,
+        ),
+        Family::FirstHourMomentum => base(
+            common_tfs,
+            common_stops,
+            common_confirmations,
+            common_scales,
+            (10, 100),
+            (1, 60),
+            (1000, 9000),
+            180,
+        ),
+    }
+}
+
+/// Returns the combined parameter space size across all families.
+/// Each family contributes max_variants variants.
+pub fn total_grammar_variants() -> u64 {
+    Family::ALL
+        .iter()
+        .copied()
+        .map(|f| grammar_for_family(f).max_variants)
+        .sum()
+}
+
 /// Return the 10 fixed base strategy templates (one per family).
 /// Backward-compatible: tests and the CLI `generate` command use this.
 pub fn generate() -> Vec<Strategy> {
@@ -1252,16 +1485,46 @@ pub fn generate() -> Vec<Strategy> {
 /// Generate a variant grid from each of the 10 base strategy templates.
 ///
 /// For every base template we produce variants across:
-///   • Timeframes: M1, M5, M15, M30, H1
+///   • Timeframes: M1, M5, M15, M30, H1, H4, D1
 ///   • Stop distances: 100, 150, 200, 300 ticks
 ///   • Confirmation: none, MACD, BollingerCross
 ///   • Parameter windows: base, 0.5x, 2x (where the rule has a window)
 ///
-/// Total: 10 × 5 × 4 × 3 × 3 = 1,800 variants.
+/// Total: 10 × 7 × 4 × 3 × 3 = 2,520 variants.
 pub fn generate_variants() -> Vec<Candidate> {
+    // Family-major grids would make the first indices all one family and break
+    // the ten-families-per-region scheduling contract. Emit the bounded grid
+    // slot-major: each block of ten consecutive indices contains every family,
+    // so candidate_at(i, seed) remains deterministic and region-local for any
+    // seed offset. Each family's own grid keeps its internal variant order.
+    let per_family: Vec<Vec<Candidate>> = family_checkpoints()
+        .iter()
+        .map(variants_from_base)
+        .collect();
+    let width = per_family.iter().map(Vec::len).min().unwrap_or(0);
     let mut out: Vec<Candidate> = Vec::new();
-    for base in family_checkpoints() {
-        out.extend(variants_from_base(&base));
+    for slot in 0..width {
+        for family_variants in &per_family {
+            out.push(family_variants[slot].clone());
+        }
+    }
+    // The bounded grid is rectangular; append any family-specific leftovers
+    // (kept for completeness if a future family grid changes width).
+    for family_variants in &per_family {
+        for (slot, candidate) in family_variants.iter().enumerate().skip(width) {
+            out.push(candidate.clone());
+        }
+    }
+    // Dedup guard: verify no two variants canonicalize to the same identity.
+    // Duplicate identities would mean candidate_at(index) is not injective,
+    // breaking deterministic unique enumeration. This is a debug assertion
+    // since valid variant generation should never produce duplicates.
+    let mut seen = std::collections::BTreeSet::new();
+    for candidate in &out {
+        let id = candidate.strategy.identity().expect("variant identity must succeed");
+        if !seen.insert(id) {
+            panic!("duplicate variant identity for {:?}", candidate.family);
+        }
     }
     out
 }
@@ -1282,12 +1545,23 @@ fn variants_from_base(base: &Candidate) -> Vec<Candidate> {
         crate::candles::Timeframe::M15,
         crate::candles::Timeframe::M30,
         crate::candles::Timeframe::H1,
+        crate::candles::Timeframe::H4,
+        crate::candles::Timeframe::D1,
     ];
     let stop_ticks_list = [100i64, 150, 200, 300];
     let confirmations: Vec<Option<Rule>> = vec![
         None,
-        Some(Rule::MacdCross { fast: 12, slow: 26, signal_window: 9, above: true }),
-        Some(Rule::BollingerCross { window: 20, multiple_bps: 2000, upper: false }),
+        Some(Rule::MacdCross {
+            fast: 12,
+            slow: 26,
+            signal_window: 9,
+            above: true,
+        }),
+        Some(Rule::BollingerCross {
+            window: 20,
+            multiple_bps: 2000,
+            upper: false,
+        }),
     ];
 
     let mut variants: Vec<Candidate> = Vec::new();
@@ -1339,29 +1613,39 @@ fn scale_windows(rule: &mut Rule, scale: f64) {
         | Rule::RangeExpansion { window, .. }
         | Rule::BollingerCross { window, .. } => {
             *window = ((*window as f64) * scale).round() as usize;
-            *window = (*window).max(2).min(500);
+            *window = (*window).clamp(2, 500);
         }
         Rule::Rising { lookback } | Rule::Falling { lookback } => {
             if *lookback > 1 {
                 *lookback = ((*lookback as f64) * scale).round() as usize;
-                *lookback = (*lookback).max(2).min(50);
+                *lookback = (*lookback).clamp(2, 50);
             }
         }
-        Rule::MacdCross { fast, slow, signal_window, .. } => {
+        Rule::MacdCross {
+            fast,
+            slow,
+            signal_window,
+            ..
+        } => {
             *fast = ((*fast as f64) * scale).round() as usize;
             *slow = ((*slow as f64) * scale).round() as usize;
             *signal_window = ((*signal_window as f64) * scale).round() as usize;
-            *fast = (*fast).max(2).min(200);
-            *slow = (*slow).max(2).min(200);
-            *signal_window = (*signal_window).max(2).min(200);
+            *fast = (*fast).clamp(2, 200);
+            *slow = (*slow).clamp(2, 200);
+            *signal_window = (*signal_window).clamp(2, 200);
         }
         Rule::MeanTrend { fast, slow, .. } => {
             *fast = ((*fast as f64) * scale).round() as usize;
             *slow = ((*slow as f64) * scale).round() as usize;
-            *fast = (*fast).max(2).min(200);
-            *slow = (*slow).max(2).min(200);
+            *fast = (*fast).clamp(2, 200);
+            *slow = (*slow).clamp(2, 200);
         }
         Rule::HigherTimeframe { rule, .. } => scale_windows(rule, scale),
+        Rule::OrbLongBreakout { window_minutes, .. }
+        | Rule::OrbShortBreakout { window_minutes, .. } => {
+            *window_minutes = ((*window_minutes as f64) * scale).round() as usize;
+            *window_minutes = (*window_minutes).clamp(1, 480);
+        }
         Rule::All(v) | Rule::Any(v) => {
             for r in v {
                 scale_windows(r, scale);
@@ -1374,7 +1658,7 @@ fn scale_windows(rule: &mut Rule, scale: f64) {
 /// Return the count of variants that generate_variants() will produce.
 pub fn variant_count() -> usize {
     let bases = family_checkpoints().len();
-    let timeframes = 5usize;
+    let timeframes = 7usize;
     let stop_ticks = 4usize;
     let confirmations = 3usize;
     let window_scales = 3usize;

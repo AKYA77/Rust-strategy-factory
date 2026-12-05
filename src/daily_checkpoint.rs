@@ -19,6 +19,7 @@
 //! no-entry evaluation, or a failure.
 
 use crate::Result;
+use crate::strategies::Family;
 use rusqlite::Connection;
 use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
@@ -46,6 +47,72 @@ pub enum SkipReason {
     PriorFailedCheckpoint,
     /// The daily entry limit (one) was already reached.
     EntryLimitReached,
+}
+
+/// UTC session-hour mapping per strategy family.
+///
+/// Each family trades within a fixed UTC session window, defined by a single
+/// `session_hour` (0-23 UTC). The session opens at `session_hour:00` UTC and
+/// runs for one hour (until `session_hour + 1:00` UTC). UTC has no DST, so
+/// session boundaries are stable across daylight-saving transitions.
+///
+/// This is used by the research loop to determine which session-days a family
+/// is eligible for checkpointing, and by tick_engine to enforce entry timing
+/// within the session window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DailySchedule {
+    /// UTC hour (0-23) when the session opens for this family.
+    pub session_hour: u8,
+}
+
+impl DailySchedule {
+    /// Canonical session hour per family, matching the `session_hour` embedded
+    /// in each family's checkpoint strategy definition (src/strategies.rs).
+    pub const fn for_family(family: Family) -> Self {
+        match family {
+            Family::OpeningRangeBreakout => Self { session_hour: 7 },
+            Family::PreviousDayHighLowBreakout => Self { session_hour: 0 },
+            Family::PreviousDayLiquiditySweep => Self { session_hour: 0 },
+            Family::DailyPivotReversal => Self { session_hour: 0 },
+            Family::EmaPullbackContinuation => Self { session_hour: 0 },
+            Family::RsiMomentum => Self { session_hour: 0 },
+            Family::BollingerBandReversion => Self { session_hour: 0 },
+            Family::AtrExpansion => Self { session_hour: 0 },
+            Family::CrossPairDivergence => Self { session_hour: 0 },
+            Family::FirstHourMomentum => Self { session_hour: 7 },
+        }
+    }
+
+    /// Returns the session hour (0-23 UTC).
+    pub const fn session_hour(self) -> u8 {
+        self.session_hour
+    }
+
+    /// UTC milliseconds when the session opens on the given session-day.
+    /// Session-day is a UTC civil day (days since the Unix epoch).
+    pub fn session_start_ms(self, session_day: i64) -> Result<i64> {
+        let day_start_ms = session_day
+            .checked_mul(MS_PER_DAY)
+            .ok_or("session day overflow".to_string())?;
+        let hour_ms = self.session_hour as i64 * 3_600_000i64;
+        day_start_ms.checked_add(hour_ms).ok_or("session start overflow".to_string())
+    }
+
+    /// UTC milliseconds when the session closes on the given session-day
+    /// (one hour after open).
+    pub fn session_end_ms(self, session_day: i64) -> Result<i64> {
+        self.session_start_ms(session_day)
+            .and_then(|s| s.checked_add(3_600_000).ok_or("session end overflow".into()))
+    }
+
+    /// Returns `true` if `ts_ms` falls within the session window
+    /// [`session_start_ms`, `session_end_ms`) on its UTC session-day.
+    pub fn is_in_session(self, ts_ms: i64) -> Result<bool> {
+        let session_day = DailyCheckpointStore::session_day(ts_ms)?;
+        let start = self.session_start_ms(session_day)?;
+        let end = self.session_end_ms(session_day)?;
+        Ok(ts_ms >= start && ts_ms < end)
+    }
 }
 
 impl SkipReason {
@@ -803,6 +870,83 @@ mod tests {
             .decision("candidate-a", day + 1, now_ms(1), true, true, true, true)
             .unwrap();
         assert!(matches!(c, CheckpointDecision::Admit { .. }));
+    }
+
+    #[test]
+    fn daily_schedule_session_hours_match_family_definitions() {
+        // OpeningRangeBreakout and FirstHourMomentum use session_hour 7 (London open).
+        assert_eq!(
+            DailySchedule::for_family(Family::OpeningRangeBreakout).session_hour(),
+            7
+        );
+        assert_eq!(
+            DailySchedule::for_family(Family::FirstHourMomentum).session_hour(),
+            7
+        );
+        // All other families use session_hour 0 (UTC midnight / day boundary).
+        for family in [
+            Family::PreviousDayHighLowBreakout,
+            Family::PreviousDayLiquiditySweep,
+            Family::DailyPivotReversal,
+            Family::EmaPullbackContinuation,
+            Family::RsiMomentum,
+            Family::BollingerBandReversion,
+            Family::AtrExpansion,
+            Family::CrossPairDivergence,
+        ] {
+            assert_eq!(
+                DailySchedule::for_family(family).session_hour(),
+                0,
+                "family {family:?} should use session_hour 0"
+            );
+        }
+    }
+
+    #[test]
+    fn daily_schedule_session_bounds_are_utc_and_dst_stable() {
+        let schedule = DailySchedule::for_family(Family::OpeningRangeBreakout);
+        // 2025-01-01 00:00:00 UTC = day 20089. Session 7:00-8:00 UTC on that day.
+        let day = DailyCheckpointStore::session_day(1735689600000).unwrap(); // 2025-01-01
+        let start = schedule.session_start_ms(day).unwrap();
+        let end = schedule.session_end_ms(day).unwrap();
+        assert_eq!(start, 1735689600000 + 7 * 3_600_000); // 2025-01-01 07:00:00 UTC
+        assert_eq!(end, 1735689600000 + 8 * 3_600_000); // 2025-01-01 08:00:00 UTC
+        // One hour width.
+        assert_eq!(end - start, 3_600_000);
+
+        // Same UTC instant maps to same session-day regardless of DST claims.
+        let inside = schedule.is_in_session(start).unwrap();
+        assert!(inside, "session start is in session");
+        let at_end = schedule.is_in_session(end).unwrap();
+        assert!(!at_end, "session end is exclusive (not in session)");
+        let before = schedule.is_in_session(start - 1).unwrap();
+        assert!(!before, "one ms before session start is not in session");
+        let after = schedule.is_in_session(end - 1).unwrap();
+        assert!(after, "one ms before session end is in session");
+    }
+
+    #[test]
+    fn daily_schedule_first_hour_momentum_matches_utc_7_to_8() {
+        let schedule = DailySchedule::for_family(Family::FirstHourMomentum);
+        let day = DailyCheckpointStore::session_day(1735689600000).unwrap(); // 2025-01-01
+        let start = schedule.session_start_ms(day).unwrap();
+        let end = schedule.session_end_ms(day).unwrap();
+        assert_eq!(start, 1735689600000 + 7 * 3_600_000);
+        assert_eq!(end, 1735689600000 + 8 * 3_600_000);
+        assert!(schedule.is_in_session(start + 1_800_000).unwrap()); // 07:30 UTC in session
+        assert!(!schedule.is_in_session(start + 3_600_000).unwrap()); // 08:00 UTC not in session
+    }
+
+    #[test]
+    fn daily_schedule_zero_hour_family_session_bounds() {
+        let schedule = DailySchedule::for_family(Family::PreviousDayHighLowBreakout);
+        let day = DailyCheckpointStore::session_day(1735689600000).unwrap(); // 2025-01-01
+        let start = schedule.session_start_ms(day).unwrap();
+        let end = schedule.session_end_ms(day).unwrap();
+        assert_eq!(start, 1735689600000); // 00:00:00 UTC
+        assert_eq!(end, 1735689600000 + 3_600_000); // 01:00:00 UTC
+        assert!(schedule.is_in_session(start).unwrap());
+        assert!(!schedule.is_in_session(end).unwrap());
     }
 
     #[test]

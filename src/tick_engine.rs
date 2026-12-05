@@ -283,6 +283,8 @@ pub(crate) fn prepare_replay(
     .with_economic_calendar(Some(&calendar));
     let expected_long = features.signal(&strategy.long_rule)?;
     let expected_short = features.signal(&strategy.short_rule)?;
+    let (expected_long, expected_short) =
+        crate::strategies::selected_direction_parts(&strategy, expected_long, expected_short)?;
     if direction_mask.len() != candles.len()
         || !direction_mask.matches_long_prefix(&expected_long, visible)?
         || !direction_mask.matches_short_prefix(&expected_short, visible)?
@@ -556,10 +558,8 @@ impl AccountState {
                 }
             }
             // Existing orders consume the quote first. Newly observed signals cancel only surviving intents.
-            let signal_active = context
-                .strategy
-                .direction_at(&direction_mask, self.candle_i)
-                != Direction::Skip;
+            let signal_active =
+                context.strategy.direction_at(direction_mask, self.candle_i) != Direction::Skip;
             if cancel_on_false
                 && self.candle_i < candles.len()
                 && candles[self.candle_i].publication_sequence == t.sequence
@@ -589,7 +589,7 @@ impl AccountState {
                 self.candle_i += 1;
                 let dir = context
                     .strategy
-                    .direction_at(&direction_mask, self.candle_i - 1);
+                    .direction_at(direction_mask, self.candle_i - 1);
                 if dir == Direction::Skip
                     || self.pending.is_some()
                     || self.position.is_some()
@@ -705,7 +705,7 @@ impl AccountState {
                 };
                 let dir = context
                     .strategy
-                    .direction_at(&direction_mask, self.candle_i - 1);
+                    .direction_at(direction_mask, self.candle_i - 1);
                 let side = match dir {
                     Direction::Long => Side::Long,
                     Direction::Short => Side::Short,

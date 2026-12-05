@@ -6,7 +6,7 @@ use crate::{
     data::{self, Dataset},
     prep_cache::{self as prep_cache, PrepCache, Protection, Scope},
     storage::{Claim, ExperimentKey, Outcome, Registry, Stage},
-    strategies::{self, Features, Rule, Strategy},
+    strategies::{self, Features, Strategy},
     tick_engine::{self, Costs},
 };
 use rusqlite::{OptionalExtension, params};
@@ -658,6 +658,8 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
         let mut screen = strategies::screen(features, strategy)?;
         let prefix_long = features.signal(&strategy.long_rule)?;
         let prefix_short = features.signal(&strategy.short_rule)?;
+        let (prefix_long, prefix_short) =
+            strategies::selected_direction_parts(strategy, prefix_long, prefix_short)?;
         let direction_mask = crate::indicators::DirectionMask::from_bools(
             (0..c.len()).map(|i| i < visible && prefix_long.get(i)),
             (0..c.len()).map(|i| i < visible && prefix_short.get(i)),
@@ -1189,20 +1191,19 @@ mod stage_policy_tests {
 /// (matching the pre-variant-grid behavior), so existing tests and
 /// autonomous region probes continue to find ATR policies.
 pub fn candidate_at(index: u64, seed: u64) -> Result<(strategies::Family, Strategy)> {
-    static VARIANTS: std::sync::OnceLock<Vec<strategies::Candidate>> =
-        std::sync::OnceLock::new();
+    static VARIANTS: std::sync::OnceLock<Vec<strategies::Candidate>> = std::sync::OnceLock::new();
     let variants = VARIANTS.get_or_init(strategies::generate_variants);
     let count = variants.len() as u64;
     if count == 0 {
         return Err("no strategy variants generated".into());
     }
-    // Grammar exhaustion guard: refuse indices beyond the bounded space.
-    const MAX_CANDIDATES: u64 = 10_000_000;
-    if index >= MAX_CANDIDATES {
+    // Seed shifts the starting offset so concurrent research runs start at
+    // different points in the bounded variant grid. No modulo wrap: once the
+    // seed-shifted index exceeds the variant count, the grammar is exhausted.
+    let idx = index.checked_add(seed).ok_or("candidate index overflow")?;
+    if idx >= count {
         return Err("bounded grammar region space exhausted".into());
     }
-    // Shift by seed so concurrent runs start at different offsets
-    let idx = (index.wrapping_add(seed)) % count;
     let candidate = &variants[idx as usize];
     let mut s = candidate.strategy.clone();
 
@@ -1220,6 +1221,26 @@ pub fn candidate_at(index: u64, seed: u64) -> Result<(strategies::Family, Strate
     s.entry = None;
 
     Ok((candidate.family, s.canonical()?))
+}
+
+/// Returns the total number of bounded variants in the grammar region.
+pub fn variant_count() -> u64 {
+    strategies::generate_variants().len() as u64
+}
+
+/// Returns `true` if `index` (with `seed` shift) is within the bounded
+/// variant grid, i.e. `candidate_at(index, seed)` would succeed.
+pub fn variant_available(index: u64, seed: u64) -> bool {
+    let count = variant_count();
+    if count == 0 {
+        return false;
+    }
+    let effective_index = if seed < count {
+        index.saturating_add(seed)
+    } else {
+        u64::MAX
+    };
+    effective_index < count
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Status {
