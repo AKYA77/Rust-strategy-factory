@@ -1200,7 +1200,8 @@ pub fn candidate_at(index: u64, seed: u64) -> Result<(strategies::Family, Strate
     // Seed shifts the starting offset so concurrent research runs start at
     // different points in the bounded variant grid. No modulo wrap: once the
     // seed-shifted index exceeds the variant count, the grammar is exhausted.
-    let idx = index.checked_add(seed).ok_or("candidate index overflow")?;
+    // Wrapping arithmetic handles large seeds (e.g. u64::MAX) without overflow.
+    let idx = index.wrapping_add(seed);
     if idx >= count {
         return Err("bounded grammar region space exhausted".into());
     }

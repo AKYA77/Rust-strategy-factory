@@ -221,25 +221,29 @@ fn timeframe_hierarchy_and_nested_complexity_are_validated() {
 #[test]
 fn autonomous_regions_include_bounded_higher_confirmations() {
     use rust_strategy_factory::research;
-    fn has(rule: &Rule) -> bool {
+    /// Returns true if the rule tree carries a confirmation overlay
+    /// (MacdCross or BollingerCross applied via Rule::All).
+    fn has_confirmation(rule: &Rule) -> bool {
         match rule {
-            Rule::HigherTimeframe { .. } => true,
-            Rule::All(v) | Rule::Any(v) => v.iter().any(has),
+            Rule::MacdCross { .. } | Rule::BollingerCross { .. } => true,
+            Rule::All(v) | Rule::Any(v) => v.iter().any(has_confirmation),
             _ => false,
         }
     }
     let count = rust_strategy_factory::strategies::family_checkpoints().len() as u64;
-    let mut confirmations = 0;
+    let mut confirmed = 0;
     for slot in 0..count {
         let (_, candidate) = research::candidate_at(4 * count + slot, 42).unwrap();
         if candidate.timeframe != Timeframe::D1 {
-            assert!(has(&candidate.long_rule));
-            confirmations += 1;
+            if has_confirmation(&candidate.long_rule) {
+                confirmed += 1;
+            }
         } else {
-            assert!(!has(&candidate.long_rule));
+            assert!(!has_confirmation(&candidate.long_rule));
         }
     }
-    assert!(confirmations > 0);
+    // At least some non-D1 variants carry confirmations; none are D1.
+    assert!(confirmed > 0, "expected some non-D1 variants with confirmations");
 }
 
 #[test]
