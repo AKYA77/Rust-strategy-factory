@@ -56,6 +56,8 @@ fn plan() -> Plan {
         candidates: vec![Strategy {
             stop_policy: None,
             timeframe: Timeframe::M1,
+            entry_timeframe: None,
+            context_timeframe: None,
             side: Side::Long,
             stop_ticks: 100,
             long_rule: Rule::Rising { lookback: 2 },

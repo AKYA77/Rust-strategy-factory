@@ -2907,6 +2907,8 @@ mod training_lineage_tests {
         };
         let strategy = crate::strategies::Strategy {
             timeframe: crate::candles::Timeframe::M1,
+            entry_timeframe: None,
+            context_timeframe: None,
             side: crate::contracts::Side::Long,
             entry: None,
             stop_ticks: 100,

@@ -1639,6 +1639,8 @@ mod account_checkpoint_tests {
                 ] {
                     let strategy = Strategy {
                         timeframe: crate::candles::Timeframe::M1,
+                        entry_timeframe: None,
+                        context_timeframe: None,
                         side,
                         stop_ticks: 100,
                         long_rule: Rule::AboveMean { window: 2 },
@@ -2163,6 +2165,8 @@ mod worker_preparation_tests {
     fn strategy() -> Strategy {
         Strategy {
             timeframe: Timeframe::M1,
+            entry_timeframe: None,
+            context_timeframe: None,
             side: Side::Long,
             stop_ticks: 100,
             long_rule: Rule::AboveMean { window: 2 },

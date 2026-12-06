@@ -34,13 +34,15 @@ fn sample(last_bid: i64, last_ask: i64, last_ms: i64) -> data::Dataset {
 }
 fn strategy(side: Side) -> Strategy {
     Strategy {
-        stop_policy: None,
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side,
         entry: None,
         stop_ticks: 50,
         long_rule: Rule::AboveMean { window: 2 },
         short_rule: Rule::AboveMean { window: 2 },
+        stop_policy: None,
     }
 }
 fn run(d: &data::Dataset, side: Side) -> tick_engine::Replay {

@@ -71,13 +71,15 @@ fn input(extra: bool) -> Input {
 }
 fn strategy() -> Strategy {
     Strategy {
-        stop_policy: None,
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 50,
         long_rule: Rule::AboveMean { window: 2 },
         short_rule: Rule::AboveMean { window: 2 },
         entry: None,
+        stop_policy: None,
     }
 }
 fn run(input: &Input, s: &Strategy, w: &Interval) -> tick_engine::Replay {

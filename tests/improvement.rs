@@ -61,10 +61,13 @@ fn input(last: i64) -> Input {
 }
 fn strategy() -> Strategy {
     Strategy {
-        stop_policy: None,
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Short,
         entry: None,
+        stop_policy: None,
+
         stop_ticks: 50,
         long_rule: Rule::AboveMean { window: 2 },
         short_rule: Rule::AboveMean { window: 2 },

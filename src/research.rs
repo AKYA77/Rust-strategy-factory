@@ -1179,7 +1179,7 @@ mod stage_policy_tests {
 }
 
 /// Draw strategy variants from the explicit grid (generate_variants()).
-/// Each index maps to one of the 1,800 pre-built variants; seed shifts
+/// Each index maps to one of the 4,680 pre-built variants; seed shifts
 /// the starting offset so different research runs don't all start at
 /// variant 0. No mutation is applied — variants already carry their
 /// own timeframe, stop distance, confirmation rule, and parameter scale.

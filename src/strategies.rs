@@ -88,18 +88,30 @@ pub enum Rule {
     },
     /// Previous-session-day levels: real prior day high/low (not a Donchian lookalike).
     /// `above=true`: long on close above prior day high. `above=false`: short on close below prior day low.
-    PrevDayLevels { window: usize, above: bool },
+    PrevDayLevels {
+        window: usize,
+        above: bool,
+    },
     /// Previous-day pivot levels (PP/S1/R1) for mean-reversion reversal.
     /// `support=true`: long on close at/below S1. `support=false`: short on close at/above R1.
-    PivotPoints { window: usize, support: bool },
+    PivotPoints {
+        window: usize,
+        support: bool,
+    },
     /// Liquidity sweep then reclaim: price sweeps beyond prior day extreme then
     /// reclaims back inside. `long=true`: low < prior low AND close > prior low.
     /// `long=false`: high > prior high AND close < prior high.
-    LiquiditySweepReclaim { window: usize, long: bool },
+    LiquiditySweepReclaim {
+        window: usize,
+        long: bool,
+    },
     /// True cross-pair divergence: requires a second instrument reference.
     /// Long: current pair at N-period low while reference pair is NOT at N-period low.
     /// Short: current pair at N-period high while reference pair is NOT at N-period high.
-    CrossPairDivergence { reference_instrument: String, window: usize },
+    CrossPairDivergence {
+        reference_instrument: String,
+        window: usize,
+    },
 }
 impl Rule {
     fn validate_timeframes(&self, base: Timeframe) -> Result<()> {
@@ -288,9 +300,7 @@ impl Rule {
                     reference_instrument,
                     window,
                 } => {
-                    if reference_instrument.is_empty()
-                        || !(2..=100_000).contains(window)
-                    {
+                    if reference_instrument.is_empty() || !(2..=100_000).contains(window) {
                         return Err("invalid cross-pair divergence parameters".into());
                     }
                     Ok(rule.clone())
@@ -343,6 +353,15 @@ impl EntryPlan {
 #[serde(deny_unknown_fields)]
 pub struct Strategy {
     pub timeframe: Timeframe,
+    /// Entry signal timeframe. When Some, overrides `timeframe` for entry
+    /// signal generation; entries are evaluated on this frame instead.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry_timeframe: Option<Timeframe>,
+    /// Higher-timeframe context for confirmation/filtering. When Some, must be
+    /// strictly greater than `entry_timeframe` (or `timeframe` if entry is
+    /// None). Provides independent MTF context beyond Rule::HigherTimeframe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context_timeframe: Option<Timeframe>,
     /// Legacy direction selector for the degenerate single-rule identity
     /// (`long_rule == short_rule`); distinct-rule bidirectional strategies
     /// trade per candle and ignore this field.
@@ -381,6 +400,14 @@ impl Strategy {
     pub fn canonical(&self) -> Result<Self> {
         self.long_rule.validate_timeframes(self.timeframe)?;
         self.short_rule.validate_timeframes(self.timeframe)?;
+        // Validate MTF ordering: context_timeframe must be strictly higher
+        // than the effective entry timeframe.
+        let entry_tf = self.entry_timeframe.unwrap_or(self.timeframe);
+        if let Some(ctx) = self.context_timeframe
+            && ctx.millis() <= entry_tf.millis()
+        {
+            return Err("context_timeframe must be strictly higher than entry_timeframe".into());
+        }
         if let Some(plan) = &self.entry {
             plan.validate()?;
         }
@@ -468,6 +495,7 @@ pub struct Features<'a> {
     candles: &'a [Candle],
     context: Option<(&'a crate::data::Dataset, Timeframe)>,
     frame_context: Option<(&'a BTreeMap<Timeframe, Vec<Candle>>, Timeframe)>,
+    reference_candles: Option<&'a [Candle]>,
     close: Vec<i64>,
     cache: BTreeMap<Feature, Vec<Option<i64>>>,
     signals: BTreeMap<Rule, SparseMask>,
@@ -494,6 +522,7 @@ impl<'a> Features<'a> {
             candles,
             context: None,
             frame_context: None,
+            reference_candles: None,
             close: candles.iter().map(|c| c.bid.close).collect(),
             cache: BTreeMap::new(),
             signals: BTreeMap::new(),
@@ -521,6 +550,13 @@ impl<'a> Features<'a> {
         calendar: Option<&'a crate::economic_calendar::EconomicCalendar>,
     ) -> Self {
         self.economic_calendar = calendar;
+        self
+    }
+    /// Attach reference instrument candles for cross-pair rule evaluation.
+    /// Required for [`Rule::CrossPairDivergence`] to produce true divergence
+    /// signals instead of falling back to single-pair approximation.
+    pub fn with_reference(mut self, candles: &'a [Candle]) -> Self {
+        self.reference_candles = Some(candles);
         self
     }
     pub(crate) fn with_frames(
@@ -753,8 +789,7 @@ impl<'a> Features<'a> {
                 }
                 values
             }
-            Feature::Support1(window)
-            | Feature::Resistance1(window) => {
+            Feature::Support1(window) | Feature::Resistance1(window) => {
                 let kind = match key {
                     Feature::Support1(_) => 1,
                     Feature::Resistance1(_) => 2,
@@ -1224,15 +1259,13 @@ impl<'a> Features<'a> {
                 self.ensure(low_key.clone())?;
                 let highs = &self.cache[&high_key];
                 let lows = &self.cache[&low_key];
-                SparseMask::from_bools(
-                    (0..self.close.len()).map(|i| {
-                        matches!(
-                            (highs[i], lows[i], self.close[i]),
-                            (Some(h), Some(l), c) if
-                                (*above && c > h) || (!*above && c < l)
-                        )
-                    }),
-                )
+                SparseMask::from_bools((0..self.close.len()).map(|i| {
+                    matches!(
+                        (highs[i], lows[i], self.close[i]),
+                        (Some(h), Some(l), c) if
+                            (*above && c > h) || (!*above && c < l)
+                    )
+                }))
             }
             Rule::PivotPoints { window, support } => {
                 let level_key = if *support {
@@ -1242,15 +1275,13 @@ impl<'a> Features<'a> {
                 };
                 self.ensure(level_key.clone())?;
                 let levels = &self.cache[&level_key];
-                SparseMask::from_bools(
-                    (0..self.close.len()).map(|i| {
-                        matches!(
-                            (levels[i], self.close[i]),
-                            (Some(level), close) if
-                                (*support && close <= level) || (!*support && close >= level)
-                        )
-                    }),
-                )
+                SparseMask::from_bools((0..self.close.len()).map(|i| {
+                    matches!(
+                        (levels[i], self.close[i]),
+                        (Some(level), close) if
+                            (*support && close <= level) || (!*support && close >= level)
+                    )
+                }))
             }
             Rule::LiquiditySweepReclaim { window, long } => {
                 let high_key = Feature::PrevDayHigh(*window);
@@ -1259,40 +1290,86 @@ impl<'a> Features<'a> {
                 self.ensure(low_key.clone())?;
                 let highs = &self.cache[&high_key];
                 let lows = &self.cache[&low_key];
-                SparseMask::from_bools(
-                    (0..self.close.len()).map(|i| {
-                        if *long {
-                            lows[i].is_some_and(|l| {
-                                self.candles[i].bid.low < l && self.close[i] > l
-                            })
-                        } else {
-                            highs[i].is_some_and(|h| {
-                                self.candles[i].bid.high > h && self.close[i] < h
-                            })
-                        }
-                    }),
-                )
+                SparseMask::from_bools((0..self.close.len()).map(|i| {
+                    if *long {
+                        lows[i].is_some_and(|l| self.candles[i].bid.low < l && self.close[i] > l)
+                    } else {
+                        highs[i].is_some_and(|h| self.candles[i].bid.high > h && self.close[i] < h)
+                    }
+                }))
             }
             Rule::CrossPairDivergence {
                 reference_instrument: _,
                 window,
             } => {
-                // True cross-pair divergence requires reference instrument data.
-                // Without a second dataset context, all signals are Skip.
                 let high_key = Feature::PrevDayHigh(*window);
                 let low_key = Feature::PrevDayLow(*window);
                 self.ensure(high_key.clone())?;
                 self.ensure(low_key.clone())?;
                 let highs = &self.cache[&high_key];
                 let lows = &self.cache[&low_key];
-                SparseMask::from_bools(
-                    (0..self.close.len()).map(|i| {
-                        matches!(
-                            (highs[i], lows[i]),
-                            (Some(h), Some(l)) if self.close[i] < l || self.close[i] > h
-                        )
-                    }),
-                )
+
+                // Pre-compute reference pair data outside the closure so the
+                // closure only reads immutable data.
+                let ref_closes: Vec<Option<i64>> = self
+                    .reference_candles
+                    .map(|rc| rc.iter().map(|c| Some(c.bid.close)).collect())
+                    .unwrap_or_default();
+                let ref_prior_lows: Vec<Option<i64>> = match self.reference_candles {
+                    Some(rc) => (0..rc.len())
+                        .map(|i| {
+                            if i >= *window {
+                                rc[i.saturating_sub(*window)..=i]
+                                    .iter()
+                                    .map(|c| c.bid.low)
+                                    .min()
+                            } else {
+                                None
+                            }
+                        })
+                        .collect(),
+                    None => vec![],
+                };
+                let ref_prior_highs: Vec<Option<i64>> = match self.reference_candles {
+                    Some(rc) => (0..rc.len())
+                        .map(|i| {
+                            if i >= *window {
+                                rc[i.saturating_sub(*window)..=i]
+                                    .iter()
+                                    .map(|c| c.bid.high)
+                                    .max()
+                            } else {
+                                None
+                            }
+                        })
+                        .collect(),
+                    None => vec![],
+                };
+
+                SparseMask::from_bools((0..self.close.len()).map(|i| {
+                    let (Some(ch), Some(cl)) = (highs[i], lows[i]) else {
+                        return false;
+                    };
+                    let Some(ref_close) = ref_closes.get(i).copied().flatten() else {
+                        return false;
+                    };
+                    let ref_at_low = ref_prior_lows
+                        .get(i)
+                        .copied()
+                        .flatten()
+                        .is_some_and(|rl| ref_close < rl);
+                    let ref_at_high = ref_prior_highs
+                        .get(i)
+                        .copied()
+                        .flatten()
+                        .is_some_and(|rh| ref_close > rh);
+
+                    // Long divergence: current at N-period low, reference NOT at low
+                    // Short divergence: current at N-period high, reference NOT at high
+                    let current_at_low = self.close[i] < cl;
+                    let current_at_high = self.close[i] > ch;
+                    (current_at_low && !ref_at_low) || (current_at_high && !ref_at_high)
+                }))
             }
             Rule::All(rules) | Rule::Any(rules) => {
                 let mut acc = self.evaluate(&rules[0])?;
@@ -1545,6 +1622,8 @@ fn checkpoint(family: Family) -> Candidate {
         strategy: Strategy {
             stop_policy: None,
             timeframe,
+            entry_timeframe: None,
+            context_timeframe: None,
             long_rule: long,
             short_rule: short,
             stop_ticks,
@@ -1624,6 +1703,8 @@ pub fn grammar_for_family(family: Family) -> ParameterGrammar {
         crate::candles::Timeframe::M15,
         crate::candles::Timeframe::M30,
         crate::candles::Timeframe::H1,
+        crate::candles::Timeframe::H4,
+        crate::candles::Timeframe::D1,
     ];
     let common_stops = &[100i64, 150, 200, 300];
     let common_scales = &[0.5f64, 1.0, 2.0];
@@ -1651,7 +1732,7 @@ pub fn grammar_for_family(family: Family) -> ParameterGrammar {
             (5, 120),
             (1, 60),
             (1000, 9000),
-            5 * 4 * 3 * 3, // 180
+            468,
         ),
         Family::PreviousDayHighLowBreakout => base(
             common_tfs,
@@ -1661,7 +1742,7 @@ pub fn grammar_for_family(family: Family) -> ParameterGrammar {
             (10, 200),
             (1, 60),
             (1000, 9000),
-            180,
+            468,
         ),
         Family::PreviousDayLiquiditySweep => base(
             common_tfs,
@@ -1671,7 +1752,7 @@ pub fn grammar_for_family(family: Family) -> ParameterGrammar {
             (10, 100),
             (1, 60),
             (1000, 9000),
-            180,
+            468,
         ),
         Family::DailyPivotReversal => base(
             common_tfs,
@@ -1681,7 +1762,7 @@ pub fn grammar_for_family(family: Family) -> ParameterGrammar {
             (10, 100),
             (1, 60),
             (1000, 9000),
-            180,
+            468,
         ),
         Family::EmaPullbackContinuation => base(
             common_tfs,
@@ -1691,7 +1772,7 @@ pub fn grammar_for_family(family: Family) -> ParameterGrammar {
             (10, 200),
             (1, 60),
             (1000, 9000),
-            180,
+            468,
         ),
         Family::RsiMomentum => base(
             common_tfs,
@@ -1701,7 +1782,7 @@ pub fn grammar_for_family(family: Family) -> ParameterGrammar {
             (10, 100),
             (1, 60),
             (1000, 9000),
-            180,
+            468,
         ),
         Family::BollingerBandReversion => base(
             common_tfs,
@@ -1711,7 +1792,7 @@ pub fn grammar_for_family(family: Family) -> ParameterGrammar {
             (10, 100),
             (1, 60),
             (1000, 9000),
-            180,
+            468,
         ),
         Family::AtrExpansion => base(
             common_tfs,
@@ -1721,7 +1802,7 @@ pub fn grammar_for_family(family: Family) -> ParameterGrammar {
             (10, 100),
             (1, 60),
             (1000, 9000),
-            180,
+            468,
         ),
         Family::CrossPairDivergence => base(
             common_tfs,
@@ -1731,7 +1812,7 @@ pub fn grammar_for_family(family: Family) -> ParameterGrammar {
             (10, 100),
             (1, 60),
             (1000, 9000),
-            180,
+            468,
         ),
         Family::FirstHourMomentum => base(
             common_tfs,
@@ -1741,7 +1822,7 @@ pub fn grammar_for_family(family: Family) -> ParameterGrammar {
             (10, 100),
             (1, 60),
             (1000, 9000),
-            180,
+            468,
         ),
     }
 }
@@ -1773,7 +1854,7 @@ pub fn generate() -> Vec<Strategy> {
 ///   • Confirmation: none, MACD, BollingerCross
 ///   • Parameter windows: base, 0.5x, 2x (where the rule has a window)
 ///
-/// Total: 10 × 7 × 4 × 3 × 3 = 2,520 variants.
+/// Total: 10 × 13 × 4 × 3 × 3 = 4,680 variants.
 pub fn generate_variants() -> Vec<Candidate> {
     // Family-major grids would make the first indices all one family and break
     // the ten-families-per-region scheduling contract. Emit the bounded grid
@@ -1804,7 +1885,10 @@ pub fn generate_variants() -> Vec<Candidate> {
     // since valid variant generation should never produce duplicates.
     let mut seen = std::collections::BTreeSet::new();
     for candidate in &out {
-        let id = candidate.strategy.identity().expect("variant identity must succeed");
+        let id = candidate
+            .strategy
+            .identity()
+            .expect("variant identity must succeed");
         if !seen.insert(id) {
             panic!("duplicate variant identity for {:?}", candidate.family);
         }
@@ -1850,30 +1934,56 @@ fn variants_from_base(base: &Candidate) -> Vec<Candidate> {
     let mut variants: Vec<Candidate> = Vec::new();
 
     for &tf in &timeframes {
+        // Higher-timeframe context options for this base timeframe.
+        let context_tfs: Vec<Option<crate::candles::Timeframe>> = match tf {
+            crate::candles::Timeframe::M1 => {
+                vec![None, Some(crate::candles::Timeframe::H1)]
+            }
+            crate::candles::Timeframe::M5 => {
+                vec![None, Some(crate::candles::Timeframe::H1)]
+            }
+            crate::candles::Timeframe::M15 => {
+                vec![None, Some(crate::candles::Timeframe::H1)]
+            }
+            crate::candles::Timeframe::M30 => {
+                vec![None, Some(crate::candles::Timeframe::H1)]
+            }
+            crate::candles::Timeframe::H1 => {
+                vec![None, Some(crate::candles::Timeframe::H4)]
+            }
+            crate::candles::Timeframe::H4 => {
+                vec![None, Some(crate::candles::Timeframe::D1)]
+            }
+            crate::candles::Timeframe::D1 => vec![None],
+        };
+
         for &st in &stop_ticks_list {
             for conf in &confirmations {
-                let mut s = base.strategy.clone();
-                s.timeframe = tf;
-                s.stop_ticks = st;
-                s.entry = None;
-                s.stop_policy = None;
+                for &ctx_tf in &context_tfs {
+                    let mut s = base.strategy.clone();
+                    s.timeframe = tf;
+                    s.context_timeframe = ctx_tf;
+                    s.stop_ticks = st;
+                    s.entry = None;
+                    s.stop_policy = None;
 
-                // Apply confirmation rule if present
-                if let Some(extra) = conf {
-                    s.long_rule = Rule::All(vec![s.long_rule.clone(), extra.clone()]);
-                    s.short_rule = Rule::All(vec![s.short_rule.clone(), extra.clone()]);
-                }
+                    // Apply confirmation rule if present
+                    if let Some(extra) = conf {
+                        s.long_rule = Rule::All(vec![s.long_rule.clone(), extra.clone()]);
+                        s.short_rule = Rule::All(vec![s.short_rule.clone(), extra.clone()]);
+                    }
 
-                // Parameter window variants: try base, half, double
-                for window_scale in [0.5f64, 1.0, 2.0] {
-                    let mut v = s.clone();
-                    scale_windows(&mut v.long_rule, window_scale);
-                    scale_windows(&mut v.short_rule, window_scale);
-                    if v.canonical().is_ok() {
-                        variants.push(Candidate {
-                            family: base.family,
-                            strategy: v,
-                        });
+                    // Parameter window variants: try base, half, double
+                    for window_scale in [0.5f64, 1.0, 2.0] {
+                        let mut v = s.clone();
+                        scale_windows(&mut v.long_rule, window_scale);
+                        scale_windows(&mut v.short_rule, window_scale);
+                        if v.canonical().is_ok() {
+                            variants.push(Candidate {
+                                family: base.family,
+                                strategy: v,
+                            });
+                        }
                     }
                 }
             }

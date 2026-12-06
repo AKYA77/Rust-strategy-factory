@@ -155,6 +155,8 @@ pub fn prepare(strategy: &Strategy, profile: &Profile, candles: &[Candle]) -> Re
                     .collect(),
             ))
         }
-        Policy::Target { .. } => Err("Target policy is a take-profit, not a stop; use stop_policy for stops".into()),
+        Policy::Target { .. } => {
+            Err("Target policy is a take-profit, not a stop; use stop_policy for stops".into())
+        }
     }
 }

@@ -1,7 +1,7 @@
 use rust_strategy_factory::{
     contracts::{Conversion, Profile, Side},
     data::Tick,
-    orders::{market_price, Kind, Order},
+    orders::{Kind, Order, market_price},
     tick_engine::Costs,
 };
 
@@ -102,9 +102,11 @@ fn order_submission_validates_costs_against_profile() {
     let p = eurusd_profile();
     let c = default_costs();
     let tick = test_tick(100000, 100050);
-    let order = Order::submit(&p, &c, Side::Long, Kind::Market, 100, tick, 3600000)
-        .unwrap();
-    assert_eq!(order.state(), &rust_strategy_factory::orders::State::Pending);
+    let order = Order::submit(&p, &c, Side::Long, Kind::Market, 100, tick, 3600000).unwrap();
+    assert_eq!(
+        order.state(),
+        &rust_strategy_factory::orders::State::Pending
+    );
     assert_eq!(order.side(), Side::Long);
 }
 
@@ -123,7 +125,10 @@ fn order_state_transitions_are_deterministic() {
     let c = default_costs();
     let tick = test_tick(100000, 100050);
     let mut order = Order::submit(&p, &c, Side::Long, Kind::Market, 100, tick, 3600000).unwrap();
-    assert!(matches!(order.state(), rust_strategy_factory::orders::State::Pending));
+    assert!(matches!(
+        order.state(),
+        rust_strategy_factory::orders::State::Pending
+    ));
     // Fill at market price
     let fill_tick = Tick {
         timestamp_ms: 1000,
@@ -133,5 +138,8 @@ fn order_state_transitions_are_deterministic() {
     };
     let result = order.on_quote(&p, &c, fill_tick).unwrap();
     assert!(result.is_some());
-    assert!(matches!(order.state(), rust_strategy_factory::orders::State::Filled { .. }));
+    assert!(matches!(
+        order.state(),
+        rust_strategy_factory::orders::State::Filled { .. }
+    ));
 }

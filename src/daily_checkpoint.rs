@@ -95,14 +95,18 @@ impl DailySchedule {
             .checked_mul(MS_PER_DAY)
             .ok_or("session day overflow".to_string())?;
         let hour_ms = self.session_hour as i64 * 3_600_000i64;
-        day_start_ms.checked_add(hour_ms).ok_or("session start overflow".to_string())
+        day_start_ms
+            .checked_add(hour_ms)
+            .ok_or("session start overflow".to_string())
     }
 
     /// UTC milliseconds when the session closes on the given session-day
     /// (one hour after open).
     pub fn session_end_ms(self, session_day: i64) -> Result<i64> {
-        self.session_start_ms(session_day)
-            .and_then(|s| s.checked_add(3_600_000).ok_or("session end overflow".into()))
+        self.session_start_ms(session_day).and_then(|s| {
+            s.checked_add(3_600_000)
+                .ok_or("session end overflow".into())
+        })
     }
 
     /// Returns `true` if `ts_ms` falls within the session window

@@ -505,10 +505,22 @@ fn parameter_grammar_covers_all_families() {
     for family in strategies::Family::ALL {
         let grammar = strategies::grammar_for_family(family);
         assert_eq!(grammar.family, family);
-        assert!(!grammar.timeframes.is_empty(), "no timeframes for {family:?}");
-        assert!(!grammar.stop_ticks.is_empty(), "no stop_ticks for {family:?}");
-        assert!(!grammar.confirmations.is_empty(), "no confirmations for {family:?}");
-        assert!(!grammar.window_scales.is_empty(), "no window_scales for {family:?}");
+        assert!(
+            !grammar.timeframes.is_empty(),
+            "no timeframes for {family:?}"
+        );
+        assert!(
+            !grammar.stop_ticks.is_empty(),
+            "no stop_ticks for {family:?}"
+        );
+        assert!(
+            !grammar.confirmations.is_empty(),
+            "no confirmations for {family:?}"
+        );
+        assert!(
+            !grammar.window_scales.is_empty(),
+            "no window_scales for {family:?}"
+        );
         assert!(
             grammar.window_range.0 < grammar.window_range.1,
             "invalid window_range for {family:?}"
@@ -533,8 +545,8 @@ fn parameter_grammar_total_variants_is_bounded() {
         total <= 10_000_000,
         "total grammar variants {total} exceeds bounded grammar region space"
     );
-    // 10 families × 180 variants each = 1,800
-    assert_eq!(total, 1_800, "expected 10 families × 180 variants = 1,800");
+    // 10 families × 468 variants each = 4,680
+    assert_eq!(total, 4_680, "expected 10 families × 468 variants = 4,680");
 }
 
 #[test]
@@ -590,7 +602,11 @@ fn generate_variants_produces_unique_identities() {
             candidate.family
         );
     }
-    assert_eq!(variants.len(), 2_520, "expected 10 families × 7 timeframes × 4 stops × 3 confirmations × 3 scales = 2,520 bounded variants");
+    assert_eq!(
+        variants.len(),
+        4_680,
+        "expected 10 families × 13 MTF combos × 4 stops × 3 confirmations × 3 scales = 4,680 bounded variants"
+    );
 }
 
 #[test]

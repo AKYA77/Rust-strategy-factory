@@ -10,6 +10,8 @@ use rust_strategy_factory::{
 fn strategy() -> Strategy {
     Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 100,
         long_rule: Rule::Rising { lookback: 1 },

@@ -7,13 +7,15 @@ use rust_strategy_factory::{
 };
 fn strategy(stop_ticks: i64) -> Strategy {
     Strategy {
-        stop_policy: None,
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks,
         long_rule: Rule::Rising { lookback: 2 },
         short_rule: Rule::Falling { lookback: 2 },
         entry: None,
+        stop_policy: None,
     }
 }
 #[test]

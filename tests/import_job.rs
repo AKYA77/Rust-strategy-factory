@@ -420,6 +420,8 @@ fn assembled_source_preserves_nonzero_authoritative_replay_across_chunks_and_gap
     assert_eq!(assembled.ticks, original.ticks);
     let strategy = Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 50,
         long_rule: Rule::AboveMean { window: 2 },

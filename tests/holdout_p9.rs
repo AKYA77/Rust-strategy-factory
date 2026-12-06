@@ -24,7 +24,11 @@ fn all_seven_instruments_have_non_empty_profiles() {
         assert!(!profile.quote.is_empty());
         assert!(profile.pip > 0);
         assert!(profile.tick > 0);
-        assert_eq!(profile.pip % profile.tick, 0, "{symbol} pip not a multiple of tick");
+        assert_eq!(
+            profile.pip % profile.tick,
+            0,
+            "{symbol} pip not a multiple of tick"
+        );
         // USD-quoted instruments use identity conversion
         if profile.quote == "USD" {
             let fx = Conversion::usd();

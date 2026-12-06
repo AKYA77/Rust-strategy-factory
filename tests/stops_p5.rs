@@ -8,6 +8,8 @@ use rust_strategy_factory::{
 fn strategy() -> Strategy {
     Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 30,
         long_rule: Rule::AboveMean { window: 2 },
@@ -106,7 +108,11 @@ fn all_seven_instruments_have_valid_profiles_and_conversions() {
             let fx = Conversion::usd();
             fx.validate(&profile, 0, 60_000).unwrap();
         }
-        assert_eq!(profile.pip % profile.tick, 0, "{symbol} pip not a multiple of tick");
+        assert_eq!(
+            profile.pip % profile.tick,
+            0,
+            "{symbol} pip not a multiple of tick"
+        );
         let ticks_per_pip = stops::pips_to_ticks(&profile, 1).unwrap();
         assert!(ticks_per_pip > 0, "{symbol} zero ticks per pip");
     }
@@ -117,12 +123,18 @@ fn usdjpy_usdchf_usdcad_conversions_use_explicit_rates_not_identity() {
     for symbol in ["USDJPY", "USDCHF", "USDCAD"] {
         let profile = Profile::synthetic(symbol).unwrap();
         let fx = Conversion::usd();
-        assert!(fx.validate(&profile, 0, 60_000).is_err(), "{symbol} should reject identity conversion");
+        assert!(
+            fx.validate(&profile, 0, 60_000).is_err(),
+            "{symbol} should reject identity conversion"
+        );
         let fx = Conversion {
             usd_num: 1,
             quote_den: 100,
             as_of_ms: 0,
         };
-        assert!(fx.validate(&profile, 0, 60_000).is_ok(), "{symbol} should accept timestamped conversion");
+        assert!(
+            fx.validate(&profile, 0, 60_000).is_ok(),
+            "{symbol} should accept timestamped conversion"
+        );
     }
 }

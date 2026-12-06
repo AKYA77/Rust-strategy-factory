@@ -22,6 +22,8 @@ fn independent_necessary_condition_matches_reserve_for_all_profiles_sides_and_co
                 let required_ticks = 3 + (spread + 2) * p.pip / p.tick;
                 let mut s = Strategy {
                     timeframe: Timeframe::M1,
+                    entry_timeframe: None,
+                    context_timeframe: None,
                     side,
                     stop_ticks: required_ticks - 1,
                     long_rule: Rule::Rising { lookback: 1 },
@@ -77,6 +79,8 @@ fn proof_refuses_pending_adaptive_and_tampered_contexts() {
     let costs = Costs::default();
     let mut s = Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 30,
         long_rule: Rule::Rising { lookback: 1 },

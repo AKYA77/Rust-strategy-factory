@@ -60,6 +60,8 @@ fn fixture(symbol: &str, seed: u64, n: usize) -> (data::Dataset, Vec<Conversion>
 fn strategy(side: Side, stop_ticks: i64) -> Strategy {
     Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side,
         stop_ticks,
         long_rule: Rule::AboveMean { window: 2 },

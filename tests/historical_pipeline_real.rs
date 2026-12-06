@@ -27,6 +27,8 @@ fn real_historical_structural_pipeline() {
     }
     let strategy = Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 100,
         long_rule: Rule::AboveMean { window: 2 },
@@ -87,6 +89,8 @@ fn real_historical_study_report() {
     .unwrap();
     let strategy = Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 100,
         long_rule: Rule::AboveMean { window: 2 },
@@ -134,6 +138,8 @@ fn real_historical_diagnostic_execution() {
     }
     let strategy = Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 100,
         long_rule: Rule::AboveMean { window: 2 },

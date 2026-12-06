@@ -126,6 +126,8 @@ fn new_crosses_produce_actual_subsequent_quote_trades_with_independent_accountin
         let s = Strategy {
             stop_policy: None,
             timeframe: Timeframe::M1,
+            entry_timeframe: None,
+            context_timeframe: None,
             side: Side::Long,
             stop_ticks: 100,
             long_rule: rule.clone(),

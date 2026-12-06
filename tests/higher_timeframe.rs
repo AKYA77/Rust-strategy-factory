@@ -37,8 +37,9 @@ fn ticks() -> Vec<Tick> {
 }
 fn strategy() -> Strategy {
     Strategy {
-        stop_policy: None,
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 100,
         long_rule: Rule::All(vec![
@@ -56,6 +57,7 @@ fn strategy() -> Strategy {
             },
         ]),
         entry: None,
+        stop_policy: None,
     }
 }
 #[test]
@@ -243,7 +245,10 @@ fn autonomous_regions_include_bounded_higher_confirmations() {
         }
     }
     // At least some non-D1 variants carry confirmations; none are D1.
-    assert!(confirmed > 0, "expected some non-D1 variants with confirmations");
+    assert!(
+        confirmed > 0,
+        "expected some non-D1 variants with confirmations"
+    );
 }
 
 #[test]

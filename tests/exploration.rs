@@ -10,6 +10,8 @@ use std::collections::BTreeSet;
 fn parent() -> Strategy {
     Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         entry: Some(EntryPlan::StopMarket {
             offset_ticks: 3,

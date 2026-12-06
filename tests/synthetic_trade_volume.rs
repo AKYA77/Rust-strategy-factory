@@ -309,6 +309,8 @@ fn equal_rules_follow_configured_side_instead_of_conflict() {
         let mut reg = Registry::open(&d.join("equal.sqlite")).unwrap();
         let strategies = vec![Strategy {
             timeframe: Timeframe::M1,
+            entry_timeframe: None,
+            context_timeframe: None,
             side,
             long_rule: Rule::AboveMean { window: 2 },
             short_rule: Rule::AboveMean { window: 2 },

@@ -2526,6 +2526,8 @@ mod tests {
     fn cache_strategy() -> crate::strategies::Strategy {
         crate::strategies::Strategy {
             timeframe: crate::candles::Timeframe::M1,
+            entry_timeframe: None,
+            context_timeframe: None,
             side: crate::contracts::Side::Long,
             stop_ticks: 100,
             long_rule: crate::strategies::Rule::AboveMean { window: 2 },

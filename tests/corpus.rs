@@ -997,6 +997,8 @@ fn parallel_corpus_rounds_match_serial_receipts_and_reject_aggregate_overcommit(
         .into_iter()
         .map(|stop_ticks| Strategy {
             timeframe: Timeframe::M1,
+            entry_timeframe: None,
+            context_timeframe: None,
             side: rust_strategy_factory::contracts::Side::Long,
             stop_ticks,
             long_rule: Rule::AboveMean { window: 2 },
@@ -1110,6 +1112,8 @@ fn corpus_workers_report_job_failures_without_losing_other_checkpoints() {
     let costs = Costs::default();
     let strategy = Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: rust_strategy_factory::contracts::Side::Long,
         stop_ticks: 100,
         long_rule: Rule::AboveMean { window: 2 },
@@ -2250,6 +2254,8 @@ fn actual_sqlite_writer_contention_has_typed_admission_failures_and_no_child_cla
     lock.execute_batch("BEGIN IMMEDIATE").unwrap();
     let strategy = Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 100,
         long_rule: Rule::AboveMean { window: 2 },
@@ -5467,6 +5473,8 @@ fn shared_worker_preparation_actual_cli_matches_full_order_receipts_and_cached_r
     .into_iter()
     .map(|entry| Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 100,
         long_rule: Rule::AboveMean { window: 2 },
@@ -5874,6 +5882,8 @@ fn mixed_budget_sessions_drop_prior_slots_before_parallel_resume_without_new_ref
     let spec = corpus::describe(&paths, 10000).unwrap();
     let strategies = [Timeframe::M1, Timeframe::H1].map(|timeframe| Strategy {
         timeframe,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 100,
         long_rule: Rule::AboveMean { window: 2 },

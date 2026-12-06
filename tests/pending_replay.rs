@@ -31,6 +31,8 @@ fn run(tail: Vec<Tick>, side: Side, entry: EntryPlan) -> tick_engine::Replay {
     let s = Strategy {
         stop_policy: None,
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side,
         stop_ticks: 50,
         long_rule: Rule::AboveMean { window: 2 },

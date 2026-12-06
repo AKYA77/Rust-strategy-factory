@@ -20,6 +20,8 @@ fn hex64(c: char) -> String {
 fn strategy(window: usize) -> Strategy {
     Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 100,
         long_rule: Rule::Donchian {

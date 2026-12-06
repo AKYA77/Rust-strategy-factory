@@ -33,6 +33,8 @@ fn ticks() -> Vec<Tick> {
 fn strategy(rule: Rule) -> Strategy {
     Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         stop_ticks: 80,
         long_rule: rule.clone(),
