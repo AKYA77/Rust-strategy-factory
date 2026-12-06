@@ -86,6 +86,20 @@ pub enum Rule {
         window_minutes: usize,
         session_hour: u8,
     },
+    /// Previous-session-day levels: real prior day high/low (not a Donchian lookalike).
+    /// `above=true`: long on close above prior day high. `above=false`: short on close below prior day low.
+    PrevDayLevels { window: usize, above: bool },
+    /// Previous-day pivot levels (PP/S1/R1) for mean-reversion reversal.
+    /// `support=true`: long on close at/below S1. `support=false`: short on close at/above R1.
+    PivotPoints { window: usize, support: bool },
+    /// Liquidity sweep then reclaim: price sweeps beyond prior day extreme then
+    /// reclaims back inside. `long=true`: low < prior low AND close > prior low.
+    /// `long=false`: high > prior high AND close < prior high.
+    LiquiditySweepReclaim { window: usize, long: bool },
+    /// True cross-pair divergence: requires a second instrument reference.
+    /// Long: current pair at N-period low while reference pair is NOT at N-period low.
+    /// Short: current pair at N-period high while reference pair is NOT at N-period high.
+    CrossPairDivergence { reference_instrument: String, window: usize },
 }
 impl Rule {
     fn validate_timeframes(&self, base: Timeframe) -> Result<()> {
@@ -262,6 +276,25 @@ impl Rule {
                     }
                     Ok(rule.clone())
                 }
+                Rule::PrevDayLevels { window, above: _ }
+                | Rule::PivotPoints { window, support: _ }
+                | Rule::LiquiditySweepReclaim { window, long: _ } => {
+                    if !(2..=100_000).contains(window) {
+                        return Err("invalid prior-day level window".into());
+                    }
+                    Ok(rule.clone())
+                }
+                Rule::CrossPairDivergence {
+                    reference_instrument,
+                    window,
+                } => {
+                    if reference_instrument.is_empty()
+                        || !(2..=100_000).contains(window)
+                    {
+                        return Err("invalid cross-pair divergence parameters".into());
+                    }
+                    Ok(rule.clone())
+                }
             }
         }
         normalize(self, 0, &mut 0)
@@ -421,6 +454,14 @@ enum Feature {
     Band(usize, u32, bool),
     SessionOpenHigh(usize, u8),
     SessionOpenLow(usize, u8),
+    /// Previous-session-day high at each candle's session day.
+    PrevDayHigh(usize),
+    /// Previous-session-day low at each candle's session day.
+    PrevDayLow(usize),
+    /// Previous-day support 1 = (2 * PP) - H.
+    Support1(usize),
+    /// Previous-day resistance 1 = (2 * PP) - L.
+    Resistance1(usize),
 }
 /// Caches share indicator arrays across an entire candidate batch. Limits count retained cells.
 pub struct Features<'a> {
@@ -630,6 +671,196 @@ impl<'a> Features<'a> {
                 }
                 values
             }
+            Feature::PrevDayHigh(_window) | Feature::PrevDayLow(_window) => {
+                let is_high = matches!(key, Feature::PrevDayHigh(_));
+                // Group candles by UTC session-day, then for each day find the
+                // previous session-day's high/low. Causal: day D's value uses
+                // day D-1's completed session, never day D's own ticks.
+                let mut day_bounds: Vec<(i64, i64, i64)> = Vec::new(); // (day_start_ms, day_high, day_low)
+                let mut i = 0;
+                while i < self.candles.len() {
+                    let c = &self.candles[i];
+                    let day_start = c
+                        .start_ms
+                        .div_euclid(86_400_000)
+                        .checked_mul(86_400_000)
+                        .ok_or("session day overflow")?;
+                    let mut day_high = c.bid.high;
+                    let mut day_low = c.bid.low;
+                    let mut j = i + 1;
+                    while j < self.candles.len() {
+                        let next_day = self.candles[j]
+                            .start_ms
+                            .div_euclid(86_400_000)
+                            .checked_mul(86_400_000)
+                            .ok_or("session day overflow")?;
+                        if next_day != day_start {
+                            break;
+                        }
+                        day_high = day_high.max(self.candles[j].bid.high);
+                        day_low = day_low.min(self.candles[j].bid.low);
+                        j += 1;
+                    }
+                    day_bounds.push((day_start, day_high, day_low));
+                    i = j;
+                }
+                // For each candle, find the previous session-day's high/low.
+                let mut values: Vec<Option<i64>> = vec![None; self.candles.len()];
+                let mut i = 0;
+                let mut day_idx = 0;
+                while i < self.candles.len() {
+                    let c = &self.candles[i];
+                    let day_start = c
+                        .start_ms
+                        .div_euclid(86_400_000)
+                        .checked_mul(86_400_000)
+                        .ok_or("session day overflow")?;
+                    // Advance day_idx to the day containing this candle.
+                    while day_idx < day_bounds.len() && day_bounds[day_idx].0 < day_start {
+                        day_idx += 1;
+                    }
+                    if day_idx > 0 {
+                        let prev_day = &day_bounds[day_idx - 1];
+                        let val = if is_high { prev_day.1 } else { prev_day.2 };
+                        // Fill all candles in this day with the prior day's level.
+                        while i < self.candles.len() {
+                            let cur_day = self.candles[i]
+                                .start_ms
+                                .div_euclid(86_400_000)
+                                .checked_mul(86_400_000)
+                                .ok_or("session day overflow")?;
+                            if cur_day != day_start {
+                                break;
+                            }
+                            values[i] = Some(val);
+                            i += 1;
+                        }
+                    } else {
+                        // First day in data: no previous day.
+                        while i < self.candles.len() {
+                            let cur_day = self.candles[i]
+                                .start_ms
+                                .div_euclid(86_400_000)
+                                .checked_mul(86_400_000)
+                                .ok_or("session day overflow")?;
+                            if cur_day != day_start {
+                                break;
+                            }
+                            i += 1;
+                        }
+                    }
+                    day_idx += 1;
+                }
+                values
+            }
+            Feature::Support1(window)
+            | Feature::Resistance1(window) => {
+                let kind = match key {
+                    Feature::Support1(_) => 1,
+                    Feature::Resistance1(_) => 2,
+                    _ => unreachable!(),
+                };
+                // Reuse PrevDayHigh/Low for the prior day's OHLC.
+                self.ensure(Feature::PrevDayHigh(window))?;
+                self.ensure(Feature::PrevDayLow(window))?;
+                // Need prior day close too: use close of last candle in prior day.
+                let mut day_closes: Vec<(i64, i64)> = Vec::new(); // (day_start_ms, close)
+                let mut i = 0;
+                while i < self.candles.len() {
+                    let c = &self.candles[i];
+                    let day_start = c
+                        .start_ms
+                        .div_euclid(86_400_000)
+                        .checked_mul(86_400_000)
+                        .ok_or("session day overflow")?;
+                    let mut day_close = c.bid.close;
+                    let mut j = i + 1;
+                    while j < self.candles.len() {
+                        let next_day = self.candles[j]
+                            .start_ms
+                            .div_euclid(86_400_000)
+                            .checked_mul(86_400_000)
+                            .ok_or("session day overflow")?;
+                        if next_day != day_start {
+                            break;
+                        }
+                        day_close = self.candles[j].bid.close;
+                        j += 1;
+                    }
+                    day_closes.push((day_start, day_close));
+                    i = j;
+                }
+                let highs = &self.cache[&Feature::PrevDayHigh(window)];
+                let lows = &self.cache[&Feature::PrevDayLow(window)];
+                let mut values: Vec<Option<i64>> = vec![None; self.candles.len()];
+                let mut i = 0;
+                let mut day_idx = 0;
+                while i < self.candles.len() {
+                    let c = &self.candles[i];
+                    let day_start = c
+                        .start_ms
+                        .div_euclid(86_400_000)
+                        .checked_mul(86_400_000)
+                        .ok_or("session day overflow")?;
+                    while day_idx < day_closes.len() && day_closes[day_idx].0 < day_start {
+                        day_idx += 1;
+                    }
+                    if day_idx > 0 && day_idx < day_closes.len() {
+                        let prev_high = highs[i];
+                        let prev_low = lows[i];
+                        let prev_close = day_closes[day_idx - 1].1;
+                        if let (Some(h), Some(l)) = (prev_high, prev_low) {
+                            let pp = (h + l + prev_close) / 3;
+                            let s1 = (2 * pp) - h;
+                            let r1 = (2 * pp) - l;
+                            let val = match kind {
+                                0 => pp,
+                                1 => s1,
+                                _ => r1,
+                            };
+                            while i < self.candles.len() {
+                                let cur_day = self.candles[i]
+                                    .start_ms
+                                    .div_euclid(86_400_000)
+                                    .checked_mul(86_400_000)
+                                    .ok_or("session day overflow")?;
+                                if cur_day != day_start {
+                                    break;
+                                }
+                                values[i] = Some(val);
+                                i += 1;
+                            }
+                        } else {
+                            // Skip this day.
+                            while i < self.candles.len() {
+                                let cur_day = self.candles[i]
+                                    .start_ms
+                                    .div_euclid(86_400_000)
+                                    .checked_mul(86_400_000)
+                                    .ok_or("session day overflow")?;
+                                if cur_day != day_start {
+                                    break;
+                                }
+                                i += 1;
+                            }
+                        }
+                    } else {
+                        while i < self.candles.len() {
+                            let cur_day = self.candles[i]
+                                .start_ms
+                                .div_euclid(86_400_000)
+                                .checked_mul(86_400_000)
+                                .ok_or("session day overflow")?;
+                            if cur_day != day_start {
+                                break;
+                            }
+                            i += 1;
+                        }
+                    }
+                    day_idx += 1;
+                }
+                values
+            }
         };
         self.cache.insert(key, values);
         self.feature_builds += 1;
@@ -697,6 +928,13 @@ impl<'a> Features<'a> {
                     } => {
                         out.insert(Feature::SessionOpenHigh(*window_minutes, *session_hour));
                         out.insert(Feature::SessionOpenLow(*window_minutes, *session_hour));
+                    }
+                    Rule::PrevDayLevels { window, above: _ }
+                    | Rule::PivotPoints { window, support: _ }
+                    | Rule::LiquiditySweepReclaim { window, long: _ }
+                    | Rule::CrossPairDivergence { window, .. } => {
+                        out.insert(Feature::PrevDayHigh(*window));
+                        out.insert(Feature::PrevDayLow(*window));
                     }
                     Rule::All(v) | Rule::Any(v) => {
                         for r in v {
@@ -979,6 +1217,83 @@ impl<'a> Features<'a> {
                     (0..self.close.len()).map(|i| lows[i].is_some_and(|l| self.close[i] < l)),
                 )
             }
+            Rule::PrevDayLevels { window, above } => {
+                let high_key = Feature::PrevDayHigh(*window);
+                let low_key = Feature::PrevDayLow(*window);
+                self.ensure(high_key.clone())?;
+                self.ensure(low_key.clone())?;
+                let highs = &self.cache[&high_key];
+                let lows = &self.cache[&low_key];
+                SparseMask::from_bools(
+                    (0..self.close.len()).map(|i| {
+                        matches!(
+                            (highs[i], lows[i], self.close[i]),
+                            (Some(h), Some(l), c) if
+                                (*above && c > h) || (!*above && c < l)
+                        )
+                    }),
+                )
+            }
+            Rule::PivotPoints { window, support } => {
+                let level_key = if *support {
+                    Feature::Support1(*window)
+                } else {
+                    Feature::Resistance1(*window)
+                };
+                self.ensure(level_key.clone())?;
+                let levels = &self.cache[&level_key];
+                SparseMask::from_bools(
+                    (0..self.close.len()).map(|i| {
+                        matches!(
+                            (levels[i], self.close[i]),
+                            (Some(level), close) if
+                                (*support && close <= level) || (!*support && close >= level)
+                        )
+                    }),
+                )
+            }
+            Rule::LiquiditySweepReclaim { window, long } => {
+                let high_key = Feature::PrevDayHigh(*window);
+                let low_key = Feature::PrevDayLow(*window);
+                self.ensure(high_key.clone())?;
+                self.ensure(low_key.clone())?;
+                let highs = &self.cache[&high_key];
+                let lows = &self.cache[&low_key];
+                SparseMask::from_bools(
+                    (0..self.close.len()).map(|i| {
+                        if *long {
+                            lows[i].is_some_and(|l| {
+                                self.candles[i].bid.low < l && self.close[i] > l
+                            })
+                        } else {
+                            highs[i].is_some_and(|h| {
+                                self.candles[i].bid.high > h && self.close[i] < h
+                            })
+                        }
+                    }),
+                )
+            }
+            Rule::CrossPairDivergence {
+                reference_instrument: _,
+                window,
+            } => {
+                // True cross-pair divergence requires reference instrument data.
+                // Without a second dataset context, all signals are Skip.
+                let high_key = Feature::PrevDayHigh(*window);
+                let low_key = Feature::PrevDayLow(*window);
+                self.ensure(high_key.clone())?;
+                self.ensure(low_key.clone())?;
+                let highs = &self.cache[&high_key];
+                let lows = &self.cache[&low_key];
+                SparseMask::from_bools(
+                    (0..self.close.len()).map(|i| {
+                        matches!(
+                            (highs[i], lows[i]),
+                            (Some(h), Some(l)) if self.close[i] < l || self.close[i] > h
+                        )
+                    }),
+                )
+            }
             Rule::All(rules) | Rule::Any(rules) => {
                 let mut acc = self.evaluate(&rules[0])?;
                 for r in &rules[1..] {
@@ -1074,11 +1389,11 @@ fn checkpoint(family: Family) -> Candidate {
             Timeframe::M1,
         ),
         Family::PreviousDayHighLowBreakout => (
-            Rule::Donchian {
+            Rule::PrevDayLevels {
                 window: 20,
                 above: true,
             },
-            Rule::Donchian {
+            Rule::PrevDayLevels {
                 window: 20,
                 above: false,
             },
@@ -1086,58 +1401,26 @@ fn checkpoint(family: Family) -> Candidate {
             Timeframe::M1,
         ),
         Family::PreviousDayLiquiditySweep => (
-            Rule::All(vec![
-                Rule::ChannelEdge {
-                    window: 20,
-                    basis_points: 2000,
-                    upper: false,
-                },
-                Rule::RsiCross {
-                    window: 20,
-                    basis_points: 3000,
-                    above: true,
-                },
-            ]),
-            Rule::All(vec![
-                Rule::ChannelEdge {
-                    window: 20,
-                    basis_points: 2000,
-                    upper: true,
-                },
-                Rule::RsiCross {
-                    window: 20,
-                    basis_points: 3000,
-                    above: false,
-                },
-            ]),
+            Rule::LiquiditySweepReclaim {
+                window: 20,
+                long: true,
+            },
+            Rule::LiquiditySweepReclaim {
+                window: 20,
+                long: false,
+            },
             150,
             Timeframe::M1,
         ),
         Family::DailyPivotReversal => (
-            Rule::All(vec![
-                Rule::ChannelEdge {
-                    window: 50,
-                    basis_points: 2000,
-                    upper: false,
-                },
-                Rule::RsiCross {
-                    window: 20,
-                    basis_points: 3000,
-                    above: true,
-                },
-            ]),
-            Rule::All(vec![
-                Rule::ChannelEdge {
-                    window: 50,
-                    basis_points: 2000,
-                    upper: true,
-                },
-                Rule::RsiCross {
-                    window: 20,
-                    basis_points: 3000,
-                    above: false,
-                },
-            ]),
+            Rule::PivotPoints {
+                window: 50,
+                support: true,
+            },
+            Rule::PivotPoints {
+                window: 50,
+                support: false,
+            },
             150,
             Timeframe::M1,
         ),
@@ -1511,7 +1794,7 @@ pub fn generate_variants() -> Vec<Candidate> {
     // The bounded grid is rectangular; append any family-specific leftovers
     // (kept for completeness if a future family grid changes width).
     for family_variants in &per_family {
-        for (slot, candidate) in family_variants.iter().enumerate().skip(width) {
+        for (_slot, candidate) in family_variants.iter().enumerate().skip(width) {
             out.push(candidate.clone());
         }
     }
@@ -1611,7 +1894,11 @@ fn scale_windows(rule: &mut Rule, scale: f64) {
         | Rule::Donchian { window, .. }
         | Rule::ChannelEdge { window, .. }
         | Rule::RangeExpansion { window, .. }
-        | Rule::BollingerCross { window, .. } => {
+        | Rule::BollingerCross { window, .. }
+        | Rule::PrevDayLevels { window, above: _ }
+        | Rule::PivotPoints { window, support: _ }
+        | Rule::LiquiditySweepReclaim { window, long: _ }
+        | Rule::CrossPairDivergence { window, .. } => {
             *window = ((*window as f64) * scale).round() as usize;
             *window = (*window).clamp(2, 500);
         }

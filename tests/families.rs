@@ -7,16 +7,21 @@ use rust_strategy_factory::{
 use std::collections::{BTreeMap, BTreeSet};
 fn fixture() -> Vec<Candle> {
     // Deterministic multi-regime fixture with known truth: every typed family
-    // must produce a real signal cohort on at least one regime. Regimes:
-    // range-bound oscillation, sustained rally, sharp drop/V recovery, rally.
+    // must produce a real signal cohort on at least one regime. Regimes stay
+    // in a bounded range (~99500-100500) so prior-day levels are reachable.
+    // ~5 days of 1-minute candles (7200 minutes).
     let mut px: Vec<i64> = Vec::new();
-    for i in 0..600 {
-        px.push(100000 + ((i % 40) as i64 - 20) * 10 + if i % 17 == 0 { 400 } else { 0 });
+    let base: i64 = 100_000;
+    // Day 1: range-bound oscillation
+    for i in 0..1440 {
+        px.push(base + ((i % 40) as i64 - 20) * 10 + if i % 17 == 0 { 400 } else { 0 });
     }
-    for i in 0..400 {
-        px.push(*px.last().unwrap() + 40 + ((i % 20) as i64 - 10) * 8);
+    // Day 2: mean-reverting oscillation around base
+    for i in 0..1440 {
+        px.push(base + ((i % 37) as i64 - 18) * 12 + if i % 13 == 0 { -300 } else { 0 });
     }
-    for _ in 0..6 {
+    // Day 3: sharp V-recovery around base
+    for _ in 0..12 {
         for _ in 0..30 {
             px.push(*px.last().unwrap() - 150);
         }
@@ -24,8 +29,17 @@ fn fixture() -> Vec<Candle> {
             px.push(*px.last().unwrap() + 160);
         }
     }
-    for i in 0..300 {
-        px.push(*px.last().unwrap() + 25 + if i % 12 == 0 { -180 } else { 5 });
+    // Clamp day 3 back toward base
+    for i in 0..360 {
+        let target = base + ((i % 30) as i64 - 15) * 8;
+        px.push(*px.last().unwrap() + (target - *px.last().unwrap()) / 4);
+    }
+    // Day 4-5: continued bounded oscillation around base
+    for i in 0..1440 {
+        px.push(base + ((i % 43) as i64 - 21) * 9 + if i % 19 == 0 { 250 } else { 0 });
+    }
+    for i in 0..1440 {
+        px.push(base + ((i % 31) as i64 - 15) * 11 + if i % 11 == 0 { -200 } else { 0 });
     }
     px.iter()
         .enumerate()

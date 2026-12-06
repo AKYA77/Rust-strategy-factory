@@ -599,6 +599,10 @@ fn leaf_primitives(rule: &Rule, out: &mut Vec<&'static str>) {
         Rule::BollingerCross { .. } => out.push("BollingerCross"),
         Rule::OrbLongBreakout { .. } => out.push("OrbLongBreakout"),
         Rule::OrbShortBreakout { .. } => out.push("OrbShortBreakout"),
+        Rule::PrevDayLevels { .. } => out.push("PrevDayLevels"),
+        Rule::PivotPoints { .. } => out.push("PivotPoints"),
+        Rule::LiquiditySweepReclaim { .. } => out.push("LiquiditySweepReclaim"),
+        Rule::CrossPairDivergence { .. } => out.push("CrossPairDivergence"),
         Rule::All(children) | Rule::Any(children) => {
             for child in children {
                 leaf_primitives(child, out);
