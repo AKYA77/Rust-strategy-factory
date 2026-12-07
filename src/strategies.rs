@@ -6,6 +6,7 @@ use crate::{
     indicators::{Direction, DirectionMask, Mask, sma},
     sparse_mask::SparseMask,
 };
+use serde::de::Error;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -349,7 +350,7 @@ impl EntryPlan {
         Ok(())
     }
 }
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Strategy {
     pub timeframe: Timeframe,
@@ -378,6 +379,69 @@ pub struct Strategy {
     pub entry: Option<EntryPlan>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stop_policy: Option<crate::stops::Policy>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StrategyLegacyHelper {
+    timeframe: Timeframe,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    entry_timeframe: Option<Timeframe>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    context_timeframe: Option<Timeframe>,
+    side: Side,
+    long_rule: Option<Rule>,
+    short_rule: Option<Rule>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rule: Option<Rule>, // legacy singular rule field
+    stop_ticks: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    entry: Option<EntryPlan>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    stop_policy: Option<crate::stops::Policy>,
+}
+
+impl<'de> Deserialize<'de> for Strategy {
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let helper =
+            StrategyLegacyHelper::deserialize(deserializer).map_err(serde::de::Error::custom)?;
+
+        let (long_rule, short_rule) = match (&helper.rule, &helper.long_rule, &helper.short_rule) {
+            // Legacy format: singular `rule` applies to both directions
+            (Some(r), None, None) => (r.clone(), r.clone()),
+            // Current format: separate long_rule and short_rule
+            (None, Some(l), Some(s)) => (l.clone(), s.clone()),
+            // Ambiguous: rule specified alongside long_rule or short_rule
+            (Some(_), Some(_), _) => {
+                return Err(D::Error::custom(
+                    "cannot specify both 'rule' and 'long_rule'",
+                ));
+            }
+            (Some(_), _, Some(_)) => {
+                return Err(D::Error::custom(
+                    "cannot specify both 'rule' and 'short_rule'",
+                ));
+            }
+            // Missing required rule fields
+            (None, None, _) => return Err(D::Error::missing_field("long_rule")),
+            (None, _, None) => return Err(D::Error::missing_field("short_rule")),
+        };
+
+        Ok(Strategy {
+            timeframe: helper.timeframe,
+            entry_timeframe: helper.entry_timeframe,
+            context_timeframe: helper.context_timeframe,
+            side: helper.side,
+            long_rule,
+            short_rule,
+            stop_ticks: helper.stop_ticks,
+            entry: helper.entry,
+            stop_policy: helper.stop_policy,
+        })
+    }
 }
 impl Strategy {
     /// Legacy accessor: returns the long rule. Deprecated — new code should
@@ -430,7 +494,41 @@ impl Strategy {
     }
 
     pub fn identity(&self) -> Result<String> {
-        hash(&("strategy-v1", self.canonical()?))
+        let canonical = self.canonical()?;
+        // Backward compatibility: when long_rule == short_rule (legacy
+        // single-rule identity), serialize with a single `rule` field so
+        // pre-existing concept_ids computed with the singular `rule` field
+        // remain valid. When rules differ, use the full v2 serialization.
+        if canonical.long_rule == canonical.short_rule {
+            #[derive(Serialize)]
+            struct LegacyStrategy<'a> {
+                timeframe: &'a Timeframe,
+                side: &'a Side,
+                stop_ticks: &'a i64,
+                rule: &'a Rule,
+                #[serde(skip_serializing_if = "Option::is_none")]
+                entry: &'a Option<EntryPlan>,
+                #[serde(skip_serializing_if = "Option::is_none")]
+                entry_timeframe: &'a Option<Timeframe>,
+                #[serde(skip_serializing_if = "Option::is_none")]
+                context_timeframe: &'a Option<Timeframe>,
+                #[serde(skip_serializing_if = "Option::is_none")]
+                stop_policy: &'a Option<crate::stops::Policy>,
+            }
+            let legacy = LegacyStrategy {
+                timeframe: &canonical.timeframe,
+                side: &canonical.side,
+                stop_ticks: &canonical.stop_ticks,
+                rule: &canonical.long_rule,
+                entry: &canonical.entry,
+                entry_timeframe: &canonical.entry_timeframe,
+                context_timeframe: &canonical.context_timeframe,
+                stop_policy: &canonical.stop_policy,
+            };
+            hash(&("strategy-v1", &legacy))
+        } else {
+            hash(&("strategy-v1", canonical))
+        }
     }
 
     /// Build a per-candle direction mask from this strategy's two rule sets.

@@ -123,7 +123,7 @@ pub fn read_report(registry: &Registry, id: &str) -> Result<Option<Report>> {
         .map_err(|e| e.to_string())?;
     row.map(|(parent, json, expected)| {
         let report: Report = serde_json::from_str(&json).map_err(|e| e.to_string())?;
-        if data::hash(&report)? != expected
+        if data::hash_raw(json.as_bytes())? != expected
             || report.id != id
             || identity(&report)? != id
             || report.parent_id != parent
