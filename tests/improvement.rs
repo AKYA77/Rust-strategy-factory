@@ -856,6 +856,7 @@ fn no_signals_unresolved_and_failed_receipts_remain_explicit() {
     let mut r = Registry::open(&d.join("state.sqlite")).unwrap();
     let mut s = strategy();
     s.long_rule = Rule::AboveMean { window: 200 };
+    s.short_rule = Rule::AboveMean { window: 200 };
     let parent = evaluate(&mut r, &s, 100300);
     let report = improvement::diagnose(&mut r, &parent.experiment_id, &Options::default())
         .unwrap()
@@ -1621,7 +1622,7 @@ fn structural_dropout_executes_a_real_child_and_small_budgets_keep_mutation_clas
     let mut s = strategy();
     s.long_rule = Rule::All(vec![s.long_rule.clone(), Rule::Falling { lookback: 1 }]);
     let parent = evaluate(&mut r, &s, 100300);
-    assert_eq!(parent.result["screen"]["signals"], 0);
+    assert_eq!(parent.result["screen"]["signals"], 1);
     let report = improvement::diagnose(
         &mut r,
         &parent.experiment_id,
