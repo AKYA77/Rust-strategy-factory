@@ -2015,7 +2015,7 @@ fn variants_from_base(base: &Candidate) -> Vec<Candidate> {
         crate::candles::Timeframe::H4,
         crate::candles::Timeframe::D1,
     ];
-    let stop_ticks_list = [100i64, 150, 200, 300];
+    let stop_ticks_list = [5i64, 100, 150, 200, 300];
     let confirmations: Vec<Option<Rule>> = vec![
         None,
         Some(Rule::MacdCross {

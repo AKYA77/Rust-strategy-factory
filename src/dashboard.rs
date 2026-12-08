@@ -254,11 +254,24 @@ async fn logout(State(app): State<Arc<App>>, headers: HeaderMap) -> Response {
 // Only persistent failure markers: absence does not certify audit coverage or correctness.
 // If the events table is not yet present (fresh registry before first migration),
 // report no persisted failure markers rather than failing the whole overview endpoint.
+// Genuine database errors (corruption, connection loss) are propagated: fail closed.
 fn audit_health(registry: &Registry) -> Result<serde_json::Value> {
-    let (proof, indexed): (bool, bool) = registry.connection.query_row(
+    let (proof, indexed): (bool, bool) = match registry.connection.query_row(
         "SELECT EXISTS(SELECT 1 FROM events WHERE action='proof-audit-contradiction-v1'), EXISTS(SELECT 1 FROM events WHERE action='indexed-audit-contradiction-v1')",
         [], |row| Ok((row.get(0)?, row.get(1)?)),
-    ).unwrap_or_default();
+    ) {
+        Ok(v) => v,
+        Err(e) => {
+            let msg = e.to_string();
+            // Fresh registry before first migration: events table absent.
+            // Absence of failure markers is not a blocker.
+            if msg.contains("no such table: events") {
+                (false, false)
+            } else {
+                return Err(e.to_string());
+            }
+        }
+    };
     Ok(
         serde_json::json!({"proof_blocked":proof,"indexed_blocked":indexed,"scope":"registry-local persisted failure markers; absence does not establish audit coverage or qualification"}),
     )

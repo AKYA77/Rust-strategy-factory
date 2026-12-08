@@ -604,8 +604,8 @@ fn generate_variants_produces_unique_identities() {
     }
     assert_eq!(
         variants.len(),
-        4_680,
-        "expected 10 families × 13 MTF combos × 4 stops × 3 confirmations × 3 scales = 4,680 bounded variants"
+        5_850,
+        "expected 10 families × 13 MTF combos × 5 stops × 3 confirmations × 3 scales = 5,850 bounded variants"
     );
 }
 

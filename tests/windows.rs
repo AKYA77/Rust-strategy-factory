@@ -337,6 +337,7 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
         multiple_bps: 20000,
         upper: true,
     };
+    s.short_rule = s.long_rule.clone();
     let all = candles::build(future.dataset.as_ref().unwrap(), Timeframe::M1).unwrap();
     assert!(
         Features::with_context(
