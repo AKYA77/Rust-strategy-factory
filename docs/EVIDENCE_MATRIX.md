@@ -1,7 +1,7 @@
 # BATCH 5 — Final Completion Audit: Requirement-by-Requirement Evidence Matrix
 
 **Source documents:** docs/MASTER_BLUEPRINT.md (28 sections), docs/ACCEPTANCE.md (checkpoint evidence)
-**Current state:** Branch `main`, commit `ab26377` (after BATCH 4), CI run #589 green 7/7
+**Current state:** Branch `main`, commit `e1051b5` (after BATCH 5), CI run #591 green 7/7
 **Protected boundary:** September–October 2026 holdout — not modified, not accessed
 **Scientific qualification:** 0 instruments eligible; never claimed; never will be without independent historical evidence
 **Application scope:** Historical-only research; no live trading, no broker execution
@@ -33,7 +33,7 @@
 | P0-5 | Create acceptance criteria | SOFTWARE_VERIFIED | docs/ACCEPTANCE.md with checkpoint evidence |
 | P0-6 | Create implementation queue | SOFTWARE_VERIFIED | docs/IMPLEMENTATION_QUEUE.md |
 | P0-7 | Create next-action tracking | SOFTWARE_VERIFIED | docs/NEXT_ACTION.md |
-| P0-8 | Establish CI | SOFTWARE_VERIFIED | CI run #589: 7/7 jobs green |
+| P0-8 | Establish CI | SOFTWARE_VERIFIED | CI run #591: 7/7 jobs green |
 | P0-9 | Establish formatting/linting/testing | SOFTWARE_VERIFIED | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` all clean |
 | P0-10 | Record hardware and toolchain | SOFTWARE_VERIFIED | batch3_vps_measurements.jsonl records CPU, RAM, rustc version |
 
