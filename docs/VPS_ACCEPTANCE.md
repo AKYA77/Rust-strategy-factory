@@ -256,3 +256,112 @@ Do not record dashboard credentials or passwords.
 - **No destructive operations**: Restore always creates a new path; no service cutover without owner action
 - **No public exposure**: Dashboard binds to loopback only
 - **No unsupported changes**: Do not modify service unit resource limits without owner approval
+
+---
+
+## 7. Full-Data Handoff (Owner-Operated)
+
+This is the final deployment step — installing the software on the target VPS,
+importing historical data, and running full verification. **All steps require
+explicit owner authorization.** Do not perform without owner direction.
+
+### 7.1 Install release binary on target VPS
+
+```bash
+# On the target VPS, as the service user:
+mkdir -p $HOME/.local/share/rust-strategy-factory/current
+cp /path/to/rust-strategy-factory $HOME/.local/share/rust-strategy-factory/current/
+chmod +x $HOME/.local/share/rust-strategy-factory/current/rust-strategy-factory
+```
+
+Verify the binary hash matches the one built and tested in CI:
+```bash
+sha256sum $HOME/.local/share/rust-strategy-factory/current/rust-strategy-factory
+```
+
+### 7.2 Install systemd unit templates
+
+```bash
+# Copy deploy templates to user systemd directory
+cp deploy/rust-strategy-factory-research.service ~/.config/systemd/user/
+cp deploy/rust-strategy-factory-dashboard.service ~/.config/systemd/user/
+
+# Substitute paths (%h expands to $HOME automatically in systemd)
+systemctl --user daemon-reload
+```
+
+Do not modify resource limits (MemoryMax, CPUQuota, TasksMax) without owner approval.
+
+### 7.3 Initialize dashboard authentication
+
+```bash
+# Owner enters password privately via terminal — NEVER in chat or scripts
+factory dashboard auth-init $HOME/.local/share/rust-strategy-factory/config/admin.json
+```
+
+Verify:
+- Output file created with mode 0600
+- Password is never echoed, logged, or recorded
+
+### 7.4 Import historical data
+
+```bash
+# Read-only import — does not modify production state
+factory operate import \
+  $HOME/.local/share/rust-strategy-factory/state/research.sqlite \
+  /path/to/historical/corpus
+```
+
+This step requires the historical corpus to be available on the target VPS.
+The corpus is REAL_STRUCTURALLY_VALID only — import does not grant research
+eligibility or scientific qualification.
+
+### 7.5 Run full verification on target VPS
+
+```bash
+# Release build
+cargo build --release --locked
+
+# All tests
+cargo test --locked --lib --bins --tests
+
+# Operations checks
+python3 scripts/check-operations.py --release target/release/rust-strategy-factory
+
+# Full-horizon check
+python3 scripts/check-full-horizon.py
+
+# Data-compute identity check
+python3 scripts/check-data-compute-identity.py
+```
+
+All checks must pass before declaring the handoff complete.
+
+### 7.6 Owner confirmation required
+
+The following owner actions are mandatory and cannot be performed by the agent:
+
+| Action | Owner must | Agent must NOT |
+|--------|-----------|----------------|
+| Dashboard password | Enter privately via terminal | Access, expose, or invent |
+| Reboot VPS | Schedule and execute | Initiate or perform |
+| Import historical data | Authorize and verify | Execute without authorization |
+| Modify service units | Approve any changes | Change resource limits |
+| Replace binaries | Authorize and verify | Replace without authorization |
+| Overwrite databases | Authorize and verify | Perform destructive writes |
+
+### 7.7 Record keeping after handoff
+
+| Item | Value |
+|------|-------|
+| VPS hostname | |
+| Target VPS hardware (4 vCPU / 8 GB) | |
+| Binary sha256 | |
+| Dashboard auth file mode (0600) | |
+| Service unit status | |
+| Import source corpus identity | |
+| All verification check results | |
+| Date performed | |
+| Performed by | |
+
+Do not record dashboard credentials or passwords.
