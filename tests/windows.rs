@@ -454,8 +454,16 @@ fn malformed_serialized_masks_fail_validation_without_index_panics() {
     };
     let m = Mask::from_bools(std::iter::once(true));
     let malformed_masks = [
-        DirectionMask { long: m.clone(), short: m.clone(), len: 100 },
-        DirectionMask { long: m.clone(), short: m, len: c.len() },
+        DirectionMask {
+            long: m.clone(),
+            short: m.clone(),
+            len: 100,
+        },
+        DirectionMask {
+            long: m.clone(),
+            short: m,
+            len: c.len(),
+        },
     ];
     for malformed in malformed_masks {
         assert!(malformed.validate().is_err());
