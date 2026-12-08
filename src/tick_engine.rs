@@ -586,11 +586,13 @@ impl AccountState {
                 && candles[self.candle_i].publication_sequence <= t.sequence
             {
                 let distance = distances.at(self.candle_i);
+                let wants = window.is_none_or(|w| w.contains(candles[self.candle_i].available_ms));
                 self.candle_i += 1;
                 let dir = context
                     .strategy
                     .direction_at(direction_mask, self.candle_i - 1);
                 if dir == Direction::Skip
+                    || !wants
                     || self.pending.is_some()
                     || self.position.is_some()
                     || closed_now
