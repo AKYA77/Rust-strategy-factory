@@ -444,7 +444,7 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
 
 #[test]
 fn malformed_serialized_masks_fail_validation_without_index_panics() {
-    use rust_strategy_factory::indicators::DirectionMask;
+    use rust_strategy_factory::indicators::{DirectionMask, Mask};
     let input = input(false);
     let s = strategy();
     let c = candles::build(input.dataset.as_ref().unwrap(), Timeframe::M1).unwrap();
@@ -452,11 +452,12 @@ fn malformed_serialized_masks_fail_validation_without_index_panics() {
         start_ms: 0,
         end_exclusive_ms: 121001,
     };
-    for value in [
-        serde_json::json!({"words":[],"len":c.len()}),
-        serde_json::json!({"words":[u64::MAX],"len":c.len()}),
-    ] {
-        let malformed: DirectionMask = serde_json::from_value(value).unwrap();
+    let m = Mask::from_bools(std::iter::once(true));
+    let malformed_masks = [
+        DirectionMask { long: m.clone(), short: m.clone(), len: 100 },
+        DirectionMask { long: m.clone(), short: m, len: c.len() },
+    ];
+    for malformed in malformed_masks {
         assert!(malformed.validate().is_err());
         assert!(
             tick_engine::replay_window(
