@@ -40,7 +40,7 @@ fn slippage_is_applied_outward_on_fill() {
     let p = eurusd_profile();
     let c = default_costs();
     let tick = test_tick(100000, 100050);
-    let long_price = market_price(&p, &c, tick.clone(), Side::Long).unwrap();
+    let long_price = market_price(&p, &c, tick, Side::Long).unwrap();
     assert_eq!(long_price, 100070);
     let short_price = market_price(&p, &c, tick, Side::Short).unwrap();
     assert_eq!(short_price, 99980);
@@ -51,7 +51,7 @@ fn spread_floor_is_applied_when_market_spread_is_too_narrow() {
     let p = eurusd_profile();
     let c = default_costs();
     let tick = test_tick(100000, 100005);
-    let long_price = market_price(&p, &c, tick.clone(), Side::Long).unwrap();
+    let long_price = market_price(&p, &c, tick, Side::Long).unwrap();
     assert_eq!(long_price, 100040);
     let short_price = market_price(&p, &c, tick, Side::Short).unwrap();
     assert_eq!(short_price, 99980);
@@ -62,7 +62,7 @@ fn stress_wide_spread_is_preserved_not_floored_on_top() {
     let p = eurusd_profile();
     let c = default_costs();
     let tick = test_tick(100000, 1000000);
-    let long_price = market_price(&p, &c, tick.clone(), Side::Long).unwrap();
+    let long_price = market_price(&p, &c, tick, Side::Long).unwrap();
     assert_eq!(long_price, 1000020);
     let short_price = market_price(&p, &c, tick, Side::Short).unwrap();
     assert_eq!(short_price, 99980);
@@ -73,7 +73,7 @@ fn usdjpy_cost_model_uses_its_own_pip_tick_ratio() {
     let p = usdjpy_profile();
     let c = default_costs();
     let tick = test_tick(150000, 150005);
-    let long_price = market_price(&p, &c, tick.clone(), Side::Long).unwrap();
+    let long_price = market_price(&p, &c, tick, Side::Long).unwrap();
     assert_eq!(long_price, 150040);
 }
 

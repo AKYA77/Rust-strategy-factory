@@ -42,7 +42,7 @@ fn fixed_stop_below_profile_minimum_is_clamped() {
 
 #[test]
 fn fixed_stop_zero_ticks_is_rejected_at_validation() {
-    let profile = Profile::synthetic("EURUSD").unwrap();
+    let _profile = Profile::synthetic("EURUSD").unwrap();
     let mut s = strategy();
     s.stop_policy = Some(stops::Policy::Fixed { ticks: 0 });
     assert!(s.stop_policy.as_ref().unwrap().validate().is_err());
@@ -53,7 +53,7 @@ fn fixed_stop_above_grammar_budget_is_rejected() {
     let profile = Profile::synthetic("EURUSD").unwrap();
     let mut s = strategy();
     s.stop_policy = Some(stops::Policy::Fixed { ticks: 2_000_000 });
-    assert!(stops::prepare(&s, &profile, &vec![]).is_err());
+    assert!(stops::prepare(&s, &profile, &[]).is_err());
 }
 
 #[test]
@@ -61,7 +61,7 @@ fn target_policy_is_rejected_as_stop_policy() {
     let profile = Profile::synthetic("EURUSD").unwrap();
     let mut s = strategy();
     s.stop_policy = Some(stops::Policy::Target { ticks: 100 });
-    assert!(stops::prepare(&s, &profile, &vec![]).is_err());
+    assert!(stops::prepare(&s, &profile, &[]).is_err());
 }
 
 #[test]

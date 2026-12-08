@@ -610,6 +610,20 @@ fn generate_variants_produces_unique_identities() {
 }
 
 #[test]
+fn variant_count_matches_generate_variants_len() {
+    // Regression guard: variant_count() must always agree with the actual
+    // bounded variant grid produced by generate_variants(). A closed-form
+    // product cannot capture context-timeframe variation or canonicalization
+    // rejections, so delegate to the empirical count.
+    assert_eq!(
+        strategies::variant_count(),
+        strategies::generate_variants().len(),
+        "variant_count() must equal generate_variants().len()"
+    );
+    assert_eq!(strategies::variant_count(), 5_850);
+}
+
+#[test]
 fn variant_available_matches_candidate_at_success() {
     use rust_strategy_factory::research::{candidate_at, variant_available};
     let count = strategies::generate_variants().len() as u64;

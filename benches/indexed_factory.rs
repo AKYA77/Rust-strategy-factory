@@ -86,6 +86,8 @@ fn main() {
         for stop_ticks in [500, 5000, 15000] {
             candidates.push(Strategy {
                 timeframe: Timeframe::M1,
+                entry_timeframe: None,
+                context_timeframe: None,
                 side,
                 stop_ticks,
                 long_rule: Rule::AboveMean { window: 5 },

@@ -43,6 +43,8 @@ fn execute(d: &Dataset) -> usize {
     let s = Strategy {
         stop_policy: None,
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         entry: None,
         stop_ticks: 100,

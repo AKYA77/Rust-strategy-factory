@@ -25,6 +25,8 @@ fn candidates() -> Vec<Strategy> {
                 ]);
                 out.push(Strategy {
                     timeframe: Timeframe::M1,
+                    entry_timeframe: None,
+                    context_timeframe: None,
                     side,
                     stop_ticks,
                     entry: None,

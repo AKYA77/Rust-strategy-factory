@@ -67,6 +67,8 @@ fn main() {
             let rule = Rule::AboveMean { window: 5 };
             let probe = Strategy {
                 timeframe: Timeframe::M1,
+                entry_timeframe: None,
+                context_timeframe: None,
                 side: Side::Long,
                 stop_ticks: 100,
                 entry: None,
@@ -79,6 +81,8 @@ fn main() {
                 for stop_ticks in [100, 300, 800] {
                     let strategy = Strategy {
                         timeframe: Timeframe::M1,
+                        entry_timeframe: None,
+                        context_timeframe: None,
                         side,
                         stop_ticks,
                         long_rule: rule.clone(),

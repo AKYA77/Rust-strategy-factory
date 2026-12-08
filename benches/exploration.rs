@@ -10,6 +10,8 @@ use std::{collections::BTreeSet, hint::black_box, time::Instant};
 fn main() {
     let parent = Strategy {
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         entry: None,
         stop_ticks: 100,

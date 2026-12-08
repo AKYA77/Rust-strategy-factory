@@ -2153,13 +2153,11 @@ fn scale_windows(rule: &mut Rule, scale: f64) {
 }
 
 /// Return the count of variants that generate_variants() will produce.
+/// Delegates to generate_variants().len() so the count always matches the
+/// actual bounded variant grid (including context-timeframe variations and
+/// canonicalization rejections that a closed-form product cannot capture).
 pub fn variant_count() -> usize {
-    let bases = family_checkpoints().len();
-    let timeframes = 7usize;
-    let stop_ticks = 4usize;
-    let confirmations = 3usize;
-    let window_scales = 3usize;
-    bases * timeframes * stop_ticks * confirmations * window_scales
+    generate_variants().len()
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ScreenStatus {

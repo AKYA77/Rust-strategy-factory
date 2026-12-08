@@ -96,6 +96,8 @@ fn main() {
                     let p = &input.dataset.as_ref().unwrap().profile;
                     let strategy = Strategy {
                         timeframe: Timeframe::M1,
+                        entry_timeframe: None,
+                        context_timeframe: None,
                         side,
                         stop_ticks: p.min_stop_ticks + 4 * p.pip / p.tick - 1,
                         long_rule: Rule::AboveMean { window: 5 },

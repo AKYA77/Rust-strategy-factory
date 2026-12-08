@@ -62,6 +62,8 @@ fn strategies() -> Vec<Strategy> {
     .map(|rule| Strategy {
         stop_policy: None,
         timeframe: Timeframe::M1,
+        entry_timeframe: None,
+        context_timeframe: None,
         side: Side::Long,
         entry: None,
         stop_ticks: 100,
