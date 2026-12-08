@@ -335,6 +335,101 @@ fn all_three_non_usd_instruments_derive_conversions_from_dataset() {
 }
 
 #[test]
+fn bid_ask_direction_affects_conversion_for_all_instruments() {
+    // Bid and ask prices must produce different conversions for non-USD quotes,
+    // and both must be exact (cross-product equality). Using bid for both sides
+    // would be a silent correctness bug.
+    for symbol in ["USDJPY", "USDCHF", "USDCAD"] {
+        let profile = Profile::synthetic(symbol).unwrap();
+        let bid = profile.price("100.00").unwrap();
+        let ask = profile.price("100.02").unwrap();
+        assert_ne!(bid, ask, "{symbol} bid and ask must differ");
+
+        let bid_conv =
+            Conversion::usd_account_from_usd_base_price(&profile, bid, 1735689600000).unwrap();
+        let ask_conv =
+            Conversion::usd_account_from_usd_base_price(&profile, ask, 1735689600000).unwrap();
+
+        // Bid and ask conversions must differ (different price → different rate)
+        assert_ne!(
+            (bid_conv.usd_num, bid_conv.quote_den),
+            (ask_conv.usd_num, ask_conv.quote_den),
+            "{symbol} bid and ask conversions must differ"
+        );
+
+        // Both must be exact: usd_num * price == quote_den * price_scale
+        assert_eq!(
+            i128::from(bid_conv.usd_num) * i128::from(bid),
+            i128::from(bid_conv.quote_den) * i128::from(profile.price_scale),
+            "{symbol} bid exact cross-product"
+        );
+        assert_eq!(
+            i128::from(ask_conv.usd_num) * i128::from(ask),
+            i128::from(ask_conv.quote_den) * i128::from(profile.price_scale),
+            "{symbol} ask exact cross-product"
+        );
+
+        // Both must validate as event-aligned
+        bid_conv.validate(&profile, 1735689600000, 0).unwrap();
+        ask_conv.validate(&profile, 1735689600000, 0).unwrap();
+    }
+}
+
+#[test]
+fn non_usd_quote_rejects_stale_conversion_for_all_instruments() {
+    // Stale conversion rejection (max_age_ms) applies to all three instruments,
+    // not just USDJPY.
+    for symbol in ["USDJPY", "USDCHF", "USDCAD"] {
+        let profile = Profile::synthetic(symbol).unwrap();
+        let price = profile.price("100.00").unwrap();
+        let conv =
+            Conversion::usd_account_from_usd_base_price(&profile, price, 1735689600000).unwrap();
+
+        // 1ms stale with max_age_ms=0 -> rejected
+        assert!(
+            conv.validate(&profile, 1735689600001, 0).is_err(),
+            "{symbol} 1ms stale conversion must be rejected with max_age_ms=0"
+        );
+        // 1ms stale with max_age_ms=1000 -> accepted
+        assert!(
+            conv.validate(&profile, 1735689600001, 1000).is_ok(),
+            "{symbol} 1ms stale conversion must be accepted with max_age_ms=1000"
+        );
+        // Exact match (age=0) always accepted
+        assert!(
+            conv.validate(&profile, 1735689600000, 0).is_ok(),
+            "{symbol} exact conversion must be accepted"
+        );
+    }
+}
+
+#[test]
+fn pnl_with_non_usd_conversion_works_for_all_instruments() {
+    // Positive P&L on an upward move for all three non-USD-quote instruments,
+    // using exact integer arithmetic.
+    for symbol in ["USDJPY", "USDCHF", "USDCAD"] {
+        let profile = Profile::synthetic(symbol).unwrap();
+        let entry = profile.price("100.00").unwrap();
+        let conv =
+            Conversion::usd_account_from_usd_base_price(&profile, entry, 1735689600000).unwrap();
+
+        // Long, price moves up by 10 ticks
+        let profit = pnl(&profile, 10, 1000, conv).unwrap();
+        assert!(
+            profit > 0,
+            "{symbol} long position should be profitable on upward move"
+        );
+
+        // Short-equivalent: price moves down by 10 ticks
+        let loss = pnl(&profile, -10, 1000, conv).unwrap();
+        assert!(
+            loss < 0,
+            "{symbol} short-equivalent P&L should be negative on downward move"
+        );
+    }
+}
+
+#[test]
 fn conversion_vector_memory_is_linear_in_tick_count() {
     // Measures the actual memory footprint of the Vec<Conversion> allocated by
     // research_inputs(). Each Conversion is 3 x i64 = 24 bytes.

@@ -482,3 +482,138 @@ fn malformed_serialized_masks_fail_validation_without_index_panics() {
         );
     }
 }
+
+#[test]
+fn daily_entry_one_per_utc_day_across_day_boundary() {
+    // M1 candles at exact minute boundaries, straddling the UTC day boundary (86_400_000 ms):
+    // ticks 0-5 on day 0 (00:00-00:05), tick 6 on day 1 (00:00 next day).
+    // With entry: None, the engine's else-path (tick_engine.rs:690) does market entries;
+    // a signal from candle N fires at the tick whose sequence exceeds candle N's
+    // publication_sequence. A position closed at tick N sets closed_now, suppressing
+    // entry at that same tick; the next tick can then reject or accept.
+    //
+    // Day-boundary reset is div_euclid(86_400_000) at tick_engine.rs:371-375.
+    let ticks = vec![
+        Tick {
+            timestamp_ms: 0,
+            sequence: 0,
+            bid: 100_000,
+            ask: 100_010,
+        }, // day 0, candle 0 opens (close set by next tick)
+        Tick {
+            timestamp_ms: 60_000,
+            sequence: 1,
+            bid: 100_100,
+            ask: 100_110,
+        }, // day 0, candle 0 closes (close=100_100), candle 1 opens
+        Tick {
+            timestamp_ms: 120_000,
+            sequence: 2,
+            bid: 100_200,
+            ask: 100_210,
+        }, // day 0, candle 1 closes (close=100_200); AboveMean(2): 100_200 > mean(100_000,100_100)=100_050 → signal detected at next tick
+        Tick {
+            timestamp_ms: 180_000,
+            sequence: 3,
+            bid: 100_400,
+            ask: 100_410,
+        }, // day 0, candle 2 closes (close=100_400); candle 1's signal → entry accepted, entry_event=3, entry_day=day 0
+        Tick {
+            timestamp_ms: 240_000,
+            sequence: 4,
+            bid: 100_600,
+            ask: 100_610,
+        }, // day 0, candle 3 closes (close=100_600); target (entry~100_410+150=100_560) hit → position closes, closed_now=true suppresses entry
+        Tick {
+            timestamp_ms: 300_000,
+            sequence: 5,
+            bid: 100_700,
+            ask: 100_710,
+        }, // day 0, candle 4 closes (close=100_700); candle 3's signal → same-day rejection (entry_day=day 0)
+        Tick {
+            timestamp_ms: 86_400_000,
+            sequence: 6,
+            bid: 100_800,
+            ask: 100_810,
+        }, // day 1, candle 5 closes (close=100_800); day boundary resets entry_day=None → entry accepted, entry_event=6
+        Tick {
+            timestamp_ms: 86_460_000,
+            sequence: 7,
+            bid: 101_000,
+            ask: 101_010,
+        }, // day 1, candle 6 closes (close=101_000); target (entry~100_840+150=100_990) hit → position closes
+    ];
+
+    let ds = data::dataset(
+        Profile::synthetic("EURUSD").unwrap(),
+        ticks,
+        "SYNTHETIC_TEST_ONLY daily entry across day boundary",
+        "generated".into(),
+        true,
+    )
+    .unwrap();
+
+    let n = ds.ticks.len();
+    let manifest = ds.manifest.clone();
+    let input = Input {
+        dataset_paths: vec![],
+        dataset: Some(ds),
+        manifest,
+        conversions: vec![Conversion::usd(); n],
+        economic_calendar: None,
+        concatenated: false,
+        aggregate_provenance: None,
+    };
+
+    let s = strategy();
+
+    let c = candles::build(input.dataset.as_ref().unwrap(), s.timeframe).unwrap();
+    let mut features = Features::new(&c, c.len() * 40).unwrap();
+    let m = s.direction_mask(&mut features).unwrap();
+
+    let window = Interval {
+        start_ms: 0,
+        end_exclusive_ms: 86_400_000 * 2,
+    };
+    let r = tick_engine::replay_window(
+        input.dataset.as_ref().unwrap(),
+        &c,
+        &m,
+        &s,
+        &Costs::default(),
+        &input.conversions,
+        &window,
+    )
+    .unwrap();
+
+    // Exactly 2 entries: one on day 0, one on day 1
+    assert_eq!(
+        r.trades.len(),
+        2,
+        "expected one entry per UTC day, got {}",
+        r.trades.len()
+    );
+
+    // First trade: day 0 entry (sequence 3), closed by target at tick 4
+    assert_eq!(r.trades[0].entry_event, 3);
+    assert!(
+        r.trades[0].net_micro_usd > 0,
+        "day-0 trade should be profitable"
+    );
+
+    // Second trade: day 1 entry (sequence 6), after day boundary reset entry_day=None
+    assert_eq!(r.trades[1].entry_event, 6);
+    assert!(
+        r.trades[1].net_micro_usd > 0,
+        "day-1 trade should be profitable"
+    );
+
+    // Same-day re-entry on day 0 (sequence 5) was rejected
+    assert!(
+        r.rejections
+            .iter()
+            .any(|rej| rej.event == 5 && rej.reason.contains("same-day entry not allowed")),
+        "expected same-day entry rejection for event 5, got {:?}",
+        r.rejections
+    );
+}
