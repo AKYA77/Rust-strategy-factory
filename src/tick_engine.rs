@@ -285,7 +285,7 @@ pub(crate) fn prepare_replay(
     let expected_short = features.signal(&strategy.short_rule)?;
     let (expected_long, expected_short) =
         crate::strategies::selected_direction_parts(&strategy, expected_long, expected_short)?;
-    if direction_mask.len() != candles.len()
+    if direction_mask.len() < visible
         || !direction_mask.matches_long_prefix(&expected_long, visible)?
         || !direction_mask.matches_short_prefix(&expected_short, visible)?
     {
@@ -693,7 +693,10 @@ impl AccountState {
                 let distance = distances.at(self.candle_i);
                 let wants = window.is_none_or(|w| w.contains(candles[self.candle_i].available_ms));
                 self.candle_i += 1;
-                if !wants || self.position.is_some() || closed_now {
+                let dir = context
+                    .strategy
+                    .direction_at(direction_mask, self.candle_i - 1);
+                if dir == Direction::Skip || !wants || self.position.is_some() || closed_now {
                     continue;
                 }
                 let crate::stops::Distance::Ready(distance) = distance else {
@@ -703,9 +706,6 @@ impl AccountState {
                     });
                     continue;
                 };
-                let dir = context
-                    .strategy
-                    .direction_at(direction_mask, self.candle_i - 1);
                 let side = match dir {
                     Direction::Long => Side::Long,
                     Direction::Short => Side::Short,

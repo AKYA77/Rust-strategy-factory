@@ -1079,7 +1079,9 @@ impl<'a> Features<'a> {
             }
             let mut required = BTreeSet::new();
             collect(&canonical, &mut required);
-            if (1 + required.len()).saturating_mul(self.close.len()) >= self.max_cells {
+            if !self.close.is_empty()
+                && (1 + required.len()).saturating_mul(self.close.len()) >= self.max_cells
+            {
                 return Err("rule requires more feature cells than budget".into());
             }
             let missing = required
