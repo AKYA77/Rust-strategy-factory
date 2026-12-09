@@ -1,8 +1,8 @@
 # RUST STRATEGY FACTORY — AUTHORITATIVE PROJECT STATUS
 
 **Repository:** AKYA77/Rust-strategy-factory  
-**Current HEAD:** `0afca85` + Batch 7 continuous accounting hardening (uncommitted — see Section 9)
-**Current CI run:** #593 — all 7 jobs terminal `completed`/`success`
+**Current HEAD:** `dc7b19d` (Batch 7 complete — committed and pushed to origin/main)
+**Current CI run:** #48400016131 — all 7 jobs terminal `completed`/`success`
 **Document date:** 2026-12-09
 **Application scope:** Historical-only research; no live trading; no broker execution  
 **Protected boundary:** September–October 2026 holdout — never modified, never accessed  

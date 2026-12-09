@@ -1,6 +1,6 @@
 # Next action
 
-Status: SOFTWARE_COMPLETE_VERIFIED. Batch 7 continuous accounting hardening complete — all 12 continuous accounting tests pass, fail-closed OOS equity extraction hardened, all checks green. Commit 0afca85 + Batch 7 changes pending commit/push. After commit, push, inspect remote/hosted CI, then update this file.
+Status: SOFTWARE_COMPLETE_VERIFIED. Batch 7 continuous accounting hardening complete — committed as `dc7b19d`, pushed to origin/main, hosted CI run #48400016131 all 7 jobs success. All checks green: cargo test --lib --tests all pass (continuous_accounting 12/12), clippy --lib -D warnings clean, fmt --all --check clean, release build OK, check-operations.py 15/15, check-full-horizon.py OK.
 
 Read AGENTS.md, PROJECT_STATE.json (superseded eight-instrument fields), IMPLEMENTATION_QUEUE.md,
 MASTER_BLUEPRINT.md and the V2 handover mandate. After every verified milestone update
