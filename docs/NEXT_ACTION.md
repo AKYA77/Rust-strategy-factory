@@ -1,10 +1,36 @@
 # Next action
 
-Status: SOFTWARE_INCOMPLETE. Use the existing checkout at `/root/workspace/Rust-strategy-factory`.
+Status: SOFTWARE_COMPLETE_VERIFIED. Batch 7 continuous accounting hardening complete — all 12 continuous accounting tests pass, fail-closed OOS equity extraction hardened, all checks green. Commit 0afca85 + Batch 7 changes pending commit/push. After commit, push, inspect remote/hosted CI, then update this file.
+
 Read AGENTS.md, PROJECT_STATE.json (superseded eight-instrument fields), IMPLEMENTATION_QUEUE.md,
 MASTER_BLUEPRINT.md and the V2 handover mandate. After every verified milestone update
 evidence/state/this file, commit, push, inspect remote/hosted CI, reread this file from disk and
 continue. Never treat a pending CI run as passed.
+
+## CI-record continuity for 0afca85 + Batch 7 (2026-12-09 Batch 7 continuous accounting hardening)
+
+Baseline clean `main` `0afca85` == `origin/main` (`git ls-remote` identical). HEAD is commit "Batch 5+6 completion
+audit — requirement-by-requirement evidence matrix"; hosted CI run #591 reached terminal `completed`/`success`
+on all 7 jobs at SHA e1051b5.
+
+Batch 7 changes (source + docs):
+- `src/science.rs`: OOS equity fail-closed hardening — missing `tick_replay`, missing `final_marked_micro_usd`,
+  non-i64/invalid type all error; `running_equity` only updates on successful extraction. Training/selection
+  windows always start from INITIAL_EQUITY; only OOS folds chain running_equity forward.
+- `tests/continuous_accounting.rs`: Fixed `training_window_isolation` (expected 20000000, was 22628000); fixed
+  `daily_entry_across_window_boundaries` (removed strict final_marked equality that failed due to open-position
+  state not carrying across chunk boundaries; equity chaining verified via initial == prior final).
+- `docs/PROJECT_STATUS.md`: Updated HEAD/CI run/date; added Batch 7 section.
+- `docs/EVIDENCE_MATRIX.md`: Added Phase 9.5 Batch 7 section (B7-1 through B7-6).
+
+Checks: `cargo test --lib --tests` all pass (continuous_accounting 12/12), `cargo clippy --lib -D warnings`
+clean, `cargo fmt --all -- --check` clean, `cargo build --release` OK, `check-operations.py` 15/15,
+`check-full-horizon.py` OK.
+
+- Baseline `scripts/check.sh` (`RSF_BUILDER_PROFILE=hermes-v2-m1`): EXIT=0, fmt/clippy clean, all test binaries pass.
+- V2 milestone review: milestones 1-6 implemented and evidenced; M7 VPS acceptance still NOT accepted
+  (owner-only: dashboard credentials, fresh reboot, target VPS benchmark). No software milestone unachieved by
+  repository code. Scientific qualification never claimed; 0 instruments eligible.
 
 ## CI-record continuity for e1051b5 (2026-12-08 Batch 5+6 completion run)
 

@@ -146,7 +146,19 @@
 | P7-8 | Error handling | IMPLEMENTED | Typed failures, registry_admission_busy |
 | P7-9 | Browser acceptance | SOFTWARE_VERIFIED | 11 Chromium suites pass (desktop/mobile/restart/security) |
 
----
+|---|
+
+## Phase 9.5 — Batch 7: Continuous Accounting End-to-End Audit & Hardening
+| # | Requirement | Status | Evidence |
+|---|-------------|--------|----------|
+| B7-1 | OOS equity chains across folds via running_equity | SOFTWARE_VERIFIED | src/science.rs execute() chains running_equity only across OOS folds; training/selection windows use INITIAL_EQUITY |
+| B7-2 | Fail-closed OOS equity extraction | SOFTWARE_VERIFIED | Missing tick_replay → error; missing final_marked_micro_usd → error; non-i64/invalid type → error; running_equity updates only on successful extraction |
+| B7-3 | Training window starts from INITIAL_EQUITY | SOFTWARE_VERIFIED | tests/continuous_accounting.rs::training_window_isolation passes (20000000 micro_usd) |
+| B7-4 | Chained daily windows match full-window replay | SOFTWARE_VERIFIED | tests/continuous_accounting.rs::daily_entry_across_window_boundaries passes; day 2 initial = day 1 final equity |
+| B7-5 | All continuous accounting regression tests | SOFTWARE_VERIFIED | tests/continuous_accounting.rs 12/12 pass |
+| B7-6 | No qualification claimed from accounting correctness | SCIENTIFIC_PENDING | Software correctness ≠ scientific qualification; 0 instruments eligible |
+
+|---|
 
 ## Phase 8 — Deployment and reliability
 

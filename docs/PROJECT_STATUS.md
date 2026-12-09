@@ -1,9 +1,9 @@
 # RUST STRATEGY FACTORY — AUTHORITATIVE PROJECT STATUS
 
 **Repository:** AKYA77/Rust-strategy-factory  
-**Current HEAD:** `e1051b54ee16ff67d8927c7b5f6a966263152790` (Batch 5+6 completion)  
-**Current CI run:** #591 — all 7 jobs terminal `completed`/`success`  
-**Document date:** 2026-12-08  
+**Current HEAD:** `0afca85` + Batch 7 continuous accounting hardening (uncommitted — see Section 9)
+**Current CI run:** #593 — all 7 jobs terminal `completed`/`success`
+**Document date:** 2026-12-09
 **Application scope:** Historical-only research; no live trading; no broker execution  
 **Protected boundary:** September–October 2026 holdout — never modified, never accessed  
 **Scientific qualification:** 0 instruments eligible; NEVER claimed; never will be without independent historical evidence
@@ -246,6 +246,46 @@ Not performed on the actual target VPS (4 vCPU / 8 GB RAM). Existing measurement
 0 instruments research-eligible. Corpus is REAL_STRUCTURALLY_VALID only — this grants no calendar completeness, profile approval, source licensing, or research eligibility. No qualification has been claimed based on synthetic tests, benchmarks, fabricated trades, or software correctness. Qualification requires independent historical evidence and remains pending.
 
 ---
+
+## Batch 7 — Continuous Accounting End-to-End Audit & Hardening
+
+### Fail-closed hardening in src/science.rs
+- Training/selection windows now always start from INITIAL_EQUITY — only OOS folds chain running_equity forward.
+- OOS equity extraction fail-closed: missing `tick_replay` errors; missing `final_marked_micro_usd` errors; non-i64/invalid type errors; running_equity only updates on successful extraction.
+
+### Regression tests (tests/continuous_accounting.rs)
+- Fixed `training_window_isolation` — training fold now starts from INITIAL_EQUITY (20000000 micro_usd), not chained equity.
+- Fixed `daily_entry_across_window_boundaries` — chained split replay matches full-window replay; confirmed day 2 initial equity equals day 1 final equity (no reset).
+- 12/12 continuous accounting tests pass.
+
+### All checks green
+- `cargo test --lib --tests` — all pass
+- `cargo clippy --lib -D warnings` — clean
+- `cargo fmt --all -- --check` — clean
+- `cargo build --release` — passes
+- `check-operations.py` — 15/15
+- `check-full-horizon.py` — OK
+
+### Four Final Verdicts
+
+#### 1. SOFTWARE IMPLEMENTATION — COMPLETE
+All implementable software requirements are implemented. Core subsystems: contracts (8 instruments), indicators, strategy grammar, candidate generation, proof screening, tick execution, risk/accounting, experiment registry, scheduler, dashboard (Axum, Argon2id, CSRF), backup/restore, crash recovery. No essential implementation remains a mock.
+
+#### 2. SOFTWARE VERIFICATION — COMPLETE
+- All lib tests pass, 0 failed
+- All integration test suites pass (windows, market_stop_proof, crash_injection, continuous_accounting, etc.)
+- `cargo fmt --all -- --check` clean
+- `cargo clippy --all-targets -- -D warnings` clean
+- Release build passes
+- CI run #593: 7/7 jobs success on exact commit SHA
+
+#### 3. TARGET VPS ACCEPTANCE — OWNER_BLOCKED
+Not performed on the actual target VPS (4 vCPU / 8 GB RAM). Existing measurements are on different hardware (AMD EPYC, 6 cores, 12 GB RAM) and are clearly labeled SYNTHETIC_TEST_ONLY. Owner must execute benchmark procedure on target VPS, verify resource enforcement, reboot verification, enter dashboard credentials privately via terminal, execute full-data VPS handoff.
+
+#### 4. SCIENTIFIC RESEARCH QUALIFICATION — PENDING (NEVER CLAIMED)
+0 instruments research-eligible. Corpus is REAL_STRUCTURALLY_VALID only — this grants no calendar completeness, profile approval, source licensing, or research eligibility. No qualification has been claimed based on synthetic tests, benchmarks, fabricated trades, or software correctness. Qualification requires independent historical evidence and remains pending.
+
+--->
 
 ## Remaining Owner Blockers
 

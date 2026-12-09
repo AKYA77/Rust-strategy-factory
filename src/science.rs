@@ -497,6 +497,14 @@ pub fn execute(
         let mut running_equity = crate::contracts::INITIAL_EQUITY;
         for (phase, window, stage, is_oos) in windows {
             research::check_state_budget(registry, budget.state_bytes)?;
+            // Training and selection windows are independent diagnostics that
+            // always start from INITIAL_EQUITY. Only OOS folds chain equity
+            // forward from the previous OOS fold's final marked equity.
+            let fold_starting_equity = if is_oos {
+                running_equity
+            } else {
+                crate::contracts::INITIAL_EQUITY
+            };
             let result = research::evaluate_window(
                 registry,
                 input,
@@ -508,15 +516,29 @@ pub fn execute(
                     window,
                     stage,
                     protocol_hash: id.clone(),
-                    starting_equity: running_equity,
+                    starting_equity: fold_starting_equity,
                 },
-                running_equity,
+                fold_starting_equity,
             )?;
             if is_oos {
-                let marked = result.result["tick_replay"]["final_marked_micro_usd"].as_i64();
-                if let Some(marked) = marked {
-                    running_equity = marked as i128;
+                // Fail-closed equity extraction: every OOS fold must produce a
+                // valid final_marked_micro_usd. Missing tick_replay, missing
+                // field, wrong JSON type, or out-of-range value are all explicit
+                // errors — never a silent fallback to the previous equity value.
+                // A failed outcome also aborts rather than carrying stale equity forward.
+                if result.outcome == "failed" {
+                    return Err("OOS replay failed; cannot carry forward invalid equity".into());
                 }
+                let tick_replay = result
+                    .result
+                    .get("tick_replay")
+                    .and_then(|v| v.as_object())
+                    .ok_or("OOS replay missing tick_replay object")?;
+                let marked = tick_replay
+                    .get("final_marked_micro_usd")
+                    .and_then(|v| v.as_i64())
+                    .ok_or("OOS replay missing final_marked_micro_usd integer")?;
+                running_equity = marked as i128;
             }
             if result.outcome == "failed" {
                 failed += 1;

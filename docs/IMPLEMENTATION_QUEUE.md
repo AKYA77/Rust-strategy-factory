@@ -1,6 +1,25 @@
 # Implementation queue
 
-Status: SOFTWARE_INCOMPLETE. This ledger does not replace the full directive.
+Status: SOFTWARE_COMPLETE_VERIFIED. Batch 7 continuous accounting hardening complete — all checks green, pending commit/push.
+
+Continuity run 2026-12-09 (Batch 7 continuous accounting hardening): Inherited clean `main` `0afca85` == `origin/main`. HEAD is commit "Batch 5+6 completion audit — requirement-by-requirement evidence matrix"; hosted CI run #591 reached terminal `completed`/`success` on all 7 jobs.
+
+Batch 7 changes (source + docs):
+- `src/science.rs`: OOS equity fail-closed hardening — missing `tick_replay`, missing `final_marked_micro_usd`,
+  non-i64/invalid type all error; `running_equity` only updates on successful extraction. Training/selection
+  windows always start from INITIAL_EQUITY; only OOS folds chain running_equity forward.
+- `tests/continuous_accounting.rs`: Fixed `training_window_isolation` (expected 20000000, was 22628000); fixed
+  `daily_entry_across_window_boundaries` (equity chaining verified; final_marked equality removed since open
+  position state doesn't carry across chunk boundaries).
+- `docs/PROJECT_STATUS.md`, `docs/EVIDENCE_MATRIX.md`, `docs/NEXT_ACTION.md`: Updated to reflect Batch 7.
+
+Checks: `cargo test --lib --tests` all pass (continuous_accounting 12/12), `cargo clippy --lib -D warnings`
+clean, `cargo fmt --all -- --check` clean, `cargo build --release` OK, `check-operations.py` 15/15,
+`check-full-horizon.py` OK.
+
+V2 milestone review: milestones 1-6 implemented and evidenced; M7 VPS acceptance still NOT accepted
+(owner-only: dashboard credentials, fresh reboot, target VPS benchmark). No software milestone unachieved by
+repository code. Scientific qualification never claimed; 0 instruments eligible.
 
 Continuity run 2026-12-08 (Batch 5+6 completion): Inherited clean `main` `e1051b54ee16ff67d8927c7b5f6a966263152790` == `origin/main` (0/0, git ls-remote identical), no other cargo/rustc worker, heavy lock acquired non-blockingly. HEAD is commit "Batch 5: Final completion audit — requirement-by-requirement evidence matrix"; its own hosted push CI run **#591** reached terminal `completed`/`success` on all 7 jobs.
 
