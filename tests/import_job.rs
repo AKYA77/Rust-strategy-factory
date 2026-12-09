@@ -1,7 +1,10 @@
 use rust_strategy_factory::{
-    contracts::Profile,
-    data::{self, DataClass},
+    candles::{self, Timeframe},
+    contracts::{Conversion, INITIAL_EQUITY, Profile},
+    data::{self, DataClass, Tick},
     import_job, native,
+    strategies::Features,
+    tick_engine::{self, Costs},
 };
 use std::{fs, path::PathBuf};
 struct Fixture {
@@ -393,7 +396,7 @@ fn complete_assembly_recomputes_cross_chunk_diagnostics_and_refuses_partial_or_d
 fn assembled_source_preserves_nonzero_authoritative_replay_across_chunks_and_gaps() {
     use rust_strategy_factory::{
         candles::{self, Timeframe},
-        contracts::{Conversion, Side},
+        contracts::{Conversion, INITIAL_EQUITY, Side},
         strategies::{Features, Rule, Strategy},
         tick_engine::{self, Costs},
     };
@@ -440,6 +443,7 @@ fn assembled_source_preserves_nonzero_authoritative_replay_across_chunks_and_gap
             &strategy,
             &Costs::default(),
             &vec![Conversion::usd(); d.ticks.len()],
+            INITIAL_EQUITY,
         )
         .unwrap()
     };

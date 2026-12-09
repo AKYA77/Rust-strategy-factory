@@ -195,6 +195,7 @@ pub(crate) fn signed_delta(side: Side, exit: i64, entry: i64) -> Result<i64> {
         .and_then(|d| d.checked_mul(side.sign()))
         .ok_or("price delta overflow".into())
 }
+#[allow(clippy::too_many_arguments)]
 pub fn replay(
     data: &Dataset,
     candles: &[Candle],
@@ -202,6 +203,7 @@ pub fn replay(
     strategy: &Strategy,
     costs: &Costs,
     conversions: &[Conversion],
+    starting_equity: i128,
 ) -> Result<Replay> {
     replay_internal(
         data,
@@ -211,10 +213,12 @@ pub fn replay(
         costs,
         conversions,
         None,
+        starting_equity,
     )
 }
 
 /// Warmup is causal and read-only. All positions start flat; no events at/after end are consumed.
+#[allow(clippy::too_many_arguments)]
 pub fn replay_window(
     data: &Dataset,
     candles: &[Candle],
@@ -223,6 +227,7 @@ pub fn replay_window(
     costs: &Costs,
     conversions: &[Conversion],
     window: &crate::validation::Interval,
+    starting_equity: i128,
 ) -> Result<Replay> {
     window.validate()?;
     replay_internal(
@@ -233,6 +238,7 @@ pub fn replay_window(
         costs,
         conversions,
         Some(window),
+        starting_equity,
     )
 }
 pub(crate) struct PreparedReplay {
@@ -331,11 +337,11 @@ struct AccountState {
     entry_day: Option<i64>,
 }
 impl AccountState {
-    fn initial() -> Self {
+    fn initial(starting_equity: i128) -> Self {
         Self {
-            balance: contracts::INITIAL_EQUITY,
-            marked: contracts::INITIAL_EQUITY,
-            peak: contracts::INITIAL_EQUITY,
+            balance: starting_equity,
+            marked: starting_equity,
+            peak: starting_equity,
             drawdown: 0,
             trades: Vec::new(),
             rejections: Vec::new(),
@@ -785,6 +791,7 @@ impl AccountState {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn replay_internal(
     data: &Dataset,
     candles: &[Candle],
@@ -793,6 +800,7 @@ fn replay_internal(
     costs: &Costs,
     conversions: &[Conversion],
     window: Option<&crate::validation::Interval>,
+    starting_equity: i128,
 ) -> Result<Replay> {
     let PreparedReplay {
         strategy,
@@ -808,7 +816,7 @@ fn replay_internal(
         conversions,
         window,
     )?;
-    let mut state = AccountState::initial();
+    let mut state = AccountState::initial(starting_equity);
     let context = EventContext {
         p: &data.profile,
         strategy: &strategy,
@@ -854,7 +862,7 @@ fn replay_internal(
         cost_id: crate::data::hash(costs)?,
         conversion_id: crate::data::hash(&conversions)?,
         fill_assumption: FILL_ASSUMPTION.into(),
-        initial_micro_usd: contracts::INITIAL_EQUITY,
+        initial_micro_usd: starting_equity,
         realized_micro_usd: balance,
         final_marked_micro_usd: marked,
         maximum_drawdown_micro_usd: drawdown,
@@ -1227,7 +1235,7 @@ fn replay_corpus_internal(
         None => (
             0,
             0,
-            AccountState::initial(),
+            AccountState::initial(contracts::INITIAL_EQUITY),
             None,
             crate::corpus::SequenceHash::new(),
         ),
@@ -1675,7 +1683,7 @@ mod account_checkpoint_tests {
                         window: None,
                         slip: prepared.slip,
                     };
-                    let mut reference = AccountState::initial();
+                    let mut reference = AccountState::initial(contracts::INITIAL_EQUITY);
                     for (i, t) in data.ticks.iter().enumerate() {
                         reference
                             .advance(
@@ -1688,7 +1696,7 @@ mod account_checkpoint_tests {
                     }
                     resolved += reference.trades.len();
                     for chunk in [17, 127] {
-                        let mut restored = AccountState::initial();
+                        let mut restored = AccountState::initial(contracts::INITIAL_EQUITY);
                         for (i, t) in data.ticks.iter().enumerate() {
                             restored
                                 .advance(
@@ -2274,6 +2282,7 @@ mod worker_preparation_tests {
                 &direction,
                 &costs,
                 &conversions,
+                contracts::INITIAL_EQUITY,
             )
             .expect("materialized explicit-conversion replay must succeed");
             assert_eq!(

@@ -1,8 +1,10 @@
 use indicators::DirectionMask;
 use rust_strategy_factory::{
     candles::{Candle, Ohlc, Timeframe},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, Side},
     indicators,
     strategies::{self, Family, Features, Rule},
+    tick_engine::{self, Costs},
 };
 use std::collections::{BTreeMap, BTreeSet};
 fn fixture() -> Vec<Candle> {
@@ -221,7 +223,7 @@ fn every_family_reaches_nonzero_closed_tick_trades_on_actual_synthetic_events() 
     use rust_strategy_factory::{
         candles,
         candles::Timeframe,
-        contracts::{Conversion, Profile},
+        contracts::{Conversion, INITIAL_EQUITY, Profile},
         data::{self, Tick},
         strategies::Family,
         tick_engine::{self, Costs},
@@ -330,6 +332,7 @@ fn every_family_reaches_nonzero_closed_tick_trades_on_actual_synthetic_events() 
                 &strategy,
                 &Costs::default(),
                 &vec![Conversion::usd(); d.ticks.len()],
+                INITIAL_EQUITY,
             )
             .unwrap();
             assert!(
@@ -366,6 +369,7 @@ fn every_family_reaches_nonzero_closed_tick_trades_on_actual_synthetic_events() 
             &strategy,
             &Costs::default(),
             &vec![Conversion::usd(); d.ticks.len()],
+            INITIAL_EQUITY,
         )
         .unwrap();
         assert!(!r.trades.is_empty(), "no closed trades for {family:?}");

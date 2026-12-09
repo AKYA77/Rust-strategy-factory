@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::{self, Timeframe},
-    contracts::{Conversion, Profile, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, Side},
     data::{self, Tick},
     indicators,
     strategies::{Features, Rule, Strategy},
@@ -143,6 +143,7 @@ fn new_crosses_produce_actual_subsequent_quote_trades_with_independent_accountin
             &s,
             &Costs::default(),
             &vec![Conversion::usd(); input.ticks.len()],
+            INITIAL_EQUITY,
         )
         .unwrap();
         let first = &replay.trades[0];

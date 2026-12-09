@@ -1,7 +1,7 @@
 use rust_strategy_factory::{
     candidate_screen::{self, AuditCoverage, NetBounds},
     candles::{self, Timeframe},
-    contracts::{Profile, Side},
+    contracts::{INITIAL_EQUITY, Profile, Side},
     data::{self, Dataset, Tick},
     indicators::DirectionMask,
     strategies::{EntryPlan, Rule, Strategy},
@@ -317,6 +317,7 @@ fn real_tick_target_before_same_bar_stop_is_a_detected_shadow_false_negative() {
         &s,
         &costs,
         &vec![Conversion::usd(); d.ticks.len()],
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert_eq!(replay.trades.len(), 1);

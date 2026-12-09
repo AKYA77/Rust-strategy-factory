@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::Timeframe,
-    contracts::{Conversion, Profile, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, Side},
     data::{self, Tick},
     improvement::{self, Options},
     research::{self, Evaluation, Input},
@@ -81,6 +81,7 @@ fn evaluate(r: &mut Registry, s: &Strategy, last: i64) -> research::Execution {
         &Costs::default(),
         "diagnostic-parent-build",
         10000,
+        INITIAL_EQUITY,
     )
     .unwrap()
 }
@@ -108,6 +109,7 @@ fn comparable_children_preserve_explicit_shadow_policy_identity() {
             shadow_policy: Some(&policy),
             proof_policy: None,
             indexed_policy: None,
+            starting_equity: INITIAL_EQUITY,
         },
     )
     .unwrap();
@@ -184,6 +186,7 @@ fn indexed_training_review_preserves_policy_and_independent_proof_audits() {
         shadow_policy: None,
         proof_policy: None,
         indexed_policy: Some(&indexed),
+        starting_equity: INITIAL_EQUITY,
     };
     let parent = research::evaluate_configured(
         &mut registry,
@@ -304,6 +307,7 @@ fn proof_screening_at_candle_screen_stage_is_authorizable_and_verifiable() {
             shadow_policy: None,
             proof_policy: Some(&policy),
             indexed_policy: None,
+            starting_equity: INITIAL_EQUITY,
         },
     )
     .unwrap();
@@ -363,6 +367,7 @@ fn exact_proof_rejection_audits_and_comparable_children_preserve_real_evidence()
                 shadow_policy: None,
                 proof_policy: Some(&policy),
                 indexed_policy: None,
+                starting_equity: INITIAL_EQUITY,
             },
         )
         .unwrap();
@@ -401,6 +406,7 @@ fn exact_proof_rejection_audits_and_comparable_children_preserve_real_evidence()
             shadow_policy: None,
             proof_policy: Some(&audited_policy),
             indexed_policy: None,
+            starting_equity: INITIAL_EQUITY,
         },
     )
     .unwrap();
@@ -426,6 +432,7 @@ fn exact_proof_rejection_audits_and_comparable_children_preserve_real_evidence()
         &Costs::default(),
         &revision,
         10000,
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert_eq!(default.outcome, "completed");
@@ -523,6 +530,7 @@ fn exact_proof_rejection_audits_and_comparable_children_preserve_real_evidence()
                 shadow_policy: None,
                 proof_policy: Some(&audited_policy),
                 indexed_policy: None,
+                starting_equity: INITIAL_EQUITY,
             }
         )
         .unwrap_err()
@@ -535,7 +543,8 @@ fn exact_proof_rejection_audits_and_comparable_children_preserve_real_evidence()
             &s,
             &Costs::default(),
             &revision,
-            10000
+            10000,
+            INITIAL_EQUITY,
         )
         .unwrap()
         .reused
@@ -554,6 +563,7 @@ fn exact_proof_rejection_audits_and_comparable_children_preserve_real_evidence()
         research::Config {
             proof_policy: Some(audited_policy.clone()),
             indexed_policy: None,
+            starting_equity: INITIAL_EQUITY,
             ..Default::default()
         },
         revision.clone(),
@@ -602,6 +612,7 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
             shadow_policy: None,
             proof_policy: Some(&policy),
             indexed_policy: None,
+            starting_equity: INITIAL_EQUITY,
         },
     )
     .unwrap();
@@ -620,6 +631,7 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
         protocol_hash: data::hash(&("training-window-v1", &training_window)).unwrap(),
         window: training_window,
         stage: Stage::TickVerification,
+        starting_equity: INITIAL_EQUITY,
     };
     let scoped = research::evaluate_configured(
         &mut registry,
@@ -634,6 +646,7 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
             shadow_policy: None,
             proof_policy: Some(&policy),
             indexed_policy: None,
+            starting_equity: INITIAL_EQUITY,
         },
     )
     .unwrap();
@@ -646,6 +659,7 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
         },
         stage: Stage::IndependentValidation,
         protocol_hash: "protected".into(),
+        starting_equity: INITIAL_EQUITY,
     };
     assert!(
         research::evaluate_configured(
@@ -661,6 +675,7 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
                 shadow_policy: None,
                 proof_policy: Some(&policy),
                 indexed_policy: None,
+                starting_equity: INITIAL_EQUITY,
             }
         )
         .is_err()
@@ -692,6 +707,7 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
             shadow_policy: None,
             proof_policy: Some(&policy),
             indexed_policy: None,
+            starting_equity: INITIAL_EQUITY,
         },
     )
     .unwrap();
@@ -702,6 +718,7 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
         &Costs::default(),
         "proof-entry-reference",
         10000,
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert_eq!(invalid_entry.outcome, "failed");
@@ -817,7 +834,9 @@ fn scientific_stages_cannot_authorize_adaptation_but_explicit_training_can() {
                 window: window.clone(),
                 stage,
                 protocol_hash: "frozen-scientific-protocol".into(),
+                starting_equity: INITIAL_EQUITY,
             },
+            INITIAL_EQUITY,
         )
         .unwrap();
         assert!(
@@ -837,7 +856,9 @@ fn scientific_stages_cannot_authorize_adaptation_but_explicit_training_can() {
             window: window.clone(),
             stage: Stage::TickVerification,
             protocol_hash: data::hash(&("training-window-v1", &window)).unwrap(),
+            starting_equity: INITIAL_EQUITY,
         },
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert!(
@@ -880,6 +901,7 @@ fn no_signals_unresolved_and_failed_receipts_remain_explicit() {
         &Costs::default(),
         "failed-budget",
         0,
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert_eq!(parent.outcome, "failed");
@@ -961,6 +983,7 @@ fn comparable_training_review_replays_and_retains_exact_evaluation_edges() {
         &Costs::default(),
         &revision,
         10000,
+        INITIAL_EQUITY,
     )
     .unwrap();
     research::evaluate(
@@ -970,6 +993,7 @@ fn comparable_training_review_replays_and_retains_exact_evaluation_edges() {
         &Costs::default(),
         &revision,
         10000,
+        INITIAL_EQUITY,
     )
     .unwrap();
     let before = r.counts().unwrap().attempts;
@@ -1071,7 +1095,9 @@ fn review_refuses_changed_context_before_registering_and_keeps_scoped_window() {
             window: window.clone(),
             stage: Stage::TickVerification,
             protocol_hash: data::hash(&("training-window-v1", &window)).unwrap(),
+            starting_equity: INITIAL_EQUITY,
         },
+        INITIAL_EQUITY,
     )
     .unwrap();
     let diagnosis = improvement::diagnose(
@@ -1601,6 +1627,7 @@ fn declared_floor_is_not_a_wide_spread_guarantee() {
             &Costs::default(),
             "wide-spread",
             10000,
+            INITIAL_EQUITY,
         )
         .unwrap();
         assert!(

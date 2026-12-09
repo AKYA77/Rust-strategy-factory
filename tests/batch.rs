@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::Timeframe,
-    contracts::{Conversion, Profile, SYMBOLS, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, SYMBOLS, Side},
     data::{self, Tick},
     proof_screen,
     research::{self, BatchOptions, Evaluation, EvaluationOptions, Input},
@@ -157,6 +157,7 @@ fn options<'a>(
             shadow_policy: None,
             proof_policy,
             indexed_policy: None,
+            starting_equity: INITIAL_EQUITY,
         },
         state_budget_bytes: 256 * 1024 * 1024,
         training_end_ms: None,
@@ -244,6 +245,7 @@ fn shared_window_atr_pending_and_proof_contexts_keep_exact_scalar_results() {
         protocol_hash: data::hash(&("training-window-v1", &window)).unwrap(),
         window,
         stage: Stage::TickVerification,
+        starting_equity: INITIAL_EQUITY,
     };
     let policy = proof_screen::Policy::default();
     let mut candidates = strategies();
@@ -685,6 +687,7 @@ fn indexed_policy_health_blocks_cached_and_pending_publication_and_protects_scie
         window: w,
         stage: Stage::IndependentValidation,
         protocol_hash: "scientific".into(),
+        starting_equity: INITIAL_EQUITY,
     };
     let mut science = options(Some(&evaluation), None);
     science.evaluation.indexed_policy = Some(&policy);

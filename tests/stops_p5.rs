@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::Timeframe,
-    contracts::{Conversion, Profile, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, Side},
     stops::{self, Distance},
     strategies::{Rule, Strategy},
 };

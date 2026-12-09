@@ -1,6 +1,6 @@
 //! Bounded comparable training replays of immutable proposals; descriptive evidence only.
 use crate::{
-    Result,
+    Result, contracts,
     data::{self, Dataset},
     improvement,
     research::{self, Evaluation, Input},
@@ -361,6 +361,7 @@ fn run(
             window: window.clone(),
             stage: key.stage.clone(),
             protocol_hash: key.protocol_hash.clone(),
+            starting_equity: contracts::INITIAL_EQUITY,
         });
         let evaluation_ref = evaluation.as_ref();
         let stage = evaluation_ref
@@ -379,6 +380,7 @@ fn run(
                 shadow_policy: shadow_policy.as_ref(),
                 proof_policy: proof_policy.as_ref(),
                 indexed_policy: indexed_policy.as_ref(),
+                starting_equity: contracts::INITIAL_EQUITY,
             },
         )?;
         evidence(registry, &execution.experiment_id)

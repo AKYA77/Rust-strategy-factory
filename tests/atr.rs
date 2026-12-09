@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::{self, Candle, Ohlc, Timeframe},
-    contracts::{Conversion, Profile, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, Side},
     data::{self, Dataset, Tick},
     indicators,
     stops::{self, Distance, Policy},
@@ -78,6 +78,7 @@ fn run(input: &Dataset, s: &Strategy) -> tick_engine::Replay {
         s,
         &Costs::default(),
         &vec![Conversion::usd(); input.ticks.len()],
+        INITIAL_EQUITY,
     )
     .unwrap()
 }
@@ -192,6 +193,7 @@ fn atr_market_stop_has_independently_calculated_risk_volume_and_three_r_target()
             start_ms: 0,
             end_exclusive_ms: 122000,
         },
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert_eq!(scoped.trades, replay.trades);

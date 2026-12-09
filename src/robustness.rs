@@ -1,6 +1,6 @@
 //! Prespecified OOS perturbations; never fit to, or evaluate on, protected-final quotes.
 use crate::{
-    Result, data,
+    Result, contracts, data,
     research::{self, Evaluation, Input},
     science::{self, DescriptiveStats, Evidence},
     storage::{Registry, Stage},
@@ -155,7 +155,9 @@ pub fn execute(
                     window: fold.test.clone(),
                     stage: Stage::TickVerification,
                     protocol_hash: protocol.into(),
+                    starting_equity: contracts::INITIAL_EQUITY,
                 },
+                contracts::INITIAL_EQUITY,
             )?;
             failed += usize::from(result.outcome == "failed");
             if let Some(trades) = result.result["tick_replay"]["trades"].as_array() {

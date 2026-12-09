@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::{self, Timeframe},
-    contracts::{self, Conversion, Profile, Side},
+    contracts::{self, Conversion, INITIAL_EQUITY, Profile, Side},
     data::{self, DataClass, Tick},
     indicators::{self, Mask},
     risk,
@@ -57,6 +57,7 @@ fn run(d: &data::Dataset, side: Side) -> tick_engine::Replay {
         &s,
         &Costs::default(),
         &vec![Conversion::usd(); d.ticks.len()],
+        INITIAL_EQUITY,
     )
     .unwrap()
 }
@@ -320,7 +321,8 @@ fn replay_rejects_candle_and_signal_tampering() {
             &m,
             &s,
             &Costs::default(),
-            &vec![Conversion::usd(); d.ticks.len()]
+            &vec![Conversion::usd(); d.ticks.len()],
+            INITIAL_EQUITY,
         )
         .is_err()
     );
@@ -375,6 +377,7 @@ fn an_already_crossed_initial_stop_cannot_later_be_counted_as_a_target() {
         &s,
         &Costs::default(),
         &vec![Conversion::usd(); d.ticks.len()],
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert!(r.trades.is_empty());

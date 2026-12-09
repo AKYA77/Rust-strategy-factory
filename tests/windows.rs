@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::{self, Timeframe},
-    contracts::{Conversion, Profile, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, Side},
     data::{self, Tick},
     research::{self, Evaluation, Input},
     storage::{Registry, Stage},
@@ -94,6 +94,7 @@ fn run(input: &Input, s: &Strategy, w: &Interval) -> tick_engine::Replay {
         &Costs::default(),
         &input.conversions,
         w,
+        INITIAL_EQUITY,
     )
     .unwrap()
 }
@@ -199,6 +200,7 @@ fn independent_window_uses_parent_dataset_identity_and_cannot_repeat_retuned_hol
         },
         stage: Stage::TickVerification,
         protocol_hash: protocol.into(),
+        starting_equity: INITIAL_EQUITY,
     };
     let train = research::evaluate_window(
         &mut registry,
@@ -208,6 +210,7 @@ fn independent_window_uses_parent_dataset_identity_and_cannot_repeat_retuned_hol
         "code",
         100000,
         &training,
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert_eq!(train.outcome, "rejected");
@@ -215,6 +218,7 @@ fn independent_window_uses_parent_dataset_identity_and_cannot_repeat_retuned_hol
         window: final_window,
         stage: Stage::IndependentValidation,
         protocol_hash: protocol.into(),
+        starting_equity: INITIAL_EQUITY,
     };
     let first = research::evaluate_window(
         &mut registry,
@@ -224,6 +228,7 @@ fn independent_window_uses_parent_dataset_identity_and_cannot_repeat_retuned_hol
         "code",
         100000,
         &evaluation,
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert_eq!(
@@ -241,6 +246,7 @@ fn independent_window_uses_parent_dataset_identity_and_cannot_repeat_retuned_hol
         "code",
         100000,
         &evaluation,
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert!(cached.reused);
@@ -256,12 +262,22 @@ fn independent_window_uses_parent_dataset_identity_and_cannot_repeat_retuned_hol
             &retuned,
             "code",
             100000,
-            &evaluation
+            &evaluation,
+            INITIAL_EQUITY,
         )
         .is_err()
     );
     assert!(
-        research::evaluate(&mut registry, &input, &s, &Costs::default(), "code", 100000).is_err()
+        research::evaluate(
+            &mut registry,
+            &input,
+            &s,
+            &Costs::default(),
+            "code",
+            100000,
+            INITIAL_EQUITY
+        )
+        .is_err()
     );
     registry.integrity().unwrap();
     drop(registry);
@@ -366,6 +382,7 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
         window: window.clone(),
         stage: Stage::TickVerification,
         protocol_hash: "causal-feature-regression".into(),
+        starting_equity: INITIAL_EQUITY,
     };
     let a = research::evaluate_window(
         &mut registry,
@@ -375,6 +392,7 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
         "causal-features",
         100000,
         &evaluation,
+        INITIAL_EQUITY,
     )
     .unwrap();
     let b = research::evaluate_window(
@@ -385,6 +403,7 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
         "causal-features",
         100000,
         &evaluation,
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert_eq!(a.outcome, "completed");
@@ -476,7 +495,8 @@ fn malformed_serialized_masks_fail_validation_without_index_panics() {
                 &s,
                 &Costs::default(),
                 &input.conversions,
-                &window
+                &window,
+                INITIAL_EQUITY,
             )
             .is_err()
         );
@@ -583,6 +603,7 @@ fn daily_entry_one_per_utc_day_across_day_boundary() {
         &Costs::default(),
         &input.conversions,
         &window,
+        INITIAL_EQUITY,
     )
     .unwrap();
 

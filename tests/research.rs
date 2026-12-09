@@ -1,5 +1,5 @@
 use rust_strategy_factory::{
-    contracts::{Conversion, Profile},
+    contracts::{Conversion, INITIAL_EQUITY, Profile},
     data::{self, Tick},
     research::{self, Config, Driver, Input},
     storage::{Registry, Stage},
@@ -102,6 +102,7 @@ fn configured_shadow_policy_separates_cache_identity_and_survives_driver_restart
             shadow_policy: Some(&policy),
             proof_policy: None,
             indexed_policy: None,
+            starting_equity: INITIAL_EQUITY,
         },
     )
     .unwrap();
@@ -125,6 +126,7 @@ fn configured_shadow_policy_separates_cache_identity_and_survives_driver_restart
         &Default::default(),
         "fixed-test-revision",
         1_000_000,
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert_ne!(configured.experiment_id, default.experiment_id);
@@ -146,6 +148,7 @@ fn configured_shadow_policy_separates_cache_identity_and_survives_driver_restart
             shadow_policy: Some(&changed),
             proof_policy: None,
             indexed_policy: None,
+            starting_equity: INITIAL_EQUITY,
         },
     )
     .unwrap();
@@ -232,6 +235,7 @@ fn completed_experiment_before_cursor_commit_is_reused_without_new_simulation() 
         &Default::default(),
         "fixed-test-revision",
         1_000_000,
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert!(!completed.reused);
@@ -378,8 +382,16 @@ fn dataset_provenance_changes_identity_but_reimport_time_does_not() {
     let mut registry = Registry::open(&d.join("state.sqlite")).unwrap();
     let (_, s) = research::candidate_at(0, 10).unwrap();
     let a = input("EURUSD");
-    let first =
-        research::evaluate(&mut registry, &a, &s, &Default::default(), "code", 100000).unwrap();
+    let first = research::evaluate(
+        &mut registry,
+        &a,
+        &s,
+        &Default::default(),
+        "code",
+        100000,
+        INITIAL_EQUITY,
+    )
+    .unwrap();
     let mut same = input("EURUSD");
     same.manifest.imported_at = "later re-import of same archive".into();
     let cached = research::evaluate(
@@ -389,6 +401,7 @@ fn dataset_provenance_changes_identity_but_reimport_time_does_not() {
         &Default::default(),
         "code",
         100000,
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert!(cached.reused);
@@ -401,6 +414,7 @@ fn dataset_provenance_changes_identity_but_reimport_time_does_not() {
         &Default::default(),
         "code",
         100000,
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert!(!changed.reused);

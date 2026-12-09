@@ -10,7 +10,7 @@ use rust_strategy_factory::storage::Registry;
 use rust_strategy_factory::{
     Result,
     candles::{self, Timeframe},
-    contracts::{Conversion, Profile, SYMBOLS},
+    contracts::{self, Conversion, Profile, SYMBOLS},
     data::{self, Dataset},
     economic_calendar::EconomicCalendar,
     strategies::{self, Features, Strategy},
@@ -2807,6 +2807,7 @@ fn run(args: &[String]) -> Result<()> {
                 &Costs::default(),
                 &research::compute_revision()?,
                 4_000_000,
+                contracts::INITIAL_EQUITY,
             )?)
         }
         ["machine", "advance", database, key_json] => {
@@ -2873,6 +2874,7 @@ fn run(args: &[String]) -> Result<()> {
                         window: window.clone(),
                         stage: rust_strategy_factory::storage::Stage::CandleScreen,
                         protocol_hash: data::hash(&("training-window-v1", window))?,
+                        starting_equity: contracts::INITIAL_EQUITY,
                     })
                 })
                 .transpose()?;
@@ -2894,6 +2896,7 @@ fn run(args: &[String]) -> Result<()> {
                         shadow_policy: limits.shadow_policy.as_ref(),
                         proof_policy: limits.proof_policy.as_ref(),
                         indexed_policy: limits.indexed_policy.as_ref(),
+                        starting_equity: contracts::INITIAL_EQUITY,
                     },
                     state_budget_bytes: limits.state_budget_bytes,
                     training_end_ms: None,
@@ -2965,6 +2968,7 @@ fn run(args: &[String]) -> Result<()> {
                 &s,
                 &Costs::default(),
                 &vec![Conversion::usd(); d.ticks.len()],
+                contracts::INITIAL_EQUITY,
             )?;
             save(output, &result)?;
             print(&result)

@@ -144,6 +144,7 @@ pub struct Index<'a> {
     quotes: Vec<(i64, i64)>,
     blocks: Vec<Summary>,
 }
+#[allow(clippy::too_many_arguments)]
 fn reference(
     data: &Dataset,
     candles: &[Candle],
@@ -152,6 +153,7 @@ fn reference(
     costs: &Costs,
     conversions: &[Conversion],
     window: Option<&crate::validation::Interval>,
+    starting_equity: i128,
 ) -> Result<Replay> {
     match window {
         Some(w) => tick_engine::replay_window(
@@ -162,13 +164,23 @@ fn reference(
             costs,
             conversions,
             w,
+            starting_equity,
         ),
-        None => tick_engine::replay(data, candles, direction_mask, strategy, costs, conversions),
+        None => tick_engine::replay(
+            data,
+            candles,
+            direction_mask,
+            strategy,
+            costs,
+            conversions,
+            starting_equity,
+        ),
     }
 }
 /// Build+replay convenience path. Any unsupported/failed index attempt falls back
 /// to the authoritative path, including its exact error ordering. Successful fast
 /// results remain experimental until independently compared by the caller/tests.
+#[allow(clippy::too_many_arguments)]
 pub fn replay(
     data: &Dataset,
     candles: &[Candle],
@@ -177,9 +189,10 @@ pub fn replay(
     costs: &Costs,
     conversions: &[Conversion],
     window: Option<&crate::validation::Interval>,
+    starting_equity: i128,
 ) -> Result<Execution> {
     match Index::build(data, costs, conversions, window)
-        .and_then(|index| index.replay(candles, direction_mask, strategy))
+        .and_then(|index| index.replay(candles, direction_mask, strategy, starting_equity))
     {
         Ok(result) => Ok(result),
         Err(reason) => Ok(Execution {
@@ -191,6 +204,7 @@ pub fn replay(
                 costs,
                 conversions,
                 window,
+                starting_equity,
             )?,
             used_index: false,
             fallback_reason: Some(reason),
@@ -348,6 +362,7 @@ impl<'a> Index<'a> {
         candles: &[Candle],
         direction_mask: &DirectionMask,
         strategy: &Strategy,
+        starting_equity: i128,
     ) -> Result<Execution> {
         if strategy.entry.is_some() {
             return Ok(Execution {
@@ -359,6 +374,7 @@ impl<'a> Index<'a> {
                     self.costs,
                     self.conversions,
                     self.window.as_ref(),
+                    starting_equity,
                 )?,
                 used_index: false,
                 fallback_reason: Some("pending entry uses sequential replay".into()),
@@ -377,9 +393,9 @@ impl<'a> Index<'a> {
         let strategy = &prepared.strategy;
         let p = &self.data.profile;
         let mut account = Account {
-            balance: contracts::INITIAL_EQUITY,
-            marked: contracts::INITIAL_EQUITY,
-            peak: contracts::INITIAL_EQUITY,
+            balance: starting_equity,
+            marked: starting_equity,
+            peak: starting_equity,
             drawdown: 0,
         };
         let mut trades = Vec::new();

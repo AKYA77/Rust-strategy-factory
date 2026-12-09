@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::Timeframe,
-    contracts::{Conversion, MAX_HOLD_MS, Profile, Side},
+    contracts::{Conversion, INITIAL_EQUITY, MAX_HOLD_MS, Profile, Side},
     data::{self, Tick},
     research::{self, Evaluation, Input},
     science::{self, Plan},
@@ -262,7 +262,9 @@ fn retrospective_oos_exposure_is_rejected_before_final_reservation() {
             window: p.folds[0].test.clone(),
             stage: Stage::TickVerification,
             protocol_hash: "earlier-unfrozen-exploration".into(),
+            starting_equity: INITIAL_EQUITY,
         },
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert!(
@@ -298,7 +300,9 @@ fn revised_quote_history_cannot_hide_prior_out_of_sample_exposure() {
             window: p.folds[0].test.clone(),
             stage: Stage::TickVerification,
             protocol_hash: "earlier-exploration".into(),
+            starting_equity: INITIAL_EQUITY,
         },
+        INITIAL_EQUITY,
     )
     .unwrap();
     let mut revised = input();

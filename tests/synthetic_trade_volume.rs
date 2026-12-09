@@ -6,7 +6,7 @@
 //! qualification.
 use rust_strategy_factory::{
     candles::Timeframe,
-    contracts::{Conversion, Profile, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, Side},
     data::{self, Tick},
     research::{self, BatchOptions, EvaluationOptions, Input},
     storage::{Registry, Stage},
@@ -155,6 +155,7 @@ fn all_strategies_respect_daily_entry_maximum_on_synthetic_trend() {
                     shadow_policy: None,
                     proof_policy: None,
                     indexed_policy: None,
+                    starting_equity: INITIAL_EQUITY,
                 },
                 state_budget_bytes: 1_000_000_000,
                 training_end_ms: None,
@@ -249,6 +250,7 @@ fn sideways_market_produces_limited_trades() {
                     shadow_policy: None,
                     proof_policy: None,
                     indexed_policy: None,
+                    starting_equity: INITIAL_EQUITY,
                 },
                 state_budget_bytes: 1_000_000_000,
                 training_end_ms: None,
@@ -334,6 +336,7 @@ fn equal_rules_follow_configured_side_instead_of_conflict() {
                     shadow_policy: None,
                     proof_policy: None,
                     indexed_policy: None,
+                    starting_equity: INITIAL_EQUITY,
                 },
                 state_budget_bytes: 256 * 1024 * 1024,
                 training_end_ms: None,

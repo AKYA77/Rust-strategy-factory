@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::{self, Timeframe},
-    contracts::{Conversion, Profile, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, Side},
     data::{self, Dataset, Tick},
     strategies::{Features, Rule, Strategy},
     tick_engine::{self, Costs},
@@ -100,6 +100,7 @@ fn higher_confirmation_matches_closed_candle_join_and_actual_tick_replay() {
         &s,
         &Costs::default(),
         &vec![Conversion::usd(); input.ticks.len()],
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert!(!replay.trades.is_empty());
@@ -116,7 +117,8 @@ fn higher_confirmation_matches_closed_candle_join_and_actual_tick_replay() {
             &false_mask,
             &s,
             &Costs::default(),
-            &vec![Conversion::usd(); input.ticks.len()]
+            &vec![Conversion::usd(); input.ticks.len()],
+            INITIAL_EQUITY,
         )
         .is_err()
     );
@@ -277,6 +279,7 @@ fn authoritative_mask_verification_accepts_valid_complex_bounded_graphs() {
         &s,
         &Costs::default(),
         &vec![Conversion::usd(); input.ticks.len()],
+        INITIAL_EQUITY,
     )
     .unwrap();
     assert!(!result.trades.is_empty());

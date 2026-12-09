@@ -65,6 +65,7 @@ pub struct Config {
     pub max_regions: u64,
     pub lease_ms: i64,
     pub state_budget_bytes: u64,
+    pub starting_equity: i128,
     pub training_window: Option<crate::validation::Interval>,
     #[serde(skip_serializing_if = "zero_children")]
     pub improvement_children: usize,
@@ -103,6 +104,7 @@ impl Default for Config {
             max_regions: 10000,
             lease_ms: 300000,
             state_budget_bytes: 256 * 1024 * 1024,
+            starting_equity: crate::contracts::INITIAL_EQUITY,
             training_window: None,
             improvement_children: 0,
             improvement_max_depth: 0,
@@ -190,6 +192,7 @@ pub struct Evaluation {
     pub window: crate::validation::Interval,
     pub stage: Stage,
     pub protocol_hash: String,
+    pub starting_equity: i128,
 }
 #[derive(Clone)]
 pub struct EvaluationOptions<'a> {
@@ -199,7 +202,9 @@ pub struct EvaluationOptions<'a> {
     pub shadow_policy: Option<&'a crate::candidate_screen::ShadowPolicy>,
     pub proof_policy: Option<&'a crate::proof_screen::Policy>,
     pub indexed_policy: Option<&'a crate::indexed_policy::Policy>,
+    pub starting_equity: i128,
 }
+#[allow(clippy::too_many_arguments)]
 pub fn evaluate(
     registry: &mut Registry,
     input: &Input,
@@ -207,6 +212,7 @@ pub fn evaluate(
     costs: &Costs,
     revision: &str,
     feature_cells: usize,
+    starting_equity: i128,
 ) -> Result<Execution> {
     evaluate_configured(
         registry,
@@ -221,9 +227,11 @@ pub fn evaluate(
             shadow_policy: None,
             proof_policy: None,
             indexed_policy: None,
+            starting_equity,
         },
     )
 }
+#[allow(clippy::too_many_arguments)]
 pub fn evaluate_window(
     registry: &mut Registry,
     input: &Input,
@@ -232,6 +240,7 @@ pub fn evaluate_window(
     revision: &str,
     feature_cells: usize,
     evaluation: &Evaluation,
+    starting_equity: i128,
 ) -> Result<Execution> {
     evaluate_configured(
         registry,
@@ -246,6 +255,7 @@ pub fn evaluate_window(
             shadow_policy: None,
             proof_policy: None,
             indexed_policy: None,
+            starting_equity,
         },
     )
 }
@@ -323,6 +333,7 @@ fn evaluate_prepared<'a>(
         proof_policy,
         indexed_policy,
         stage: eval_stage,
+        starting_equity,
     } = options;
     // Lazy-load dataset from paths if not yet in memory (CLI / direct-call path).
     // Uses a local variable; input.dataset stays None for the CLI path but
@@ -547,6 +558,7 @@ fn evaluate_prepared<'a>(
                     strategy,
                     costs,
                     evaluation,
+                    starting_equity,
                     shadow_policy,
                     proof_policy,
                     indexed_policy,
@@ -633,6 +645,7 @@ struct ComputeContext<'a, 'b> {
     strategy: &'a Strategy,
     costs: &'a Costs,
     evaluation: Option<&'a Evaluation>,
+    starting_equity: i128,
     shadow_policy: Option<&'a crate::candidate_screen::ShadowPolicy>,
     proof_policy: Option<&'a crate::proof_screen::Policy>,
     indexed_policy: Option<&'a crate::indexed_policy::Policy>,
@@ -864,6 +877,7 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
                 self.costs,
                 self.conversions,
                 &e.window,
+                self.starting_equity,
             )
         } else {
             tick_engine::replay(
@@ -873,6 +887,7 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
                 self.strategy,
                 self.costs,
                 self.conversions,
+                self.starting_equity,
             )
         }
     }
@@ -899,6 +914,7 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
             self.costs,
             self.conversions,
             self.evaluation.map(|e| &e.window),
+            self.starting_equity,
         )
         .or_else(fallback)
     }
@@ -1624,6 +1640,7 @@ impl Driver {
                         window: window.clone(),
                         stage: stage_for_eval,
                         protocol_hash: data::hash(&("training-window-v1", window))?,
+                        starting_equity: crate::contracts::INITIAL_EQUITY,
                     })
                 })
                 .transpose()?,
@@ -1871,6 +1888,7 @@ impl Driver {
                 shadow_policy: self.config.shadow_policy.as_ref(),
                 proof_policy: self.config.proof_policy.as_ref(),
                 indexed_policy: self.config.indexed_policy.as_ref(),
+                starting_equity: crate::contracts::INITIAL_EQUITY,
             },
             self.config
                 .training_window

@@ -284,7 +284,9 @@ fn req2_prior_exposure_is_treated_as_contaminated_never_unseen() {
             window: p.folds[0].test.clone(),
             stage: Stage::TickVerification,
             protocol_hash: "earlier-unfrozen-exploration".into(),
+            starting_equity: INITIAL_EQUITY,
         },
+        INITIAL_EQUITY,
     )
     .unwrap();
     // The frozen protocol must refuse rather than claim an unseen holdout.

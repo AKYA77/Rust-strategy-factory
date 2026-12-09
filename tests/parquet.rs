@@ -1,5 +1,5 @@
 use rust_strategy_factory::{
-    contracts::{Profile, SYMBOLS},
+    contracts::{INITIAL_EQUITY, Profile, SYMBOLS},
     data::{self, Dataset, Tick},
     parquet_store,
 };

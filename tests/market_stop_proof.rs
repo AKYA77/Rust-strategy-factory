@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::Timeframe,
-    contracts::{Conversion, Profile, SYMBOLS, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, SYMBOLS, Side},
     data::{self, Tick},
     research::{self, Evaluation, EvaluationOptions},
     risk::{self, Request},
@@ -209,6 +209,7 @@ fn proof_rejection_with_stop_ticks_five_in_full_evaluation_flow() {
         window: eval_window,
         stage: Stage::TickVerification,
         protocol_hash,
+        starting_equity: INITIAL_EQUITY,
     };
 
     let result = research::evaluate_configured(
@@ -224,6 +225,7 @@ fn proof_rejection_with_stop_ticks_five_in_full_evaluation_flow() {
             shadow_policy: None,
             proof_policy: Some(&policy),
             indexed_policy: None,
+            starting_equity: INITIAL_EQUITY,
         },
     )
     .unwrap();

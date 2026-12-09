@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     compressed,
-    contracts::{Profile, SYMBOLS},
+    contracts::{INITIAL_EQUITY, Profile, SYMBOLS},
     data::{self, Tick},
     native,
 };

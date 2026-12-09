@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::{self, Timeframe},
-    contracts::{Conversion, Profile, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, Side},
     data::{self, Tick},
     strategies::{EntryPlan, Features, Rule, Strategy},
     tick_engine::{self, Costs, EntryStatus, ExitReason},
@@ -49,6 +49,7 @@ fn run(tail: Vec<Tick>, side: Side, entry: EntryPlan) -> tick_engine::Replay {
         &s,
         &Costs::default(),
         &vec![Conversion::usd(); d.ticks.len()],
+        INITIAL_EQUITY,
     )
     .unwrap()
 }

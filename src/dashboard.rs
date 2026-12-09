@@ -2938,6 +2938,7 @@ mod training_lineage_tests {
             &crate::tick_engine::Costs::default(),
             "lineage-query-fixture",
             10000,
+            crate::contracts::INITIAL_EQUITY,
         )
         .unwrap();
         let mut report_ids = Vec::new();

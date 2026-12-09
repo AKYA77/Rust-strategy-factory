@@ -494,6 +494,7 @@ pub fn execute(
             Stage::IndependentValidation,
             false,
         ));
+        let mut running_equity = crate::contracts::INITIAL_EQUITY;
         for (phase, window, stage, is_oos) in windows {
             research::check_state_budget(registry, budget.state_bytes)?;
             let result = research::evaluate_window(
@@ -507,8 +508,16 @@ pub fn execute(
                     window,
                     stage,
                     protocol_hash: id.clone(),
+                    starting_equity: running_equity,
                 },
+                running_equity,
             )?;
+            if is_oos {
+                let marked = result.result["tick_replay"]["final_marked_micro_usd"].as_i64();
+                if let Some(marked) = marked {
+                    running_equity = marked as i128;
+                }
+            }
             if result.outcome == "failed" {
                 failed += 1;
             }

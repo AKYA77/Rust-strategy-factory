@@ -1,7 +1,7 @@
 //! Scheduler/resource-control integration: measured admission refusal ordering,
 //! adaptive worker selection in corpus-batch, and reproducible OS-enforcement evidence.
 use rust_strategy_factory::{
-    contracts::{Conversion, Profile},
+    contracts::{Conversion, INITIAL_EQUITY, Profile},
     data::{self, Tick},
     research::{Config, Driver, Input},
     resource,

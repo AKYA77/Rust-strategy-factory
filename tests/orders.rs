@@ -1,5 +1,5 @@
 use rust_strategy_factory::{
-    contracts::{Profile, Side},
+    contracts::{INITIAL_EQUITY, Profile, Side},
     data::Tick,
     orders::{Kind, Order, State},
     tick_engine::Costs,

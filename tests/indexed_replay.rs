@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::{self, Timeframe},
-    contracts::{Conversion, Profile, SYMBOLS, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, SYMBOLS, Side},
     data::{self, Tick},
     indexed_replay,
     indicators::DirectionMask,
@@ -92,8 +92,8 @@ fn reference(
 ) -> tick_engine::Replay {
     let (c, m) = mask(d, s, w);
     match w {
-        Some(w) => tick_engine::replay_window(d, &c, &m, s, costs, fx, w).unwrap(),
-        None => tick_engine::replay(d, &c, &m, s, costs, fx).unwrap(),
+        Some(w) => tick_engine::replay_window(d, &c, &m, s, costs, fx, w, INITIAL_EQUITY).unwrap(),
+        None => tick_engine::replay(d, &c, &m, s, costs, fx, INITIAL_EQUITY).unwrap(),
     }
 }
 #[test]
@@ -128,7 +128,8 @@ fn seeded_full_accounting_matches_all_profiles_sides_costs_windows_and_atr() {
                         }
                         let (c, m) = mask(&d, &s, w);
                         let actual =
-                            indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, w).unwrap();
+                            indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, w, INITIAL_EQUITY)
+                                .unwrap();
                         let expected = reference(&d, &fx, &s, &costs, w);
                         assert_eq!(
                             serde_json::to_value(&actual.replay).unwrap(),
@@ -178,7 +179,8 @@ fn long_unresolved_paths_use_ordered_block_drawdown_and_excursion_summaries() {
             ..Default::default()
         };
         let (c, m) = mask(&d, &s, None);
-        let actual = indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, None).unwrap();
+        let actual =
+            indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, None, INITIAL_EQUITY).unwrap();
         let expected = reference(&d, &fx, &s, &costs, None);
         assert_eq!(
             serde_json::to_value(&actual.replay).unwrap(),
@@ -201,7 +203,7 @@ fn pending_fractional_and_nonliteral_usd_cases_use_exact_sequential_fallback() {
         cancel_on_signal_false: true,
     });
     let (c, m) = mask(&d, &s, None);
-    let actual = indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, None).unwrap();
+    let actual = indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, None, INITIAL_EQUITY).unwrap();
     assert!(!actual.used_index);
     assert_eq!(
         serde_json::to_value(actual.replay).unwrap(),
@@ -212,7 +214,7 @@ fn pending_fractional_and_nonliteral_usd_cases_use_exact_sequential_fallback() {
         f.usd_num = 2;
         f.quote_den = 2;
     }
-    let actual = indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, None).unwrap();
+    let actual = indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, None, INITIAL_EQUITY).unwrap();
     assert!(!actual.used_index);
     assert_eq!(
         serde_json::to_value(actual.replay).unwrap(),
@@ -223,14 +225,14 @@ fn pending_fractional_and_nonliteral_usd_cases_use_exact_sequential_fallback() {
     let d = data::dataset(
         p,
         d.ticks,
-        "SYNTHETIC_TEST_ONLY fractional cash grid",
+        "SYNTHETIC_TEST_ONLY fractional cash grid ",
         "generated".into(),
         true,
     )
     .unwrap();
     let fx = vec![Conversion::usd(); d.ticks.len()];
     let (c, m) = mask(&d, &s, None);
-    let actual = indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, None).unwrap();
+    let actual = indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, None, INITIAL_EQUITY).unwrap();
     assert!(!actual.used_index);
     assert!(actual.fallback_reason.unwrap().contains("integral"));
     assert_eq!(
@@ -249,18 +251,21 @@ fn forged_masks_and_future_fx_scope_match_authoritative_boundaries() {
         (0..c.len()).map(|i| !m.has_short(i)),
     )
     .unwrap();
-    assert!(indexed_replay::replay(&d, &c, &forged, &s, &costs, &fx, None).is_err());
+    assert!(
+        indexed_replay::replay(&d, &c, &forged, &s, &costs, &fx, None, INITIAL_EQUITY).is_err()
+    );
     fx.last_mut().unwrap().as_of_ms = d.manifest.last_ms + 1;
     assert_eq!(
-        indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, None).unwrap_err(),
-        tick_engine::replay(&d, &c, &m, &s, &costs, &fx).unwrap_err()
+        indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, None, INITIAL_EQUITY).unwrap_err(),
+        tick_engine::replay(&d, &c, &m, &s, &costs, &fx, INITIAL_EQUITY).unwrap_err()
     );
     let w = Interval {
         start_ms: d.manifest.first_ms,
         end_exclusive_ms: d.ticks[700].timestamp_ms,
     };
     let (c, m) = mask(&d, &s, Some(&w));
-    let actual = indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, Some(&w)).unwrap();
+    let actual =
+        indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, Some(&w), INITIAL_EQUITY).unwrap();
     assert!(actual.used_index);
     assert_eq!(
         serde_json::to_value(actual.replay).unwrap(),
@@ -292,7 +297,7 @@ fn deadline_precedes_gap_target_and_full_u64_tied_event_order_is_preserved() {
     let d = data::dataset(
         p,
         ticks,
-        "SYNTHETIC_TEST_ONLY deadline/u64 ties",
+        "SYNTHETIC_TEST_ONLY deadline_u64_ties ",
         "generated".into(),
         true,
     )
@@ -301,7 +306,7 @@ fn deadline_precedes_gap_target_and_full_u64_tied_event_order_is_preserved() {
     let s = strategy(Side::Long, 50);
     let costs = Costs::default();
     let (c, m) = mask(&d, &s, None);
-    let actual = indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, None).unwrap();
+    let actual = indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, None, INITIAL_EQUITY).unwrap();
     let expected = reference(&d, &fx, &s, &costs, None);
     assert_eq!(
         serde_json::to_value(&actual.replay).unwrap(),
@@ -324,7 +329,8 @@ fn deadline_precedes_gap_target_and_full_u64_tied_event_order_is_preserved() {
         end_exclusive_ms: 0,
     };
     let (c, m) = mask(&d, &s, Some(&empty));
-    let result = indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, Some(&empty)).unwrap();
+    let result =
+        indexed_replay::replay(&d, &c, &m, &s, &costs, &fx, Some(&empty), INITIAL_EQUITY).unwrap();
     assert_eq!(
         serde_json::to_value(result.replay).unwrap(),
         serde_json::to_value(reference(&d, &fx, &s, &costs, Some(&empty))).unwrap()

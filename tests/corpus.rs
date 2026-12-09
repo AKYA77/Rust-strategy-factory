@@ -1,9 +1,10 @@
 use rust_strategy_factory::{
     candles::{self, Timeframe},
-    contracts::Profile,
+    contracts::{Conversion, INITIAL_EQUITY, Profile},
     corpus::{self, Specification},
     data::{self, Dataset, Tick},
     native,
+    tick_engine::{self, Costs},
 };
 use std::{fs, path::PathBuf, process::Command};
 struct Fixture {
@@ -454,6 +455,7 @@ fn corpus_account_replay_matches_all_materialized_receipt_fields() {
                 &strategy,
                 &Costs::default(),
                 &vec![Conversion::usd(); f.data.ticks.len()],
+                INITIAL_EQUITY,
             )
             .unwrap();
             let actual = tick_engine::replay_corpus(
@@ -5443,7 +5445,7 @@ fn prepared_snapshot_is_not_current_byte_eligibility_and_mutated_artifacts_refus
 #[test]
 fn shared_worker_preparation_actual_cli_matches_full_order_receipts_and_cached_restart() {
     use rust_strategy_factory::{
-        contracts::{Conversion, Side},
+        contracts::{Conversion, INITIAL_EQUITY, Side},
         strategies::{EntryPlan, Features, Rule, Strategy},
         tick_engine::{self, Costs},
     };
@@ -5522,6 +5524,7 @@ fn shared_worker_preparation_actual_cli_matches_full_order_receipts_and_cached_r
             strategy,
             &Costs::default(),
             &vec![Conversion::usd(); data.ticks.len()],
+            INITIAL_EQUITY,
         )
         .unwrap();
         assert!(!reference.trades.is_empty());
@@ -5835,6 +5838,7 @@ fn multi_round_cli_preparation_session_reuses_after_restart_and_preserves_full_r
             strategy,
             &Costs::default(),
             &vec![Conversion::usd(); data.ticks.len()],
+            INITIAL_EQUITY,
         )
         .unwrap();
         assert!(!reference.trades.is_empty());
@@ -5856,7 +5860,7 @@ fn multi_round_cli_preparation_session_reuses_after_restart_and_preserves_full_r
 #[test]
 fn mixed_budget_sessions_drop_prior_slots_before_parallel_resume_without_new_refusal() {
     use rust_strategy_factory::{
-        contracts::{Conversion, Side},
+        contracts::{Conversion, INITIAL_EQUITY, Side},
         strategies::{Features, Rule, Strategy},
         tick_engine::{
             self, CorpusBatchLimits, CorpusBatchSession, CorpusBudget, CorpusProgress, CorpusRun,
@@ -5950,6 +5954,7 @@ fn mixed_budget_sessions_drop_prior_slots_before_parallel_resume_without_new_ref
                         &strategies[index],
                         &costs,
                         &vec![Conversion::usd(); data.ticks.len()],
+                        INITIAL_EQUITY,
                     )
                     .unwrap();
                     if index == 0 {

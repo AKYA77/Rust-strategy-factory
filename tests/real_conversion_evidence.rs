@@ -8,7 +8,7 @@
 //! profile/broker approval, source licensing, research eligibility or qualification.
 
 use rust_strategy_factory::{
-    contracts::{Conversion, Profile},
+    contracts::{Conversion, INITIAL_EQUITY, Profile},
     native,
 };
 use std::{collections::BTreeSet, fs, path::Path, path::PathBuf};

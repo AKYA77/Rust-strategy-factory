@@ -1,7 +1,7 @@
 use rust_strategy_factory::{
     behavior,
     candles::Timeframe,
-    contracts::{Profile, Side},
+    contracts::{INITIAL_EQUITY, Profile, Side},
     data::{self, Dataset, Tick},
     strategies::{Rule, Strategy},
 };
