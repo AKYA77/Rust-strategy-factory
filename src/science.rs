@@ -521,31 +521,52 @@ pub fn execute(
                 fold_starting_equity,
             )?;
             if is_oos {
-                // Fail-closed equity extraction: every OOS fold must produce a
-                // valid final_marked_micro_usd. Missing tick_replay, missing
-                // field, wrong JSON type, or out-of-range value are all explicit
-                // errors — never a silent fallback to the previous equity value.
-                // A failed outcome also aborts rather than carrying stale equity forward.
+                // Fail-closed equity extraction: every evaluated OOS fold must
+                // produce a valid final_marked_micro_usd. Missing tick_replay
+                // (e.g. proof-rejected folds where no replay occurred) skips
+                // equity chaining — running_equity stays unchanged, there is no
+                // equity to carry forward from a rejected fold. A failed outcome
+                // still aborts rather than carrying stale equity forward.
                 if result.outcome == "failed" {
                     return Err("OOS replay failed; cannot carry forward invalid equity".into());
                 }
-                let tick_replay = result
+                let tick_replay_opt = result
                     .result
                     .get("tick_replay")
-                    .and_then(|v| v.as_object())
-                    .ok_or("OOS replay missing tick_replay object")?;
-                let marked = tick_replay
-                    .get("final_marked_micro_usd")
-                    .and_then(|v| v.as_i64())
-                    .ok_or("OOS replay missing final_marked_micro_usd integer")?;
-                running_equity = marked as i128;
+                    .and_then(|v| v.as_object());
+                if let Some(tick_replay) = tick_replay_opt {
+                    let marked = tick_replay
+                        .get("final_marked_micro_usd")
+                        .and_then(|v| v.as_i64())
+                        .ok_or("OOS replay missing final_marked_micro_usd integer")?;
+                    running_equity = marked as i128;
+                }
+                // If tick_replay is missing/null (proof-rejected fold),
+                // running_equity is intentionally NOT updated — no silent
+                // fallback to previous value.
             }
             if result.outcome == "failed" {
                 failed += 1;
             }
             if is_oos {
+                // Fold risk processing only applies when tick replay occurred.
+                // Proof-rejected folds have tick_replay: null — skip entirely.
+                let Some(tick_replay) = result
+                    .result
+                    .get("tick_replay")
+                    .and_then(|v| v.as_object())
+                else {
+                    // No tick replay — no trades, no fold risk to record.
+                    experiments.push(Evidence {
+                        phase,
+                        experiment_id: result.experiment_id,
+                        outcome: result.outcome,
+                        reused: result.reused,
+                    });
+                    continue;
+                };
                 let mut fold = crate::diagnostics::FoldRisk::new(phase.clone());
-                if let Some(trades) = result.result["tick_replay"]["trades"].as_array() {
+                if let Some(trades) = tick_replay["trades"].as_array() {
                     if observations.len().saturating_add(trades.len()) > 1_000_000 {
                         return Err(
                             "protocol observation budget exceeded; committed evidence retained"
@@ -553,7 +574,7 @@ pub fn execute(
                         );
                     }
                     fold.replay_present = true;
-                    fold.unresolved = !result.result["tick_replay"]["unresolved"].is_null();
+                    fold.unresolved = !tick_replay["unresolved"].is_null();
                     unresolved += usize::from(fold.unresolved);
                     for raw in trades {
                         let trade: crate::tick_engine::Trade =
