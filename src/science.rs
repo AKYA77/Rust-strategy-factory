@@ -530,10 +530,7 @@ pub fn execute(
                 if result.outcome == "failed" {
                     return Err("OOS replay failed; cannot carry forward invalid equity".into());
                 }
-                let tick_replay_opt = result
-                    .result
-                    .get("tick_replay")
-                    .and_then(|v| v.as_object());
+                let tick_replay_opt = result.result.get("tick_replay").and_then(|v| v.as_object());
                 if let Some(tick_replay) = tick_replay_opt {
                     let marked = tick_replay
                         .get("final_marked_micro_usd")
@@ -551,10 +548,8 @@ pub fn execute(
             if is_oos {
                 // Fold risk processing only applies when tick replay occurred.
                 // Proof-rejected folds have tick_replay: null — skip entirely.
-                let Some(tick_replay) = result
-                    .result
-                    .get("tick_replay")
-                    .and_then(|v| v.as_object())
+                let Some(tick_replay) =
+                    result.result.get("tick_replay").and_then(|v| v.as_object())
                 else {
                     // No tick replay — no trades, no fold risk to record.
                     experiments.push(Evidence {
