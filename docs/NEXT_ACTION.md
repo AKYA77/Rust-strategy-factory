@@ -1,13 +1,15 @@
 # Next action
 
-Status: SOFTWARE_COMPLETE_VERIFIED. Batch 7 continuous accounting hardening complete — committed as `dc7b19d`, pushed to origin/main, hosted CI run #48400016131 all 7 jobs success. All checks green: cargo test --lib --tests all pass (continuous_accounting 12/12), clippy --lib -D warnings clean, fmt --all --check clean, release build OK, check-operations.py 15/15, check-full-horizon.py OK.
+Status: SOFTWARE_COMPLETE_VERIFIED. Batch 7 continuous accounting hardening complete — committed as `fddecdd666f5021e869fd6bb3f2897c3fb925cc2`, pushed to origin/main, hosted CI run #598 all 7 jobs success. All checks green: cargo test --lib --tests all pass (continuous_accounting 12/12), clippy --lib -D warnings clean, fmt --all --check clean, release build OK, check-operations.py 15/15, check-full-horizon.py OK.
 
 Read AGENTS.md, PROJECT_STATE.json (superseded eight-instrument fields), IMPLEMENTATION_QUEUE.md,
 MASTER_BLUEPRINT.md and the V2 handover mandate. After every verified milestone update
 evidence/state/this file, commit, push, inspect remote/hosted CI, reread this file from disk and
 continue. Never treat a pending CI run as passed.
 
-## CI-record continuity for 0afca85 + Batch 7 (2026-12-09 Batch 7 continuous accounting hardening)
+## CI-record continuity for fddecdd (2026-12-09 Batch 7 continuous accounting hardening + final acceptance reconciliation)
+
+Baseline clean `main` `fddecdd666f5021e869fd6bb3f2897c3fb925cc2` == `origin/main` (`git ls-remote` identical). Hosted CI run #598 reached terminal `completed`/`success` on all 7 jobs (rust-checks, release-build, dependency-audit, browser, check-operations, full-horizon, data-compute-identity).
 
 Baseline clean `main` `0afca85` == `origin/main` (`git ls-remote` identical). HEAD is commit "Batch 5+6 completion
 audit — requirement-by-requirement evidence matrix"; hosted CI run #591 reached terminal `completed`/`success`
