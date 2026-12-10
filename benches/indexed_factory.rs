@@ -1,7 +1,7 @@
 //! Entire shared-batch factory flow, including lazy index and reference audits.
 use rust_strategy_factory::{
     candles::Timeframe,
-    contracts::{Conversion, Profile, SYMBOLS, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, SYMBOLS, Side},
     data::{self, Tick},
     indexed_policy::Policy,
     research::{self, BatchOptions, EvaluationOptions, Input},
@@ -132,6 +132,8 @@ fn main() {
                             shadow_policy: None,
                             proof_policy: None,
                             indexed_policy: indexed.then_some(&policy),
+                            starting_equity: INITIAL_EQUITY,
+                            continuity: None,
                         },
                         state_budget_bytes: 256 * 1024 * 1024,
                         training_end_ms: None,

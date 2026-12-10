@@ -1,7 +1,7 @@
 //! Full current evaluation comparison on a deliberately proven no-entry cohort.
 use rust_strategy_factory::{
     candles::Timeframe,
-    contracts::{Conversion, Profile, SYMBOLS, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, SYMBOLS, Side},
     data::{self, Tick},
     proof_screen,
     research::{self, EvaluationOptions, Input},
@@ -118,6 +118,8 @@ fn main() {
                             shadow_policy: None,
                             proof_policy: optimized.then_some(&policy),
                             indexed_policy: None,
+                            starting_equity: INITIAL_EQUITY,
+                            continuity: None,
                         },
                     )
                     .unwrap();

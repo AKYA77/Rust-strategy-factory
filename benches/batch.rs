@@ -1,7 +1,7 @@
 //! Scalar/shared compilation comparison with exact new/cache/result accounting.
 use rust_strategy_factory::{
     candles::{self, Timeframe},
-    contracts::{Conversion, Profile, SYMBOLS, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, SYMBOLS, Side},
     data::{self, Tick},
     research::{self, BatchOptions, EvaluationOptions, Input},
     storage::{Claim, Registry, Stage},
@@ -47,6 +47,8 @@ fn options() -> EvaluationOptions<'static> {
         shadow_policy: None,
         proof_policy: None,
         indexed_policy: None,
+        starting_equity: INITIAL_EQUITY,
+        continuity: None,
     }
 }
 fn main() {
