@@ -1,7 +1,7 @@
 //! Complete financial engine comparison; explicitly not factory/registry throughput.
 use rust_strategy_factory::{
     candles::{self, Timeframe},
-    contracts::{Conversion, Profile, SYMBOLS, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, SYMBOLS, Side},
     data::{self, Tick},
     indexed_replay::{self, Index},
     research,
@@ -126,20 +126,33 @@ fn main() {
                         };
                         let start = Instant::now();
                         let replay = if mode == "sequential" {
-                            tick_engine::replay(d, c, mask, &strategy, &costs, fx).unwrap()
+                            tick_engine::replay(d, c, mask, &strategy, &costs, fx, INITIAL_EQUITY)
+                                .unwrap()
                         } else if let Some(Ok(index)) = &shared {
-                            let result = index.replay(c, mask, &strategy).unwrap();
+                            let result = index
+                                .replay(c, mask, &strategy, INITIAL_EQUITY, None)
+                                .unwrap();
                             used += usize::from(result.used_index);
                             fallback += usize::from(!result.used_index);
                             blocks += result.work.summary_blocks + result.work.barrier_blocks;
                             result.replay
                         } else if shared.is_some() {
                             fallback += 1;
-                            tick_engine::replay(d, c, mask, &strategy, &costs, fx).unwrap()
+                            tick_engine::replay(d, c, mask, &strategy, &costs, fx, INITIAL_EQUITY)
+                                .unwrap()
                         } else {
-                            let result =
-                                indexed_replay::replay(d, c, mask, &strategy, &costs, fx, None)
-                                    .unwrap();
+                            let result = indexed_replay::replay(
+                                d,
+                                c,
+                                mask,
+                                &strategy,
+                                &costs,
+                                fx,
+                                None,
+                                INITIAL_EQUITY,
+                                None,
+                            )
+                            .unwrap();
                             used += usize::from(result.used_index);
                             fallback += usize::from(!result.used_index);
                             blocks += result.work.summary_blocks + result.work.barrier_blocks;

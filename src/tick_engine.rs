@@ -153,6 +153,10 @@ pub struct AccountContinuity {
     pub drawdown: Option<i128>,
     /// UTC session-day of the most recent entry (None => no entry yet).
     pub entry_day: Option<i64>,
+    /// Consecutive winning trades carried from the previous window.
+    pub consecutive_wins: usize,
+    /// Consecutive losing trades carried from the previous window.
+    pub consecutive_losses: usize,
 }
 fn receipt(
     t: Tick,
@@ -207,6 +211,12 @@ pub struct Replay {
     pub rejections: Vec<Rejection>,
     pub unresolved: Option<OpenPosition>,
     pub pending_entry: Option<PendingEntry>,
+    /// UTC session-day of the most recent entry (None => no entry yet).
+    pub entry_day: Option<i64>,
+    /// Consecutive winning trades at the end of this replay.
+    pub consecutive_wins: usize,
+    /// Consecutive losing trades at the end of this replay.
+    pub consecutive_losses: usize,
     pub entry_receipts: Vec<EntryReceipt>,
     pub evaluation_window: Option<crate::validation::Interval>,
 }
@@ -358,6 +368,10 @@ struct AccountState {
     // submission or fill. Zero or one entry opportunity per eligible day,
     // no same-day retry.
     entry_day: Option<i64>,
+    /// Consecutive winning trades carried into this window.
+    consecutive_wins: usize,
+    /// Consecutive losing trades carried into this window.
+    consecutive_losses: usize,
 }
 impl AccountState {
     fn initial(starting_equity: i128, continuity: &AccountContinuity) -> Self {
@@ -373,6 +387,8 @@ impl AccountState {
             pending: continuity.pending.clone(),
             entry_receipts: Vec::new(),
             entry_day: continuity.entry_day,
+            consecutive_wins: continuity.consecutive_wins,
+            consecutive_losses: continuity.consecutive_losses,
         }
     }
     fn advance(
@@ -478,6 +494,18 @@ impl AccountState {
                     mae_price_units: pos.mae,
                     crossed_gap_ms: previous_ms.map_or(0, |previous| t.timestamp_ms - previous),
                 });
+                // Carry consecutive win/loss streak state across window boundaries.
+                let net = gross - pos.entry_commission - commission;
+                if net > 0 {
+                    self.consecutive_wins = self.consecutive_wins.saturating_add(1);
+                    self.consecutive_losses = 0;
+                } else if net < 0 {
+                    self.consecutive_losses = self.consecutive_losses.saturating_add(1);
+                    self.consecutive_wins = 0;
+                } else {
+                    self.consecutive_wins = 0;
+                    self.consecutive_losses = 0;
+                }
                 closed_now = true;
             } else {
                 self.position = Some(pos);
@@ -897,6 +925,9 @@ fn replay_internal(
         rejections,
         unresolved: position,
         pending_entry: pending,
+        entry_day: state.entry_day,
+        consecutive_wins: state.consecutive_wins,
+        consecutive_losses: state.consecutive_losses,
         entry_receipts,
         evaluation_window: window.cloned(),
     })
@@ -1378,6 +1409,9 @@ fn replay_corpus_internal(
         rejections: state.rejections,
         unresolved: state.position,
         pending_entry: state.pending,
+        entry_day: state.entry_day,
+        consecutive_wins: state.consecutive_wins,
+        consecutive_losses: state.consecutive_losses,
         entry_receipts: state.entry_receipts,
         evaluation_window: None,
     }))

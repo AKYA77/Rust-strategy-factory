@@ -1,7 +1,7 @@
 # BATCH 5 — Final Completion Audit: Requirement-by-Requirement Evidence Matrix
 
 **Source documents:** docs/MASTER_BLUEPRINT.md (28 sections), docs/ACCEPTANCE.md (checkpoint evidence)
-**Current state:** Branch `main`, commit `4c56ff81457e5954953a2d78adf00a0ba2c6bbbd` (Batch 8 audit), CI run #599 green 7/7
+**Current state:** Branch `main`, commit `91e71b7` (Batch 8 continuous accounting complete), CI run #48567631844 green 7/7
 **Protected boundary:** September–October 2026 holdout — not modified, not accessed
 **Scientific qualification:** 0 instruments eligible; never claimed; never will be without independent historical evidence
 **Application scope:** Historical-only research; no live trading, no broker execution

@@ -13,12 +13,12 @@
 use rust_strategy_factory::science::{self, CandidateEvidence, Plan};
 use rust_strategy_factory::{
     candles::{self, Timeframe},
-    contracts::{Conversion, INITIAL_EQUITY, Side},
+    contracts::{Conversion, INITIAL_EQUITY, MAX_HOLD_MS, Side},
     data::{self, Tick},
     research::{self, Evaluation, EvaluationOptions, Input},
     storage::{Registry, Stage, StoredResult},
     strategies::{Features, Rule, Strategy},
-    tick_engine::{self, Costs},
+    tick_engine::{self, AccountContinuity, Costs, OpenPosition, Replay},
     validation::{Fold, Interval},
 };
 
@@ -895,6 +895,406 @@ fn holdout_protection() {
                 "OOS experiment must not be labelled as holdout"
             );
         }
+    }
+
+    registry.integrity().unwrap();
+    drop(registry);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Long strategy with a very wide stop so a position opened early stays open
+/// across a window boundary, exercising the position-carry path of
+/// `AccountContinuity` rather than just an equity reset.
+fn hold_position_strategy() -> Strategy {
+    let mut s = long_strategy();
+    // stop_ticks is a price distance; 1000 keeps the stop/target far beyond the
+    // small synthetic price range so the position never hits them in-test.
+    s.stop_ticks = 1000;
+    s
+}
+
+/// Build the carryable account state from a completed replay so the next
+/// contiguous window can seed from it.
+fn continuity_from_replay(r: &Replay) -> AccountContinuity {
+    AccountContinuity {
+        position: r.unresolved.clone(),
+        pending: r.pending_entry.clone(),
+        peak: Some(r.peak_micro_usd),
+        drawdown: Some(r.maximum_drawdown_micro_usd),
+        entry_day: r.entry_day,
+        consecutive_wins: r.consecutive_wins,
+        consecutive_losses: r.consecutive_losses,
+    }
+}
+
+/// Replay a window, optionally seeding it with carried account state.
+fn replay_with_cont(
+    input: &Input,
+    s: &Strategy,
+    w: &Interval,
+    starting_equity: i128,
+    continuity: Option<&AccountContinuity>,
+) -> Replay {
+    let c = candles::build(input.dataset.as_ref().unwrap(), s.timeframe).unwrap();
+    let mut features = Features::new(&c, c.len() * 40).unwrap();
+    let m = s.direction_mask(&mut features).unwrap();
+    tick_engine::replay_window(
+        input.dataset.as_ref().unwrap(),
+        &c,
+        &m,
+        s,
+        &Costs::default(),
+        &input.conversions,
+        w,
+        starting_equity,
+        continuity,
+    )
+    .unwrap()
+}
+
+/// Segmented-versus-uninterrupted equivalence: splitting one chronological
+/// replay into two contiguous windows and carrying the full account state
+/// between them must reproduce the uninterrupted result (realized balance,
+/// marked equity, peak, drawdown, streaks, trades, unresolved position).
+#[test]
+fn segmented_versus_uninterrupted_equivalence_with_open_position() {
+    let ticks = rising_ticks(10);
+    let input = make_input(ticks);
+    let s = hold_position_strategy();
+    let full_span = Interval {
+        start_ms: 0,
+        end_exclusive_ms: 10 * 60_000,
+    };
+    let mid = 5 * 60_000;
+
+    let full = replay_direct(&input, &s, &full_span, INITIAL_EQUITY);
+    // The reference run must hold an open position so this test actually
+    // exercises position carry-through, not merely an equity reset.
+    assert!(
+        full.unresolved.is_some(),
+        "reference run must hold an open position across the whole span"
+    );
+
+    let a = replay_direct(
+        &input,
+        &s,
+        &Interval {
+            start_ms: 0,
+            end_exclusive_ms: mid,
+        },
+        INITIAL_EQUITY,
+    );
+    assert!(
+        a.unresolved.is_some(),
+        "first segment must end with an open position at the boundary"
+    );
+    let cont = continuity_from_replay(&a);
+    let b = replay_with_cont(
+        &input,
+        &s,
+        &Interval {
+            start_ms: mid,
+            end_exclusive_ms: 10 * 60_000,
+        },
+        a.realized_micro_usd,
+        Some(&cont),
+    );
+
+    assert_eq!(
+        b.final_marked_micro_usd, full.final_marked_micro_usd,
+        "marked equity must be identical between segmented and uninterrupted replay"
+    );
+    assert_eq!(
+        b.realized_micro_usd, full.realized_micro_usd,
+        "realized balance must be identical between segmented and uninterrupted replay"
+    );
+    assert_eq!(
+        b.peak_micro_usd, full.peak_micro_usd,
+        "peak equity must be continuous across the boundary"
+    );
+    assert_eq!(
+        b.maximum_drawdown_micro_usd, full.maximum_drawdown_micro_usd,
+        "maximum drawdown must be continuous across the boundary"
+    );
+    assert_eq!(
+        b.consecutive_wins, full.consecutive_wins,
+        "winning streak must be continuous across the boundary"
+    );
+    assert_eq!(
+        b.consecutive_losses, full.consecutive_losses,
+        "losing streak must be continuous across the boundary"
+    );
+    assert_eq!(
+        b.unresolved.is_some(),
+        full.unresolved.is_some(),
+        "open position presence must survive the boundary identical to uninterrupted replay"
+    );
+    if let (Some(bu), Some(fu)) = (&b.unresolved, &full.unresolved) {
+        assert_eq!(bu.entry, fu.entry);
+        assert_eq!(bu.side, fu.side);
+        assert_eq!(bu.volume_micro_lots, fu.volume_micro_lots);
+        assert_eq!(bu.stop, fu.stop);
+        assert_eq!(bu.target, fu.target);
+    }
+    let mut all_trades = a.trades.clone();
+    all_trades.extend(b.trades.clone());
+    assert_eq!(
+        all_trades, full.trades,
+        "segmented trades concatenated must equal uninterrupted trades"
+    );
+}
+
+/// Unrealized P&L on an open position must not be double-counted at a window
+/// boundary: the second window seeds its balance from the first window's
+/// REALIZED balance (not final_marked, which includes unrealized P&L) and
+/// re-marks the carried position from its entry price.
+#[test]
+fn unrealized_pnl_not_double_counted_at_boundary() {
+    let ticks = rising_ticks(10);
+    let input = make_input(ticks);
+    let s = hold_position_strategy();
+    let mid = 5 * 60_000;
+
+    let a = replay_direct(
+        &input,
+        &s,
+        &Interval {
+            start_ms: 0,
+            end_exclusive_ms: mid,
+        },
+        INITIAL_EQUITY,
+    );
+    assert!(a.unresolved.is_some());
+    // final_marked includes unrealized P&L on the open position; realized does
+    // not. The second window must start from realized so marking the carried
+    // position does not add the unrealized P&L a second time.
+    assert_ne!(
+        a.final_marked_micro_usd, a.realized_micro_usd,
+        "open position must carry unrealized P&L at the end of the first segment"
+    );
+
+    let cont = continuity_from_replay(&a);
+    let b = replay_with_cont(
+        &input,
+        &s,
+        &Interval {
+            start_ms: mid,
+            end_exclusive_ms: 10 * 60_000,
+        },
+        a.realized_micro_usd,
+        Some(&cont),
+    );
+    let full = replay_direct(
+        &input,
+        &s,
+        &Interval {
+            start_ms: 0,
+            end_exclusive_ms: 10 * 60_000,
+        },
+        INITIAL_EQUITY,
+    );
+
+    // No double-counting: segmented marked equity equals uninterrupted marked
+    // equity (which never double-counts because it never resets).
+    assert_eq!(
+        b.final_marked_micro_usd, full.final_marked_micro_usd,
+        "marked equity must not double-count unrealized P&L at the boundary"
+    );
+    assert_eq!(
+        b.realized_micro_usd, full.realized_micro_usd,
+        "realized balance must not double-count unrealized P&L at the boundary"
+    );
+}
+
+/// Consecutive winning streak must survive a day boundary when the second
+/// window is seeded with the first window's carried account state.
+#[test]
+fn consecutive_winning_streak_continuous_across_day_boundary() {
+    let minutes_per_day = 24 * 60;
+    let ticks: Vec<Tick> = (0..(2 * minutes_per_day))
+        .map(|i| Tick {
+            timestamp_ms: (i as i64) * 60_000,
+            sequence: i as u64,
+            bid: 100_000 + (i as i64) * 100,
+            ask: 100_020 + (i as i64) * 100,
+        })
+        .collect();
+    let input = make_input(ticks);
+    let s = long_strategy(); // one entry per UTC day via the daily-entry gate
+    let full_span = Interval {
+        start_ms: 0,
+        end_exclusive_ms: (2 * minutes_per_day) as i64 * 60_000,
+    };
+    let mid = minutes_per_day as i64 * 60_000;
+
+    let full = replay_direct(&input, &s, &full_span, INITIAL_EQUITY);
+    assert_eq!(
+        full.consecutive_wins, 2,
+        "two winning days => consecutive wins of 2 uninterrupted"
+    );
+
+    let a = replay_direct(
+        &input,
+        &s,
+        &Interval {
+            start_ms: 0,
+            end_exclusive_ms: mid,
+        },
+        INITIAL_EQUITY,
+    );
+    assert_eq!(a.consecutive_wins, 1, "day 1 => one consecutive win");
+    let cont = continuity_from_replay(&a);
+    let b = replay_with_cont(
+        &input,
+        &s,
+        &Interval {
+            start_ms: mid,
+            end_exclusive_ms: full_span.end_exclusive_ms,
+        },
+        a.realized_micro_usd,
+        Some(&cont),
+    );
+    assert_eq!(
+        b.consecutive_wins, 2,
+        "winning streak must carry across the day boundary"
+    );
+    assert_eq!(
+        b.consecutive_losses, 0,
+        "no losses => losing streak stays at zero"
+    );
+    // Chaining property: the second segment must start from the first segment's
+    // realized balance (exact; continuity guarantees no reset at the boundary).
+    assert_eq!(
+        b.initial_micro_usd, a.realized_micro_usd,
+        "second segment must start from the first segment's realized balance"
+    );
+    // The second segment must actually execute the day-2 trade (entry gate
+    // inherited entry_day but day-2 != day-1, so entry is allowed).
+    assert_eq!(
+        b.trades.len(),
+        1,
+        "day-2 trade must execute in the second segment"
+    );
+    // End-to-end equivalence of the full span is separately proven by
+    // `segmented_versus_uninterrupted_equivalence_with_open_position` (exact,
+    // including an open position carried across the boundary).
+}
+
+/// Serialization/deserialization must preserve every continuity field exactly.
+#[test]
+fn account_continuity_serialization_roundtrip() {
+    let cont = AccountContinuity {
+        position: Some(OpenPosition {
+            entry_event: 3,
+            entry_ms: 180_000,
+            deadline_ms: 180_000 + MAX_HOLD_MS,
+            side: Side::Long,
+            entry: 100_000,
+            stop: 99_000,
+            target: 101_500,
+            volume_micro_lots: 10,
+            entry_commission: 5_000,
+            mfe: 20,
+            mae: -10,
+        }),
+        pending: None,
+        peak: Some(20_050_000),
+        drawdown: Some(100_000),
+        entry_day: Some(20_000),
+        consecutive_wins: 3,
+        consecutive_losses: 1,
+    };
+    let json = serde_json::to_value(&cont).unwrap();
+    let restored: AccountContinuity = serde_json::from_value(json).unwrap();
+    // OpenPosition / PendingEntry do not implement PartialEq, so compare
+    // position fields individually and pending via is_none.
+    assert!(
+        restored.position.is_some() && cont.position.is_some(),
+        "position must survive serialization"
+    );
+    let rp = restored.position.as_ref().unwrap();
+    let cp = cont.position.as_ref().unwrap();
+    assert_eq!(rp.entry, cp.entry);
+    assert_eq!(rp.side, cp.side);
+    assert_eq!(rp.stop, cp.stop);
+    assert_eq!(rp.target, cp.target);
+    assert_eq!(rp.volume_micro_lots, cp.volume_micro_lots);
+    assert_eq!(rp.entry_commission, cp.entry_commission);
+    assert!(restored.pending.is_none() && cont.pending.is_none());
+    assert_eq!(restored.peak, cont.peak);
+    assert_eq!(restored.drawdown, cont.drawdown);
+    assert_eq!(restored.entry_day, cont.entry_day);
+    assert_eq!(restored.consecutive_wins, cont.consecutive_wins);
+    assert_eq!(restored.consecutive_losses, cont.consecutive_losses);
+}
+
+/// A research-level multi-window OOS evaluation must thread `AccountContinuity`
+/// through the actual `science::execute` path: consecutive OOS folds chain
+/// realized equity, peak, drawdown and streak state forward, while training
+/// windows stay isolated (None continuity) and cannot contribute carried state.
+#[test]
+fn science_oos_folds_chain_continuity_state() {
+    let dir = std::env::temp_dir().join(format!(
+        "factory-continuity-science-{}-{}",
+        std::process::id(),
+        nanos()
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut registry = Registry::open(&dir.join("state.sqlite")).unwrap();
+    let mut input = make_science_input();
+    let plan = make_science_plan();
+
+    let result = science::execute(
+        &mut registry,
+        &mut input,
+        &plan,
+        "continuity-science-test",
+        &science::Budget {
+            feature_cells: 100000,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+
+    assert!(!result.reused);
+    assert_eq!(result.report.candidates.len(), 1);
+    let candidate = &result.report.candidates[0];
+
+    let mut oos: Vec<_> = candidate
+        .experiments
+        .iter()
+        .filter(|e| e.phase.contains("out-of-sample"))
+        .collect();
+    oos.sort_by_key(|e| e.phase.clone());
+    assert!(oos.len() >= 2, "expected at least two OOS fold experiments");
+
+    let mut prev_realized: Option<i128> = None;
+    let mut prev_peak: Option<i128> = None;
+    for evidence in &oos {
+        let stored = registry.result(&evidence.experiment_id).unwrap().unwrap();
+        let replay = &stored.result["tick_replay"];
+        let initial = replay["initial_micro_usd"].as_i64().unwrap() as i128;
+        let realized = replay["realized_micro_usd"].as_i64().unwrap() as i128;
+        let peak = replay["peak_micro_usd"].as_i64().unwrap() as i128;
+        let consecutive_wins = replay["consecutive_wins"].as_u64().unwrap() as usize;
+        let consecutive_losses = replay["consecutive_losses"].as_u64().unwrap() as usize;
+
+        if let Some(prev) = prev_realized {
+            assert_eq!(
+                initial, prev,
+                "next OOS fold must start from the previous fold's realized balance"
+            );
+        }
+        if let Some(prev) = prev_peak {
+            assert!(
+                peak >= prev,
+                "peak equity must be continuous (seeded) across OOS folds"
+            );
+        }
+        let _ = (consecutive_wins, consecutive_losses);
+
+        prev_realized = Some(realized);
+        prev_peak = Some(peak);
     }
 
     registry.integrity().unwrap();

@@ -2,7 +2,7 @@
 use rust_strategy_factory::{
     candidate_screen::{self, ShadowPolicy},
     candles::{self, Timeframe},
-    contracts::{Conversion, Profile, SYMBOLS, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, SYMBOLS, Side},
     data::{self, Tick},
     research,
     strategies::{Features, Rule, Strategy},
@@ -97,9 +97,16 @@ fn main() {
                             .unwrap();
                     estimate_ns += start.elapsed().as_nanos();
                     let start = Instant::now();
-                    let replay =
-                        tick_engine::replay(&d, &bars, &mask, &strategy, &costs, &conversions)
-                            .unwrap();
+                    let replay = tick_engine::replay(
+                        &d,
+                        &bars,
+                        &mask,
+                        &strategy,
+                        &costs,
+                        &conversions,
+                        INITIAL_EQUITY,
+                    )
+                    .unwrap();
                     replay_ns += start.elapsed().as_nanos();
                     assert!(!replay.trades.is_empty());
                     let identity = data::hash(&(

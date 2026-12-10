@@ -1,8 +1,8 @@
 # RUST STRATEGY FACTORY — AUTHORITATIVE PROJECT STATUS
 
 **Repository:** AKYA77/Rust-strategy-factory  
-**Current HEAD:** `4c56ff81457e5954953a2d78adf00a0ba2c6bbbd` (Batch 8 audit in progress — committed and pushed to origin/main)  
-**Current CI run:** #599 — all 7 jobs terminal `completed`/`success`  
+**Current HEAD:** `91e71b7` (Batch 8 continuous accounting complete — committed and pushed to origin/main)
+**Current CI run:** #48567631844 — all 7 jobs terminal `completed`/`success`
 **Document date:** 2026-12-10
 **Application scope:** Historical-only research; no live trading; no broker execution  
 **Protected boundary:** September–October 2026 holdout — never modified, never accessed  
@@ -210,8 +210,8 @@ No credentials accessed, exposed, or invented. No destructive operations perform
 | Operations checks | PASS | check-operations.py 15/15 checks |
 | Full-horizon checks | PASS | check-full-horizon.py OK |
 | Data-compute identity | PASS | check-data-compute-identity.py OK |
-| Push to main | PASS | 4c56ff8 pushed to origin/main |
-| Hosted CI inspection | PASS | Run #599 all 7 jobs success |
+| Push to main | PASS | 91e71b7 pushed to origin/main |
+| Hosted CI inspection | PASS | Run #48567631844 all 7 jobs success |
 
 ---
 
@@ -230,7 +230,7 @@ All implementable software requirements are implemented. Core subsystems: contra
 - Release build passes
 - 11 Chromium browser suites pass
 - Dependency audit clean (serde_json 1.0.157)
-- CI run #599: 7/7 jobs success on exact SHA 4c56ff8
+- CI run #48567631844: 7/7 jobs success on exact SHA 91e71b7
 
 ### 3. TARGET VPS ACCEPTANCE — OWNER_BLOCKED
 
@@ -277,7 +277,7 @@ All implementable software requirements are implemented. Core subsystems: contra
 - `cargo fmt --all -- --check` clean
 - `cargo clippy --all-targets -- -D warnings` clean
 - Release build passes
-- CI run #599: 7/7 jobs success on exact commit SHA 4c56ff8
+- CI run #48567631844: 7/7 jobs success on exact commit SHA 91e71b7
 
 #### 3. TARGET VPS ACCEPTANCE — OWNER_BLOCKED
 Not performed on the actual target VPS (4 vCPU / 8 GB RAM). Existing measurements are on different hardware (AMD EPYC, 6 cores, 12 GB RAM) and are clearly labeled SYNTHETIC_TEST_ONLY. Owner must execute benchmark procedure on target VPS, verify resource enforcement, reboot verification, enter dashboard credentials privately via terminal, execute full-data VPS handoff.

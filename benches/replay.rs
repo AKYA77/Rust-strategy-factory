@@ -1,7 +1,7 @@
 //! Synthetic baseline, never a claim about real full-period research throughput.
 use rust_strategy_factory::{
     candles::{self, Timeframe},
-    contracts::{Conversion, Profile, SYMBOLS, Side},
+    contracts::{Conversion, INITIAL_EQUITY, Profile, SYMBOLS, Side},
     data::{self, Dataset, Tick},
     strategies::{Features, Rule, Strategy},
     tick_engine::{self, Costs},
@@ -67,7 +67,7 @@ fn execute(d: &Dataset) -> usize {
             })
             .collect()
     };
-    let r = tick_engine::replay(d, &c, &m, &s, &Costs::default(), &fx).unwrap();
+    let r = tick_engine::replay(d, &c, &m, &s, &Costs::default(), &fx, INITIAL_EQUITY).unwrap();
     assert!(
         !r.trades.is_empty(),
         "benchmark requires a nonzero trade cohort for {}",

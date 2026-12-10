@@ -6,7 +6,7 @@ use crate::{
     research::{self, Evaluation, Input},
     storage::{ExperimentKey, Registry, Stage},
     strategies::Strategy,
-    tick_engine::Costs,
+    tick_engine::{self, Costs},
     validation::{Fold, Interval, Observation},
 };
 use chrono::{Datelike, Months};
@@ -495,6 +495,11 @@ pub fn execute(
             false,
         ));
         let mut running_equity = crate::contracts::INITIAL_EQUITY;
+        // Carried account state across consecutive OOS folds. Training and
+        // selection windows always use None (isolated); only OOS folds read and
+        // advance the carried state so the account remains one chronological
+        // record across the research path.
+        let mut running_continuity: Option<tick_engine::AccountContinuity> = None;
         for (phase, window, stage, is_oos) in windows {
             research::check_state_budget(registry, budget.state_bytes)?;
             // Training and selection windows are independent diagnostics that
@@ -519,7 +524,7 @@ pub fn execute(
                     starting_equity: fold_starting_equity,
                 },
                 fold_starting_equity,
-                None,
+                running_continuity.as_ref(),
             )?;
             if is_oos {
                 // Fail-closed equity extraction: every evaluated OOS fold must
@@ -533,15 +538,27 @@ pub fn execute(
                 }
                 let tick_replay_opt = result.result.get("tick_replay").and_then(|v| v.as_object());
                 if let Some(tick_replay) = tick_replay_opt {
-                    let marked = tick_replay
-                        .get("final_marked_micro_usd")
-                        .and_then(|v| v.as_i64())
-                        .ok_or("OOS replay missing final_marked_micro_usd integer")?;
-                    running_equity = marked as i128;
+                    let replay: tick_engine::Replay =
+                        serde_json::from_value(serde_json::Value::Object(tick_replay.clone()))
+                            .map_err(|e| format!("OOS replay deserialization failed: {e}"))?;
+                    // Chain the REALIZED balance, not final_marked:
+                    // final_marked includes unrealized P&L on open positions,
+                    // and re-marking a carried position from its entry price
+                    // would double-count that unrealized P&L.
+                    running_equity = replay.realized_micro_usd;
+                    running_continuity = Some(tick_engine::AccountContinuity {
+                        position: replay.unresolved.clone(),
+                        pending: replay.pending_entry.clone(),
+                        peak: Some(replay.peak_micro_usd),
+                        drawdown: Some(replay.maximum_drawdown_micro_usd),
+                        entry_day: replay.entry_day,
+                        consecutive_wins: replay.consecutive_wins,
+                        consecutive_losses: replay.consecutive_losses,
+                    });
                 }
                 // If tick_replay is missing/null (proof-rejected fold),
-                // running_equity is intentionally NOT updated — no silent
-                // fallback to previous value.
+                // neither equity nor carried state is updated — no silent
+                // fallback to a rejected fold's value.
             }
             if result.outcome == "failed" {
                 failed += 1;

@@ -33,6 +33,9 @@ fn replay() -> Replay {
         rejections: vec![],
         unresolved: None,
         pending_entry: None,
+        entry_day: None,
+        consecutive_wins: 0,
+        consecutive_losses: 0,
         entry_receipts: vec![],
         evaluation_window: None,
     }
