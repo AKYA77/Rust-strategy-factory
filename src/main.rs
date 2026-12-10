@@ -2897,6 +2897,7 @@ fn run(args: &[String]) -> Result<()> {
                         proof_policy: limits.proof_policy.as_ref(),
                         indexed_policy: limits.indexed_policy.as_ref(),
                         starting_equity: contracts::INITIAL_EQUITY,
+                        continuity: None,
                     },
                     state_budget_bytes: limits.state_budget_bytes,
                     training_end_ms: None,

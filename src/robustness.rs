@@ -158,6 +158,7 @@ pub fn execute(
                     starting_equity: contracts::INITIAL_EQUITY,
                 },
                 contracts::INITIAL_EQUITY,
+                None,
             )?;
             failed += usize::from(result.outcome == "failed");
             if let Some(trades) = result.result["tick_replay"]["trades"].as_array() {

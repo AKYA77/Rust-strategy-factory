@@ -1,5 +1,5 @@
 use rust_strategy_factory::{
-    contracts::{Conversion, INITIAL_EQUITY, Profile},
+    contracts::{Conversion, Profile},
     data::{self, Tick},
     research::{self, Config, Input},
     storage::Registry,

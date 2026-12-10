@@ -1,5 +1,5 @@
 use rust_strategy_factory::{
-    contracts::{Conversion, INITIAL_EQUITY, Profile},
+    contracts::{Conversion, Profile},
     research::{candidate_at, variant_available, variant_count},
     tick_engine::Costs,
 };

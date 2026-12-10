@@ -194,6 +194,7 @@ fn atr_market_stop_has_independently_calculated_risk_volume_and_three_r_target()
             end_exclusive_ms: 122000,
         },
         INITIAL_EQUITY,
+        None,
     )
     .unwrap();
     assert_eq!(scoped.trades, replay.trades);

@@ -95,6 +95,7 @@ fn run(input: &Input, s: &Strategy, w: &Interval) -> tick_engine::Replay {
         &input.conversions,
         w,
         INITIAL_EQUITY,
+        None,
     )
     .unwrap()
 }
@@ -211,6 +212,7 @@ fn independent_window_uses_parent_dataset_identity_and_cannot_repeat_retuned_hol
         100000,
         &training,
         INITIAL_EQUITY,
+        None,
     )
     .unwrap();
     assert_eq!(train.outcome, "rejected");
@@ -229,6 +231,7 @@ fn independent_window_uses_parent_dataset_identity_and_cannot_repeat_retuned_hol
         100000,
         &evaluation,
         INITIAL_EQUITY,
+        None,
     )
     .unwrap();
     assert_eq!(
@@ -247,6 +250,7 @@ fn independent_window_uses_parent_dataset_identity_and_cannot_repeat_retuned_hol
         100000,
         &evaluation,
         INITIAL_EQUITY,
+        None,
     )
     .unwrap();
     assert!(cached.reused);
@@ -264,6 +268,7 @@ fn independent_window_uses_parent_dataset_identity_and_cannot_repeat_retuned_hol
             100000,
             &evaluation,
             INITIAL_EQUITY,
+            None,
         )
         .is_err()
     );
@@ -393,6 +398,7 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
         100000,
         &evaluation,
         INITIAL_EQUITY,
+        None,
     )
     .unwrap();
     let b = research::evaluate_window(
@@ -404,6 +410,7 @@ fn valid_future_numeric_overflow_cannot_change_an_earlier_window_or_higher_featu
         100000,
         &evaluation,
         INITIAL_EQUITY,
+        None,
     )
     .unwrap();
     assert_eq!(a.outcome, "completed");
@@ -497,6 +504,7 @@ fn malformed_serialized_masks_fail_validation_without_index_panics() {
                 &input.conversions,
                 &window,
                 INITIAL_EQUITY,
+                None,
             )
             .is_err()
         );
@@ -604,6 +612,7 @@ fn daily_entry_one_per_utc_day_across_day_boundary() {
         &input.conversions,
         &window,
         INITIAL_EQUITY,
+        None,
     )
     .unwrap();
 

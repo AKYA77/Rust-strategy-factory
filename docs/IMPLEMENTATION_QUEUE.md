@@ -1,13 +1,13 @@
 # Implementation queue
 
-Status: SOFTWARE_COMPLETE_VERIFIED. Batch 7 continuous accounting hardening complete — committed as `fddecdd666f5021e869fd6bb3f2897c3fb925cc2`, pushed to origin/main, hosted CI run #598 all 7 jobs success.
+Status: SOFTWARE_COMPLETE_VERIFIED. Batch 8 continuous accounting audit in progress — HEAD `4c56ff81457e5954953a2d78adf00a0ba2c6bbbd`, pushed to origin/main, hosted CI run #599 all 7 jobs success.
 
 Batch 7 changes (source + docs):
 - `src/science.rs`: OOS equity fail-closed hardening — missing `tick_replay` skips equity chaining (no silent fallback); missing `final_marked_micro_usd` or wrong type errors; `running_equity` only updates on successful extraction; OOS replay failure aborts. Training/selection windows always start from INITIAL_EQUITY; only OOS folds chain running_equity forward. Null `tick_replay` (proof-rejected folds) handled gracefully.
 - `tests/continuous_accounting.rs`: Fixed `training_window_isolation` (20000000, was 22628000); fixed `daily_entry_across_window_boundaries` (equity chaining verified; final_marked equality removed since open position state doesn't carry across chunk boundaries). 12/12 pass.
 - `docs/PROJECT_STATUS.md`, `docs/EVIDENCE_MATRIX.md`, `docs/NEXT_ACTION.md`, `docs/IMPLEMENTATION_QUEUE.md`: Updated to reflect Batch 7 completion + final acceptance reconciliation.
 
-Checks: `cargo test --lib --tests` all pass (continuous_accounting 12/12), `cargo clippy --lib -D warnings` clean, `cargo fmt --all -- --check` clean, `cargo build --release` OK, `check-operations.py` 15/15, `check-full-horizon.py` OK. Hosted CI run #598: all 7 jobs success.
+Checks: `cargo test --lib --tests` all pass (continuous_accounting 12/12), `cargo clippy --lib -D warnings` clean, `cargo fmt --all -- --check` clean, `cargo build --release` OK, `check-operations.py` 15/15, `check-full-horizon.py` OK. Hosted CI run #599: all 7 jobs success.
 
 V2 milestone review: milestones 1-6 implemented and evidenced; M7 VPS acceptance still NOT accepted (owner-only: dashboard credentials, fresh reboot, target VPS benchmark). No software milestone unachieved by repository code. Scientific qualification never claimed; 0 instruments eligible.
 

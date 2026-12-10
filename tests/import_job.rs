@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::{self, Timeframe},
-    contracts::{Conversion, INITIAL_EQUITY, Profile},
+    contracts::{Conversion, Profile},
     data::{self, DataClass, Tick},
     import_job, native,
     strategies::Features,

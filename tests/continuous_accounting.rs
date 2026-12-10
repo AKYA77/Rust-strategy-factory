@@ -90,6 +90,7 @@ fn replay_direct(
         &input.conversions,
         w,
         starting_equity,
+        None,
     )
     .unwrap()
 }
@@ -288,6 +289,7 @@ fn research_starting_equity_flow() {
             proof_policy: None,
             indexed_policy: None,
             starting_equity: 42_000_000,
+            continuity: None,
         },
     )
     .unwrap();

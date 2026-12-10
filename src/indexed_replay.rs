@@ -154,6 +154,7 @@ fn reference(
     conversions: &[Conversion],
     window: Option<&crate::validation::Interval>,
     starting_equity: i128,
+    continuity: Option<&tick_engine::AccountContinuity>,
 ) -> Result<Replay> {
     match window {
         Some(w) => tick_engine::replay_window(
@@ -165,6 +166,7 @@ fn reference(
             conversions,
             w,
             starting_equity,
+            continuity,
         ),
         None => tick_engine::replay(
             data,
@@ -190,10 +192,17 @@ pub fn replay(
     conversions: &[Conversion],
     window: Option<&crate::validation::Interval>,
     starting_equity: i128,
+    continuity: Option<&tick_engine::AccountContinuity>,
 ) -> Result<Execution> {
-    match Index::build(data, costs, conversions, window)
-        .and_then(|index| index.replay(candles, direction_mask, strategy, starting_equity))
-    {
+    match Index::build(data, costs, conversions, window).and_then(|index| {
+        index.replay(
+            candles,
+            direction_mask,
+            strategy,
+            starting_equity,
+            continuity,
+        )
+    }) {
         Ok(result) => Ok(result),
         Err(reason) => Ok(Execution {
             replay: reference(
@@ -205,6 +214,7 @@ pub fn replay(
                 conversions,
                 window,
                 starting_equity,
+                continuity,
             )?,
             used_index: false,
             fallback_reason: Some(reason),
@@ -363,6 +373,7 @@ impl<'a> Index<'a> {
         direction_mask: &DirectionMask,
         strategy: &Strategy,
         starting_equity: i128,
+        continuity: Option<&tick_engine::AccountContinuity>,
     ) -> Result<Execution> {
         if strategy.entry.is_some() {
             return Ok(Execution {
@@ -375,6 +386,7 @@ impl<'a> Index<'a> {
                     self.conversions,
                     self.window.as_ref(),
                     starting_equity,
+                    continuity,
                 )?,
                 used_index: false,
                 fallback_reason: Some("pending entry uses sequential replay".into()),
@@ -633,6 +645,7 @@ impl<'a> Index<'a> {
                 initial_micro_usd: contracts::INITIAL_EQUITY,
                 realized_micro_usd: account.balance,
                 final_marked_micro_usd: account.marked,
+                peak_micro_usd: account.peak,
                 maximum_drawdown_micro_usd: account.drawdown,
                 trades,
                 rejections,

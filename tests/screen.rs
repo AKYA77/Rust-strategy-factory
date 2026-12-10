@@ -1,6 +1,6 @@
 use rust_strategy_factory::{
     candles::{Candle, Ohlc, Timeframe},
-    contracts::{INITIAL_EQUITY, Profile, Side},
+    contracts::{Profile, Side},
     data::{self, Tick},
     screen::{self, Position, Possible},
     tick_engine::Costs,

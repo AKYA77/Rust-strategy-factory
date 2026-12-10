@@ -103,6 +103,7 @@ fn configured_shadow_policy_separates_cache_identity_and_survives_driver_restart
             proof_policy: None,
             indexed_policy: None,
             starting_equity: INITIAL_EQUITY,
+            continuity: None,
         },
     )
     .unwrap();
@@ -149,6 +150,7 @@ fn configured_shadow_policy_separates_cache_identity_and_survives_driver_restart
             proof_policy: None,
             indexed_policy: None,
             starting_equity: INITIAL_EQUITY,
+            continuity: None,
         },
     )
     .unwrap();

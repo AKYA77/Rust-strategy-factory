@@ -203,6 +203,7 @@ pub struct EvaluationOptions<'a> {
     pub proof_policy: Option<&'a crate::proof_screen::Policy>,
     pub indexed_policy: Option<&'a crate::indexed_policy::Policy>,
     pub starting_equity: i128,
+    pub continuity: Option<&'a tick_engine::AccountContinuity>,
 }
 #[allow(clippy::too_many_arguments)]
 pub fn evaluate(
@@ -228,6 +229,7 @@ pub fn evaluate(
             proof_policy: None,
             indexed_policy: None,
             starting_equity,
+            continuity: None,
         },
     )
 }
@@ -241,6 +243,7 @@ pub fn evaluate_window(
     feature_cells: usize,
     evaluation: &Evaluation,
     starting_equity: i128,
+    continuity: Option<&tick_engine::AccountContinuity>,
 ) -> Result<Execution> {
     evaluate_configured(
         registry,
@@ -256,6 +259,7 @@ pub fn evaluate_window(
             proof_policy: None,
             indexed_policy: None,
             starting_equity,
+            continuity,
         },
     )
 }
@@ -334,6 +338,7 @@ fn evaluate_prepared<'a>(
         indexed_policy,
         stage: eval_stage,
         starting_equity,
+        continuity,
     } = options;
     // Lazy-load dataset from paths if not yet in memory (CLI / direct-call path).
     // Uses a local variable; input.dataset stays None for the CLI path but
@@ -559,6 +564,7 @@ fn evaluate_prepared<'a>(
                     costs,
                     evaluation,
                     starting_equity,
+                    continuity,
                     shadow_policy,
                     proof_policy,
                     indexed_policy,
@@ -646,6 +652,7 @@ struct ComputeContext<'a, 'b> {
     costs: &'a Costs,
     evaluation: Option<&'a Evaluation>,
     starting_equity: i128,
+    continuity: Option<&'a tick_engine::AccountContinuity>,
     shadow_policy: Option<&'a crate::candidate_screen::ShadowPolicy>,
     proof_policy: Option<&'a crate::proof_screen::Policy>,
     indexed_policy: Option<&'a crate::indexed_policy::Policy>,
@@ -878,6 +885,7 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
                 self.conversions,
                 &e.window,
                 self.starting_equity,
+                self.continuity,
             )
         } else {
             tick_engine::replay(
@@ -915,6 +923,7 @@ impl<'a, 'b> ComputeContext<'a, 'b> {
             self.conversions,
             self.evaluation.map(|e| &e.window),
             self.starting_equity,
+            None,
         )
         .or_else(fallback)
     }
@@ -1889,6 +1898,7 @@ impl Driver {
                 proof_policy: self.config.proof_policy.as_ref(),
                 indexed_policy: self.config.indexed_policy.as_ref(),
                 starting_equity: crate::contracts::INITIAL_EQUITY,
+                continuity: None,
             },
             self.config
                 .training_window

@@ -158,6 +158,7 @@ fn options<'a>(
             proof_policy,
             indexed_policy: None,
             starting_equity: INITIAL_EQUITY,
+            continuity: None,
         },
         state_budget_bytes: 256 * 1024 * 1024,
         training_end_ms: None,

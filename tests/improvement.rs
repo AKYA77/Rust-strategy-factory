@@ -110,6 +110,7 @@ fn comparable_children_preserve_explicit_shadow_policy_identity() {
             proof_policy: None,
             indexed_policy: None,
             starting_equity: INITIAL_EQUITY,
+            continuity: None,
         },
     )
     .unwrap();
@@ -187,6 +188,7 @@ fn indexed_training_review_preserves_policy_and_independent_proof_audits() {
         proof_policy: None,
         indexed_policy: Some(&indexed),
         starting_equity: INITIAL_EQUITY,
+        continuity: None,
     };
     let parent = research::evaluate_configured(
         &mut registry,
@@ -308,6 +310,7 @@ fn proof_screening_at_candle_screen_stage_is_authorizable_and_verifiable() {
             proof_policy: Some(&policy),
             indexed_policy: None,
             starting_equity: INITIAL_EQUITY,
+            continuity: None,
         },
     )
     .unwrap();
@@ -368,6 +371,7 @@ fn exact_proof_rejection_audits_and_comparable_children_preserve_real_evidence()
                 proof_policy: Some(&policy),
                 indexed_policy: None,
                 starting_equity: INITIAL_EQUITY,
+                continuity: None,
             },
         )
         .unwrap();
@@ -407,6 +411,7 @@ fn exact_proof_rejection_audits_and_comparable_children_preserve_real_evidence()
             proof_policy: Some(&audited_policy),
             indexed_policy: None,
             starting_equity: INITIAL_EQUITY,
+            continuity: None,
         },
     )
     .unwrap();
@@ -531,6 +536,7 @@ fn exact_proof_rejection_audits_and_comparable_children_preserve_real_evidence()
                 proof_policy: Some(&audited_policy),
                 indexed_policy: None,
                 starting_equity: INITIAL_EQUITY,
+                continuity: None,
             }
         )
         .unwrap_err()
@@ -613,6 +619,7 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
             proof_policy: Some(&policy),
             indexed_policy: None,
             starting_equity: INITIAL_EQUITY,
+            continuity: None,
         },
     )
     .unwrap();
@@ -647,6 +654,7 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
             proof_policy: Some(&policy),
             indexed_policy: None,
             starting_equity: INITIAL_EQUITY,
+            continuity: None,
         },
     )
     .unwrap();
@@ -676,6 +684,7 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
                 proof_policy: Some(&policy),
                 indexed_policy: None,
                 starting_equity: INITIAL_EQUITY,
+                continuity: None,
             }
         )
         .is_err()
@@ -708,6 +717,7 @@ fn proof_screening_cannot_hide_bad_conversions_or_adapt_scientific_windows() {
             proof_policy: Some(&policy),
             indexed_policy: None,
             starting_equity: INITIAL_EQUITY,
+            continuity: None,
         },
     )
     .unwrap();
@@ -837,6 +847,7 @@ fn scientific_stages_cannot_authorize_adaptation_but_explicit_training_can() {
                 starting_equity: INITIAL_EQUITY,
             },
             INITIAL_EQUITY,
+            None,
         )
         .unwrap();
         assert!(
@@ -859,6 +870,7 @@ fn scientific_stages_cannot_authorize_adaptation_but_explicit_training_can() {
             starting_equity: INITIAL_EQUITY,
         },
         INITIAL_EQUITY,
+        None,
     )
     .unwrap();
     assert!(
@@ -1098,6 +1110,7 @@ fn review_refuses_changed_context_before_registering_and_keeps_scoped_window() {
             starting_equity: INITIAL_EQUITY,
         },
         INITIAL_EQUITY,
+        None,
     )
     .unwrap();
     let diagnosis = improvement::diagnose(

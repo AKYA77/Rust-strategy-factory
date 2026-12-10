@@ -135,6 +135,25 @@ pub struct EntryReceipt {
     pub fill: Option<crate::orders::Fill>,
     pub reason: String,
 }
+
+/// Carryable account state across contiguous replay windows.
+///
+/// When a window ends with an open position, pending order, peak equity or
+/// drawdown, those values must seed the next window so the account remains
+/// one chronological record rather than a series of independent resets.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct AccountContinuity {
+    /// Open position carried from the previous window (None if flat).
+    pub position: Option<OpenPosition>,
+    /// Pending entry order carried from the previous window (None if none).
+    pub pending: Option<PendingEntry>,
+    /// Peak marked equity seen so far (None => use starting_equity).
+    pub peak: Option<i128>,
+    /// Maximum drawdown seen so far (None => 0).
+    pub drawdown: Option<i128>,
+    /// UTC session-day of the most recent entry (None => no entry yet).
+    pub entry_day: Option<i64>,
+}
 fn receipt(
     t: Tick,
     pending: &PendingEntry,
@@ -182,6 +201,7 @@ pub struct Replay {
     pub initial_micro_usd: i128,
     pub realized_micro_usd: i128,
     pub final_marked_micro_usd: i128,
+    pub peak_micro_usd: i128,
     pub maximum_drawdown_micro_usd: i128,
     pub trades: Vec<Trade>,
     pub rejections: Vec<Rejection>,
@@ -214,6 +234,7 @@ pub fn replay(
         conversions,
         None,
         starting_equity,
+        None,
     )
 }
 
@@ -228,6 +249,7 @@ pub fn replay_window(
     conversions: &[Conversion],
     window: &crate::validation::Interval,
     starting_equity: i128,
+    continuity: Option<&AccountContinuity>,
 ) -> Result<Replay> {
     window.validate()?;
     replay_internal(
@@ -239,6 +261,7 @@ pub fn replay_window(
         conversions,
         Some(window),
         starting_equity,
+        continuity,
     )
 }
 pub(crate) struct PreparedReplay {
@@ -337,19 +360,19 @@ struct AccountState {
     entry_day: Option<i64>,
 }
 impl AccountState {
-    fn initial(starting_equity: i128) -> Self {
+    fn initial(starting_equity: i128, continuity: &AccountContinuity) -> Self {
         Self {
             balance: starting_equity,
             marked: starting_equity,
-            peak: starting_equity,
-            drawdown: 0,
+            peak: continuity.peak.unwrap_or(starting_equity),
+            drawdown: continuity.drawdown.unwrap_or(0),
             trades: Vec::new(),
             rejections: Vec::new(),
-            position: None,
+            position: continuity.position.clone(),
             candle_i: 0,
-            pending: None,
+            pending: continuity.pending.clone(),
             entry_receipts: Vec::new(),
-            entry_day: None,
+            entry_day: continuity.entry_day,
         }
     }
     fn advance(
@@ -801,6 +824,7 @@ fn replay_internal(
     conversions: &[Conversion],
     window: Option<&crate::validation::Interval>,
     starting_equity: i128,
+    continuity: Option<&AccountContinuity>,
 ) -> Result<Replay> {
     let PreparedReplay {
         strategy,
@@ -816,7 +840,8 @@ fn replay_internal(
         conversions,
         window,
     )?;
-    let mut state = AccountState::initial(starting_equity);
+    let continuity = continuity.cloned().unwrap_or_default();
+    let mut state = AccountState::initial(starting_equity, &continuity);
     let context = EventContext {
         p: &data.profile,
         strategy: &strategy,
@@ -846,6 +871,7 @@ fn replay_internal(
     let AccountState {
         balance,
         marked,
+        peak,
         drawdown,
         trades,
         rejections,
@@ -865,6 +891,7 @@ fn replay_internal(
         initial_micro_usd: starting_equity,
         realized_micro_usd: balance,
         final_marked_micro_usd: marked,
+        peak_micro_usd: peak,
         maximum_drawdown_micro_usd: drawdown,
         trades,
         rejections,
@@ -1235,7 +1262,7 @@ fn replay_corpus_internal(
         None => (
             0,
             0,
-            AccountState::initial(contracts::INITIAL_EQUITY),
+            AccountState::initial(contracts::INITIAL_EQUITY, &AccountContinuity::default()),
             None,
             crate::corpus::SequenceHash::new(),
         ),
@@ -1345,6 +1372,7 @@ fn replay_corpus_internal(
         initial_micro_usd: contracts::INITIAL_EQUITY,
         realized_micro_usd: state.balance,
         final_marked_micro_usd: state.marked,
+        peak_micro_usd: state.peak,
         maximum_drawdown_micro_usd: state.drawdown,
         trades: state.trades,
         rejections: state.rejections,
@@ -1683,7 +1711,10 @@ mod account_checkpoint_tests {
                         window: None,
                         slip: prepared.slip,
                     };
-                    let mut reference = AccountState::initial(contracts::INITIAL_EQUITY);
+                    let mut reference = AccountState::initial(
+                        contracts::INITIAL_EQUITY,
+                        &AccountContinuity::default(),
+                    );
                     for (i, t) in data.ticks.iter().enumerate() {
                         reference
                             .advance(
@@ -1696,7 +1727,10 @@ mod account_checkpoint_tests {
                     }
                     resolved += reference.trades.len();
                     for chunk in [17, 127] {
-                        let mut restored = AccountState::initial(contracts::INITIAL_EQUITY);
+                        let mut restored = AccountState::initial(
+                            contracts::INITIAL_EQUITY,
+                            &AccountContinuity::default(),
+                        );
                         for (i, t) in data.ticks.iter().enumerate() {
                             restored
                                 .advance(

@@ -519,6 +519,7 @@ pub fn execute(
                     starting_equity: fold_starting_equity,
                 },
                 fold_starting_equity,
+                None,
             )?;
             if is_oos {
                 // Fail-closed equity extraction: every evaluated OOS fold must

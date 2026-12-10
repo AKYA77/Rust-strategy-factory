@@ -265,6 +265,7 @@ fn retrospective_oos_exposure_is_rejected_before_final_reservation() {
             starting_equity: INITIAL_EQUITY,
         },
         INITIAL_EQUITY,
+        None,
     )
     .unwrap();
     assert!(
@@ -303,6 +304,7 @@ fn revised_quote_history_cannot_hide_prior_out_of_sample_exposure() {
             starting_equity: INITIAL_EQUITY,
         },
         INITIAL_EQUITY,
+        None,
     )
     .unwrap();
     let mut revised = input();

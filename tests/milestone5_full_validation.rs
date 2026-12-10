@@ -287,6 +287,7 @@ fn req2_prior_exposure_is_treated_as_contaminated_never_unseen() {
             starting_equity: INITIAL_EQUITY,
         },
         INITIAL_EQUITY,
+        None,
     )
     .unwrap();
     // The frozen protocol must refuse rather than claim an unseen holdout.

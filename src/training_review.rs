@@ -381,6 +381,7 @@ fn run(
                 proof_policy: proof_policy.as_ref(),
                 indexed_policy: indexed_policy.as_ref(),
                 starting_equity: contracts::INITIAL_EQUITY,
+                continuity: None,
             },
         )?;
         evidence(registry, &execution.experiment_id)

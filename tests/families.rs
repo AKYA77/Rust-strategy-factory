@@ -1,7 +1,6 @@
 use indicators::DirectionMask;
 use rust_strategy_factory::{
     candles::{Candle, Ohlc, Timeframe},
-    contracts::{Conversion, INITIAL_EQUITY, Profile, Side},
     indicators,
     strategies::{self, Family, Features, Rule},
     tick_engine::{self, Costs},

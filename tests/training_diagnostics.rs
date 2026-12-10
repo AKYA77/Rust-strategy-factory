@@ -27,6 +27,7 @@ fn replay() -> Replay {
         initial_micro_usd: 20_000_000,
         realized_micro_usd: 7,
         final_marked_micro_usd: 8,
+        peak_micro_usd: 8,
         maximum_drawdown_micro_usd: 9,
         trades: vec![],
         rejections: vec![],

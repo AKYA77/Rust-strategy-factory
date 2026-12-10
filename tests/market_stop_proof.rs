@@ -226,6 +226,7 @@ fn proof_rejection_with_stop_ticks_five_in_full_evaluation_flow() {
             proof_policy: Some(&policy),
             indexed_policy: None,
             starting_equity: INITIAL_EQUITY,
+            continuity: None,
         },
     )
     .unwrap();

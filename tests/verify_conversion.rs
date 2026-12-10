@@ -3,7 +3,7 @@
 //! conversions for USDJPY, USDCHF, USDCAD and that P&L/sizing work with them.
 
 use rust_strategy_factory::{
-    contracts::{Conversion, INITIAL_EQUITY, Profile, Side, pnl, size},
+    contracts::{Conversion, Profile, Side, pnl, size},
     data::Tick,
     tick_engine::diagnostic_conversion,
 };
